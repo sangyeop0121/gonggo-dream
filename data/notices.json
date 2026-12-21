@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-21T23:26:38+09:00",
+  "updatedAt": "2026-12-22T08:22:56+09:00",
   "source": "기업마당",
   "sourceDetail": "기업마당",
   "dataMode": "live",
@@ -7,7 +7,7 @@
   "fields": [
     "06"
   ],
-  "count": 48,
+  "count": 44,
   "items": [
     {
       "id": "PBLN_000000000128490",
@@ -53,7 +53,7 @@
       "applyUrl": null,
       "contact": "노원구 청년정책과 청년일자리팀 02-2116-7112",
       "registeredAt": "2026-12-21 14:12:16",
-      "views": 952
+      "views": 3040
     },
     {
       "id": "PBLN_000000000128437",
@@ -95,7 +95,7 @@
       "applyUrl": null,
       "contact": "경주시청년센터 070-8806-9213, 4131-5656, godo1539@naver.com",
       "registeredAt": "2026-12-17 10:00:38",
-      "views": 7680
+      "views": 7934
     },
     {
       "id": "PBLN_000000000128406",
@@ -137,7 +137,7 @@
       "applyUrl": null,
       "contact": "태안군청 수산과 수산기술팀 041-670-2803",
       "registeredAt": "2026-12-15 13:46:57",
-      "views": 7061
+      "views": 7188
     },
     {
       "id": "PBLN_000000000128405",
@@ -177,56 +177,7 @@
       "applyUrl": null,
       "contact": "청양군 자치행정과 인구청년팀 041-940-2962",
       "registeredAt": "2026-12-15 13:46:06",
-      "views": 8008
-    },
-    {
-      "id": "PBLN_000000000128381",
-      "title": "[강원] 삼척시 2027년 삼척형 청년 스타트업 창업 지원사업 참여자 추가 모집 공고",
-      "region": {
-        "sido": "강원",
-        "sigungu": "삼척",
-        "scope": "시군",
-        "basis": "공고명 [강원] + '삼척시'"
-      },
-      "agency": "강원특별자치도",
-      "operator": "기초자치단체",
-      "field": "창업",
-      "target": "창업벤처",
-      "hashtags": [
-        "창업",
-        "강원",
-        "2026",
-        "강원특별자치도",
-        "지식창업",
-        "일반창업",
-        "6차산업창업",
-        "지급수수료",
-        "제조창업",
-        "삼척시",
-        "외주용역비",
-        "재료비",
-        "청년창업가",
-        "창업청년",
-        "청년창업",
-        "기술창업",
-        "예비창업자",
-        "창업자",
-        "기초자치단체",
-        "청년",
-        "사업화자금",
-        "스타트업"
-      ],
-      "applyStart": "2026-12-12",
-      "applyEnd": "2026-12-21",
-      "applyText": "2026-12-12 ~ 2026-12-21",
-      "scheduleState": "날짜",
-      "summary": "혁신적인 창업 아이디어를 보유한 우리 시 청년창업가의 창업 도전을 지원하기 위한「2027년 삼척형 청년 스타트업 창업 지원사업」에 참여할 청년 (예비)창업자를 모집하오니 많은 관심과 신청 바랍니다.\n☞ 공고일 기준 삼척시에 주민등록이 되어있는 자로, 신청일 기준 만 18세 이상 49세 이하 (예비)창업자- (일반형) 예비창업자 : 공고일 기준 신청자 명의의 사업자등록이 없는 자 ※ 사업기간 내 본인 명의 사업자등록 필수- (일반형) 기존창업자 : 공고일 기준 창업 1년 미만 : 2025. 12. 12. 이후 창업- (청년몰전형) 위의 자격기준 하나에 해당하면서, 2026. 8. 31. 공고된「삼척중앙시장 청년몰 청년상인 수시모집」을 통해 신규 입점자로 선정된 자- 모집분야 : 6차산업창업, 제조ㆍ기술창업, 지식창업, 일반창업※ 자세한 지원대상 공고문 참조\n☞ 1인당 창업 간접비 1,000만원 지원- 재료비, 외주용역비, 지급수수료 등에 소요되는 사업화자금",
-      "howToApply": "이메일 또는 방문, 우편 접수\r\n- 접수처 : 강원 삼척시 중앙로 296, 삼척시청 경제과(본관 3층)\r\n- 이메일 : kos1874@korea.kr",
-      "url": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000128381",
-      "applyUrl": null,
-      "contact": "삼척시 경제과 청년지원팀 033-570-3365",
-      "registeredAt": "2026-12-14 13:42:05",
-      "views": 11744
+      "views": 8163
     },
     {
       "id": "PBLN_000000000128347",
@@ -268,7 +219,7 @@
       "applyUrl": null,
       "contact": "농업정책과 친환경농업팀 055-570-4135",
       "registeredAt": "2026-12-11 09:59:34",
-      "views": 11557
+      "views": 11730
     },
     {
       "id": "PBLN_000000000128340",
@@ -314,7 +265,7 @@
       "applyUrl": null,
       "contact": "강원특별자치도청 폐광지역지원과 033-520-7395 / 강원특별자치도경제진흥원 전략사업부 070-5030-1233, osefang@gwep.or.kr",
       "registeredAt": "2026-12-10 13:28:44",
-      "views": 12057
+      "views": 12239
     },
     {
       "id": "PBLN_000000000128336",
@@ -373,7 +324,7 @@
       "applyUrl": "https://www.sbiz24.kr/#/pbanc/872",
       "contact": "(사업관련 문의) 소진공 통합콜센터 1533-0100 / (시스템 관련 오류 문의) 소상공인24 1644-5302",
       "registeredAt": "2026-12-10 13:10:23",
-      "views": 29056,
+      "views": 30259,
       "ai": {
         "provider": "gemini",
         "model": "gemini-3.5-flash-lite",
@@ -466,46 +417,7 @@
       "applyUrl": "https://tbyc.kr/index.php?mt=page&mp=3_1&mm=application&oxid=1&cmd=class&subcmd=view&id=34",
       "contact": "태백청년센터 033-806-8001",
       "registeredAt": "2026-12-08 13:16:36",
-      "views": 9175
-    },
-    {
-      "id": "PBLN_000000000128263",
-      "title": "[충남] 보령시 2027년 청년어촌정착지원사업 사업대상자 모집 공고",
-      "region": {
-        "sido": "충남",
-        "sigungu": "보령",
-        "scope": "시군",
-        "basis": "공고명 [충남] + '보령시'"
-      },
-      "agency": "충청남도",
-      "operator": "기초자치단체",
-      "field": "창업",
-      "target": "창업벤처",
-      "hashtags": [
-        "창업",
-        "충남",
-        "2026",
-        "청년어촌정착",
-        "청년어업인",
-        "양식업",
-        "보령시",
-        "어업",
-        "지원금",
-        "수산업",
-        "기초자치단체",
-        "충청남도"
-      ],
-      "applyStart": "2026-12-01",
-      "applyEnd": "2026-12-21",
-      "applyText": "2026-12-01 ~ 2026-12-21",
-      "scheduleState": "날짜",
-      "summary": "청년 수산업 경영인의 안정적인 어촌 정착을 지원하여 어촌 이탈을 방지하고 우수한 청년 인력의 어촌 유치로 어촌 활성화를 도모하고자 보령시에서 추진 중인 2027년 청년어촌정착지원 사업 대상자 모집을 아래와 같이 공고합니다.\n☞ 다음의 조건을 모두 충족해야 함- 연령: 만18세이상 ~ 만40세 미만의 청년어업인(1987. 1. 1. ~ 2009. 12. 31. 출생자)- 주거: 어업경영기반 해당 보령시에 실제 거주(주민등록 포함)- 경력: 만40세 미만 어업 및 양식업 경력 3년 이하의 독립경영인(예정자 포함)- 병역: 병역필 또는 병역면제자\n☞ 수산업경영 경력에 따라 청년어촌정착지원금 차등 지급- 1년차(2026.1.1 이후 등록자 ～ 2027년 예정자) : 월 110만원- 2년차(2025.1.1. ～ 12.31 등록자) : 월 100만원- 3년차(2024.1.1. ～ 12.31 등록자) : 월 90만원",
-      "howToApply": "방문 접수\r\n- 접수처 : 보령시청 수산과",
-      "url": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000128263",
-      "applyUrl": null,
-      "contact": "보령시청 수산과 041-930-6762",
-      "registeredAt": "2026-12-04 09:51:33",
-      "views": 12363
+      "views": 9265
     },
     {
       "id": "PBLN_000000000128260",
@@ -548,7 +460,7 @@
       "applyUrl": null,
       "contact": "창녕군청 농업정책과 055-530-6054",
       "registeredAt": "2026-12-03 13:39:12",
-      "views": 15566
+      "views": 15727
     },
     {
       "id": "PBLN_000000000128251",
@@ -593,92 +505,7 @@
       "applyUrl": null,
       "contact": "진주시 대표번호 055-749-2114",
       "registeredAt": "2026-12-03 11:10:08",
-      "views": 12369
-    },
-    {
-      "id": "PBLN_000000000128237",
-      "title": "[인천] 옹진군 2027년 청년어촌정착 지원사업 신청 공고",
-      "region": {
-        "sido": "인천",
-        "sigungu": "옹진",
-        "scope": "시군",
-        "basis": "공고명 [인천] + '옹진군'"
-      },
-      "agency": "인천광역시",
-      "operator": "기초자치단체",
-      "field": "창업",
-      "target": "창업벤처",
-      "hashtags": [
-        "창업",
-        "인천",
-        "2026",
-        "창업초기청년",
-        "해양레저관광업",
-        "청년어촌정착",
-        "청년어업인",
-        "양식업",
-        "창업3년이하",
-        "옹진군",
-        "어업인",
-        "창업초기",
-        "가공업",
-        "어업",
-        "유통업",
-        "기초자치단체",
-        "청년",
-        "인천광역시"
-      ],
-      "applyStart": "2026-12-01",
-      "applyEnd": "2026-12-21",
-      "applyText": "2026-12-01 ~ 2026-12-21",
-      "scheduleState": "날짜",
-      "summary": "창업 초기 청년어업인의 안정적인 어촌 정착을 지원하여 어촌 이탈을 방지하고 우수한 청년인력 유치를 통한 어촌 활성화를 도모하고자 「2027년 청년어촌정착 지원사업」 신청을 다음과 같이 공고합니다.\n☞ 만 40세 미만 수산업경영(어업, 양식업, 유통업, 가공업, 해양레저관광업 등 포함) 3년 이하의 청년어업인(예정자 포함) 중 다음 조건을 모두 만족하는 자- 연령 : 만 18세 이상 ~ 만 40세 미만 (1987. 1. 1. ~ 2009. 12. 31. 출생자)- 거주지 : 옹진군에 실제 거주(주민등록 포함)- 어업경력 : 수산업 경력 ( 어업 및 양식업, 수산물 가공 ,유통업) 3년 이하 독립경영(예정자 포함), 해양레저관광업 경력 3년 이하 독립경영자(해양레저 창업을 위한 귀촌 예정자는 사업대상에 포함하지 않음)- 병역 : 병역필 또는 병역면제자※ 자세한 지원대상 공고문 참조\n☞ 청년어촌정착 지원금 지원- 지원자금 사용용도 : 수산업 경영비 및 어가 가계자금 사용(사업지침에 정한 업종 내)",
-      "howToApply": "방문 또는 우편 접수\r\n- 접수처 : 옹진군청 수산과(인천시 미추홀구 매소홀로 120, 5층)",
-      "url": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000128237",
-      "applyUrl": null,
-      "contact": "옹진군 수산과 032-899-2714",
-      "registeredAt": "2026-12-02 11:21:32",
-      "views": 9862
-    },
-    {
-      "id": "PBLN_000000000128236",
-      "title": "[울산] 울주군 2027년 청년어촌정착지원 사업 신청 공고",
-      "region": {
-        "sido": "울산",
-        "sigungu": "울주",
-        "scope": "시군",
-        "basis": "공고명 [울산] + '울주군'"
-      },
-      "agency": "울산광역시",
-      "operator": "기초자치단체",
-      "field": "창업",
-      "target": "창업벤처",
-      "hashtags": [
-        "창업",
-        "울산",
-        "2026",
-        "창업초기청년",
-        "경력3년이하",
-        "양식업",
-        "울주군",
-        "창업초기",
-        "어업",
-        "울산광역시",
-        "수산업",
-        "기초자치단체",
-        "청년"
-      ],
-      "applyStart": "2026-12-01",
-      "applyEnd": "2026-12-21",
-      "applyText": "2026-12-01 ~ 2026-12-21",
-      "scheduleState": "날짜",
-      "summary": "「수산업ㆍ어촌 발전 기본법」제15조 및 「귀농어ㆍ귀촌 활성화 및 지원에 관한 법률」제7조 등에 따라 창업 초기 청년 수산업 경영인의 안정적인 어촌 정착 지원을 위한 ‘2027년 청년어촌정착지원사업’ 사업대상자 모집을 위하여 아래와 같이 공고합니다.\n☞ 만 18세 이상 ~ 만 40세 미만(1987.1.1. ~ 2009.12.31. 출생자) 수산업 경영기반 해당 울주군에 실제 거주(주민등록 포함)하는 어업 또는 양식업 경력 3년 이하 독립경영인(예정자 포함)- 병역필 또는 병역면제자\n☞ 어업 및 양식업 경영 경력에 따라 청년어촌정착지원금 차등 지원※ 자세한 지원내용 공고문 참조",
-      "howToApply": "방문 접수\r\n- 접수처 : 울주군청 축수산과(9층) 연안관리팀",
-      "url": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000128236",
-      "applyUrl": null,
-      "contact": "울주군청 축수산과 052-204-1674",
-      "registeredAt": "2026-12-02 11:17:19",
-      "views": 10168
+      "views": 12563
     },
     {
       "id": "PBLN_000000000128224",
@@ -734,7 +561,7 @@
       "applyUrl": null,
       "contact": "울산광역시 남구 일자리청년과, 일자리종합센터 052-226-3273, 3184",
       "registeredAt": "2026-12-02 09:48:21",
-      "views": 14770,
+      "views": 15071,
       "ai": {
         "provider": "gemini",
         "model": "gemini-3.5-flash-lite",
@@ -835,7 +662,7 @@
       "applyUrl": null,
       "contact": "농업기술센터 농업정첵과 농업인력담당 055-930-4495 및 읍ㆍ면 산업지도담당",
       "registeredAt": "2026-11-30 10:00:58",
-      "views": 9025
+      "views": 9154
     },
     {
       "id": "PBLN_000000000128178",
@@ -881,7 +708,7 @@
       "applyUrl": null,
       "contact": "고성군농업기술센터 농촌정책과 인력육성담당 055-670-4133",
       "registeredAt": "2026-11-30 09:23:35",
-      "views": 8663
+      "views": 8772
     },
     {
       "id": "PBLN_000000000128177",
@@ -924,7 +751,7 @@
       "applyUrl": null,
       "contact": "함안군농업기술센터 농업정책과 농업인육성담당 055-580-4414",
       "registeredAt": "2026-11-27 13:36:12",
-      "views": 14755
+      "views": 14901
     },
     {
       "id": "PBLN_000000000128130",
@@ -962,7 +789,7 @@
       "applyUrl": null,
       "contact": "남해군 농업기술센터 농축산과 인력육성팀 055-860-3928",
       "registeredAt": "2026-11-25 13:31:37",
-      "views": 11629
+      "views": 11763
     },
     {
       "id": "PBLN_000000000128120",
@@ -1010,7 +837,7 @@
       "applyUrl": null,
       "contact": "거제시농업기술센터 농식품유통과 귀농귀촌팀 055-639-6383",
       "registeredAt": "2026-11-25 10:25:36",
-      "views": 11580
+      "views": 11749
     },
     {
       "id": "PBLN_000000000128118",
@@ -1058,7 +885,7 @@
       "applyUrl": null,
       "contact": "밀양시 농업정책과 농업육성담당 055-359-7122",
       "registeredAt": "2026-11-25 10:16:48",
-      "views": 11626
+      "views": 11771
     },
     {
       "id": "PBLN_000000000128116",
@@ -1106,7 +933,7 @@
       "applyUrl": null,
       "contact": "산청군 농축산과 귀농귀촌담당 055-970-7852 및 읍ㆍ면 산업경제담당",
       "registeredAt": "2026-11-25 10:07:39",
-      "views": 10370
+      "views": 10496
     },
     {
       "id": "PBLN_000000000127669",
@@ -1165,7 +992,7 @@
       "applyUrl": null,
       "contact": "충청북도 대표번호 043-220-2114",
       "registeredAt": "2026-11-04 09:53:41",
-      "views": 15796
+      "views": 15914
     },
     {
       "id": "PBLN_000000000127466",
@@ -1224,7 +1051,7 @@
       "applyUrl": null,
       "contact": "KY 앵커 사업단 041-730-5614 / 3479@konyang.ac.kr",
       "registeredAt": "2026-10-26 13:47:03",
-      "views": 17572
+      "views": 17658
     },
     {
       "id": "PBLN_000000000127238",
@@ -1270,7 +1097,7 @@
       "applyUrl": null,
       "contact": "대전창조경제혁신센터 창업도시본부 지역협력혁신실 042-385-0625, csmin@ccei.kr 및 참여기관 문의처 공고문 참조",
       "registeredAt": "2026-10-15 13:08:07",
-      "views": 18573
+      "views": 18644
     },
     {
       "id": "PBLN_000000000126774",
@@ -1309,7 +1136,7 @@
       "applyUrl": null,
       "contact": "경기테크노파크 파주청년창업지원센터 운영실 031-940-9796, 9797",
       "registeredAt": "2026-09-28 09:40:09",
-      "views": 17501,
+      "views": 17562,
       "ai": {
         "provider": "gemini",
         "model": "gemini-3.5-flash-lite",
@@ -1404,7 +1231,7 @@
       "applyUrl": null,
       "contact": "충남산학융합원 041-357-8794, startup@ciuc.or.kr",
       "registeredAt": "2026-09-10 09:57:39",
-      "views": 15759
+      "views": 15811
     },
     {
       "id": "PBLN_000000000125770",
@@ -1445,7 +1272,7 @@
       "applyUrl": null,
       "contact": "함양군청 일자리경제과 일자리창출담당 055-960-4722",
       "registeredAt": "2026-08-25 11:04:32",
-      "views": 14570
+      "views": 14609
     },
     {
       "id": "PBLN_000000000125634",
@@ -1486,7 +1313,7 @@
       "applyUrl": null,
       "contact": "강원광역새일센터 033-256-9226",
       "registeredAt": "2026-08-20 13:44:40",
-      "views": 17668
+      "views": 17734
     },
     {
       "id": "PBLN_000000000124471",
@@ -1529,7 +1356,62 @@
       "applyUrl": "https://ggbaro.kr/apply/biz-announce.do?bizId=2026-066-01&bizType=01#OnlineReceipBtn",
       "contact": "경기도시장상권진흥원 통합콜센터 1600-8001",
       "registeredAt": "2026-07-20 10:28:10",
-      "views": 22922
+      "views": 23044,
+      "ai": {
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "analyzedAt": "2026-12-22T08:22:56+09:00",
+        "summary3": [
+          "경기도에서 만 40세 이상의 중장년층 생애 최초 창업을 돕는 지원사업입니다.",
+          "창업 교육, 맞춤형 컨설팅, 최대 1천만 원의 사업화 자금을 지원합니다.",
+          "공고일 기준 경기도에 살면서 사업자 등록 이력이 없는 예비창업자가 대상입니다."
+        ],
+        "conditions": [
+          {
+            "condition": "연령 및 거주지",
+            "quote": "공고일(’26.5.22.) 기준 경기도 거주, 도내 창업을 희망하는 만 40세 이상인 자-",
+            "quoteOk": true
+          },
+          {
+            "condition": "사업자 등록 이력",
+            "quote": "국세청(세무서) 사업자등록(법인ㆍ일반ㆍ간이 등) 등록 이력이 없는 자",
+            "quoteOk": true
+          },
+          {
+            "condition": "지원 내용",
+            "quote": "창업 교육(4회), 컨설팅(최대 5회), (창업자금)사업화지원(최대 1천만원 이내), 홍보마케팅, 창업자금 이자비 지원(최대 1백만원)",
+            "quoteOk": true
+          }
+        ],
+        "perCompany": {
+          "A": {
+            "suggest": "유지",
+            "reason": "대표자 연령이 만 40세 미만이고 이미 소프트웨어 개발업으로 법인이 설립되어 있어 규칙 판정대로 부적합합니다.",
+            "missingInfo": ""
+          },
+          "B": {
+            "suggest": "유지",
+            "reason": "경기도 거주, 만 40세 이상, 미설립 예비창업자 조건에 모두 알맞아 규칙 판정대로 적합 후보입니다.",
+            "missingInfo": ""
+          },
+          "C": {
+            "suggest": "유지",
+            "reason": "이미 2025년에 사업을 시작한 적이 있어 생애 최초 창업 조건에 맞지 않아 규칙 판정대로 부적합합니다.",
+            "missingInfo": ""
+          }
+        },
+        "outline": {
+          "문제인식": "{회사명}는 {지역}에서 {업종} 분야의 문제를 해결하기 위해 아이디어를 구상했습니다. [숫자로 채울 곳]명의 고객 인터뷰를 통해 불편함을 확인했습니다.",
+          "실현가능성": "{업종} 분야에서 쌓은 경험을 바탕으로 구체적인 실행 계획을 세웠습니다. [숫자로 채울 곳]개월 안에 시제품을 만들고 검증을 마칠 계획입니다.",
+          "성장전략": "{지역} 시장을 먼저 잡은 뒤 전국으로 넓혀갈 계획입니다. 첫해 매출 [숫자로 채울 곳]원을 목표로 홍보와 판매를 추진하겠습니다.",
+          "팀구성": "대표와 팀원이 모두 {업종} 분야의 전문성을 갖추고 있습니다. 앞으로 [숫자로 채울 곳]명을 추가로 뽑아 사업을 더 키우겠습니다."
+        },
+        "proofQuestions": [
+          "매출이나 고객 반응을 어떤 숫자로 증명할 수 있습니까?",
+          "지원금 [숫자로 채울 곳]만 원을 어떤 항목에 나누어 쓸 계획입니까?",
+          "목표로 하는 매출을 달성하기 위해 필요한 구체적인 판매 숫자는 얼마입니까?"
+        ]
+      }
     },
     {
       "id": "PBLN_000000000124279",
@@ -1585,7 +1467,7 @@
       "applyUrl": "https://docs.google.com/forms/d/e/1FAIpQLSeVDBLxK8ARHv_WUIKEfTSWghZeYXezgkbyyjqezsf_CxAfDg/viewform?usp=send_form",
       "contact": "울산창조경제혁신센터 투자관리팀 052-230-3421, leesh@ccei.kr",
       "registeredAt": "2026-07-13 13:13:28",
-      "views": 17684
+      "views": 17720
     },
     {
       "id": "PBLN_000000000123753",
@@ -1640,7 +1522,7 @@
       "applyUrl": null,
       "contact": "경기테크노파크 안산창업보육센터 031-492-9901",
       "registeredAt": "2026-06-30 11:23:03",
-      "views": 18920,
+      "views": 18976,
       "ai": {
         "provider": "gemini",
         "model": "gemini-3.5-flash-lite",
@@ -1730,7 +1612,7 @@
       "applyUrl": "https://jeis.or.kr/suppbis/suppbisdtl.ac?annoId=16e338b04a8b4ec6ada28294066116db",
       "contact": "제주테크노파크 용암해수센터 064-720-3004, meh@jejutp.or.kr",
       "registeredAt": "2026-06-12 09:40:00",
-      "views": 16305
+      "views": 16341
     },
     {
       "id": "PBLN_000000000122229",
@@ -1788,7 +1670,7 @@
       "applyUrl": "https://aimpq5fo1nm4.zaemit.com/page/center-creative-economy-innovation",
       "contact": "세종창조경제혁신센터 044-999-0003",
       "registeredAt": "2026-05-20 13:32:53",
-      "views": 18659
+      "views": 18696
     },
     {
       "id": "PBLN_000000000121247",
@@ -1833,7 +1715,7 @@
       "applyUrl": null,
       "contact": "전남테크노파크 전남지식재산센터 070-4285-0220",
       "registeredAt": "2026-04-24 13:29:45",
-      "views": 16114
+      "views": 16146
     },
     {
       "id": "PBLN_000000000121175",
@@ -1889,7 +1771,7 @@
       "applyUrl": "https://www.k-startup.go.kr/onestop",
       "contact": "창업진흥원 원스톱지원실 044-410-1753, 1745 / onestop@kised.or.kr",
       "registeredAt": "2026-04-23 09:32:10",
-      "views": 24522,
+      "views": 24609,
       "ai": {
         "provider": "gemini",
         "model": "gemini-3.5-flash-lite",
@@ -1997,7 +1879,7 @@
       "applyUrl": "https://docs.google.com/forms/d/e/1FAIpQLScfMBrpppycNcZnEpM95Vdy8ABI6PmTfYEQiortK020OnlUkg/viewform",
       "contact": "전남창조경제혁신센터 투자팀 061-661-1947, aaaa@ccei.kr",
       "registeredAt": "2026-04-17 13:30:17",
-      "views": 19279
+      "views": 19327
     },
     {
       "id": "PBLN_000000000119999",
@@ -2052,7 +1934,7 @@
       "applyUrl": "https://incheon-startup.kr/04_suport/suport_1_1_view?idx=6620",
       "contact": "인천창조경제혁신센터 투자본부 투자2팀 032-458-5073, iccei_bus@ccei.kr",
       "registeredAt": "2026-03-26 14:03:40",
-      "views": 22347
+      "views": 22403
     },
     {
       "id": "PBLN_000000000119754",
@@ -2114,7 +1996,7 @@
       "applyUrl": null,
       "contact": "중소기업 통합콜센터(국번없이 1357) 및 기관별 문의처 공고문 20p 참조",
       "registeredAt": "2026-03-20 13:06:44",
-      "views": 43376,
+      "views": 43461,
       "ai": {
         "provider": "gemini",
         "model": "gemini-3.5-flash-lite",
@@ -2233,7 +2115,7 @@
       "applyUrl": "https://assist.apfs.kr/usr/main/main.do",
       "contact": "농업정책보험금융원 투자금융부 02-3775-6796, wldyd5359@apfs.kr",
       "registeredAt": "2026-03-17 11:07:10",
-      "views": 27965,
+      "views": 28099,
       "ai": {
         "provider": "gemini",
         "model": "gemini-3.5-flash-lite",
@@ -2349,7 +2231,7 @@
       "applyUrl": "https://forms.gle/AWDT3tNwjJK5cBTD9",
       "contact": "강원창조경제혁신센터 전략투자본부 033-769-1908, 033-248-7932, 7982 / gw119@ccei.kr",
       "registeredAt": "2026-03-05 14:42:37",
-      "views": 22001
+      "views": 22049
     },
     {
       "id": "PBLN_000000000119051",
@@ -2410,7 +2292,7 @@
       "applyUrl": "https://forms.gle/2a4s3rqBFWyvAinY8",
       "contact": "대전창조경제혁신센터 투자전략실 042-385-0796, dci_invest@ccei.kr",
       "registeredAt": "2026-03-03 14:43:52",
-      "views": 25588
+      "views": 25646
     },
     {
       "id": "PBLN_000000000118943",
@@ -2451,7 +2333,7 @@
       "applyUrl": null,
       "contact": "경기테크노파크 기술사업화팀 031-500-3039, hhkang91@gtp.or.kr",
       "registeredAt": "2026-02-26 14:54:34",
-      "views": 27740,
+      "views": 27811,
       "ai": {
         "provider": "gemini",
         "model": "gemini-3.5-flash-lite",
@@ -2579,7 +2461,7 @@
       "applyUrl": "https://docs.google.com/forms/d/e/1FAIpQLSdq-wIg1z47qynCtBHoKrKi0Pd0HXwd79_R5qPigrGmnUGujg/viewform",
       "contact": "(G-Space@TIPS) 070-8871-3892, scalable.zephyrus@gmail.com",
       "registeredAt": "2026-02-25 13:39:40",
-      "views": 21418
+      "views": 21455
     },
     {
       "id": "PBLN_000000000118350",
@@ -2635,7 +2517,7 @@
       "applyUrl": "https://start.debc.or.kr/main.do",
       "contact": "장애인기업종합지원센터 창업지원부 02-2181-6526, 6522 / changup@debc.or.kr",
       "registeredAt": "2026-02-10 09:35:10",
-      "views": 21749
+      "views": 21792
     },
     {
       "id": "PBLN_000000000117984",
@@ -2694,7 +2576,7 @@
       "applyUrl": "https://forms.gle/5DsmEN1AAXW3Cq5v9",
       "contact": "제주창조경제혁신센터 창업-BuS 담당자 064-710-1965, arijin@ccei.kr",
       "registeredAt": "2026-01-29 11:17:51",
-      "views": 27418
+      "views": 27474
     },
     {
       "id": "PBLN_000000000117277",
@@ -2733,7 +2615,7 @@
       "applyUrl": null,
       "contact": "하동군청 경제통상과 경제정책부서 055-880-2805",
       "registeredAt": "2026-01-09 13:37:59",
-      "views": 20775
+      "views": 20818
     },
     {
       "id": "PBLN_000000000116904",
@@ -2799,7 +2681,7 @@
       "applyUrl": "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do?schM=view&pbancSn=175783",
       "contact": "국번없이 1357 및 각 지원사업 모집 공고문 참조",
       "registeredAt": "2025-12-22 10:27:53",
-      "views": 100073
+      "views": 100270
     }
   ]
 }
