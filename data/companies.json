@@ -1,0 +1,53 @@
+{
+  "_설명": "시연용 가상 회사 3개. 실제 회사·사람이 아님(virtual:true). revenue 단위: 억 원. stage: 예비창업|초기|도약|성장|재창업",
+  "companies": [
+    {
+      "id": "A",
+      "name": "(가상) 안산코드랩",
+      "sido": "경기",
+      "sigungu": "안산",
+      "foundedYear": 2024,
+      "stage": "초기",
+      "industry": "소프트웨어 개발",
+      "keywords": ["소프트웨어", "SW", "ICT", "앱", "플랫폼"],
+      "revenue": 2,
+      "employees": 5,
+      "ceoAge": 35,
+      "disabledOwned": false,
+      "restart": false,
+      "virtual": true
+    },
+    {
+      "id": "B",
+      "name": "(가상) 파주 예비창업자",
+      "sido": "경기",
+      "sigungu": "파주",
+      "foundedYear": null,
+      "stage": "예비창업",
+      "industry": "외식업",
+      "keywords": ["외식", "음식점", "카페"],
+      "revenue": 0,
+      "employees": 0,
+      "ceoAge": 54,
+      "disabledOwned": false,
+      "restart": false,
+      "virtual": true
+    },
+    {
+      "id": "C",
+      "name": "(가상) 수원 재창업 소상공인",
+      "sido": "경기",
+      "sigungu": "수원",
+      "foundedYear": 2025,
+      "stage": "재창업",
+      "industry": "농식품 가공·온라인 판매",
+      "keywords": ["농식품", "식품", "가공", "온라인 판매"],
+      "revenue": 0.8,
+      "employees": 2,
+      "ceoAge": 46,
+      "disabledOwned": false,
+      "restart": true,
+      "virtual": true
+    }
+  ]
+}

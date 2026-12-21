@@ -1,0 +1,100 @@
+{
+  "_설명": "AI 사용량 기록(실행마다 한 줄). 토큰 = 입력·출력.",
+  "runs": [
+    {
+      "at": "2026-12-21T23:24:27+09:00",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "targets": 9,
+      "analyzed": 3,
+      "failed": 6,
+      "leftForNextRun": 0,
+      "inputTokens": 4382,
+      "outputTokens": 2527,
+      "quotePass": 6,
+      "quoteTotal": 6,
+      "lowered": [
+        {
+          "id": "PBLN_000000000128336",
+          "company": "C",
+          "title": "2027년 희망리턴패키지 재기사업화(재창업) 홈플러스 피해 소상공인 지원 모집 공고",
+          "reason": "재창업 기업이나 홈플러스 입점 피해 사실이 회사 정보에 명시되지 않아 추가 확인이 필요합니다."
+        },
+        {
+          "id": "PBLN_000000000119567",
+          "company": "C",
+          "title": "2026년 농식품 크라우드펀딩 지원사업 공고",
+          "reason": "농식품 가공 업종이나 창업 기업의 구체적인 농식품 분야 관련성 검토가 필요합니다."
+        }
+      ],
+      "errors": [
+        {
+          "id": "PBLN_000000000128224",
+          "error": "HTTP 503: {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n"
+        },
+        {
+          "id": "PBLN_000000000123753",
+          "error": "HTTP 503: {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n"
+        },
+        {
+          "id": "PBLN_000000000118943",
+          "error": "HTTP 503: {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n"
+        },
+        {
+          "id": "PBLN_000000000124471",
+          "error": "HTTP 503: {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n"
+        },
+        {
+          "id": "PBLN_000000000121175",
+          "error": "HTTP 503: {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n"
+        },
+        {
+          "id": "PBLN_000000000119754",
+          "error": "HTTP 503: {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n"
+        }
+      ],
+      "skipped": null
+    },
+    {
+      "at": "2026-12-21T23:26:38+09:00",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "targets": 6,
+      "analyzed": 5,
+      "failed": 0,
+      "busy": 1,
+      "leftForNextRun": 1,
+      "inputTokens": 7197,
+      "outputTokens": 4186,
+      "quotePass": 9,
+      "quoteTotal": 10,
+      "lowered": [
+        {
+          "id": "PBLN_000000000121175",
+          "company": "A",
+          "title": "2026년 스타트업 법률지원사업 참여기업 모집 수정 공고",
+          "reason": "소프트웨어 개발 업종이 기술창업기반에 해당하는지 원문만으로는 명확히 확인할 수 없어 추가 확인이 필요합니다."
+        },
+        {
+          "id": "PBLN_000000000121175",
+          "company": "B",
+          "title": "2026년 스타트업 법률지원사업 참여기업 모집 수정 공고",
+          "reason": "외식업을 준비하는 예비창업자로서 기술창업기반 조건에 부합하는지 여부를 검토해야 합니다."
+        },
+        {
+          "id": "PBLN_000000000121175",
+          "company": "C",
+          "title": "2026년 스타트업 법률지원사업 참여기업 모집 수정 공고",
+          "reason": "농식품 가공 및 온라인 판매업이 기술창업기반 요건을 충족하는지 담당자의 세부 검토가 필요합니다."
+        }
+      ],
+      "errors": [
+        {
+          "id": "PBLN_000000000124471",
+          "error": "AI 서버가 바쁨 (HTTP 503) — 다음 실행으로"
+        }
+      ],
+      "skipped": null
+    }
+  ]
+}

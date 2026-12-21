@@ -1,0 +1,6 @@
+{
+  "name": "gonggo-dream",
+  "private": true,
+  "description": "공고드림: judge.js를 Node 20에서도 import 하기 위한 설정(설치할 라이브러리 없음)",
+  "type": "module"
+}
