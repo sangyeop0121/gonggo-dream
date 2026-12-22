@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync, rmSync 
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { judgeAll } from '../judge.js'; // AI 분석 대상을 고를 때만 씀(notices.json에 판정을 저장하지 않음)
-import { track, addChanges, sourceHash, fullHash, sameFull, aiFieldsSince, keyOf, cacheKeyOf } from './track.mjs'; // 공고 비교·변경 이력
+import { track, mergeRows, addChanges, sourceHash, fullHash, sameFull, aiFieldsSince, keyOf, cacheKeyOf } from './track.mjs'; // 공고 비교·변경 이력
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = join(ROOT, 'data');
@@ -14,6 +14,7 @@ const API = 'https://www.bizinfo.go.kr/uss/rss/bizinfoApi.do';
 const DETAIL = 'https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=';
 const PAGE_UNIT = 500; // 한 번에 최대 500건으로 본다 [제안]
 const MAX_PAGES = 20;
+const STOP_AFTER = 3; // 처음부터 연달아 3개 분야가 실패하면 기업마당 전체 문제로 보고 나머지는 요청하지 않는다 [제안]
 
 // ───────────────────────── 1. .env 읽기 (내용은 절대 출력하지 않음)
 function loadEnv(file = join(ROOT, '.env')) {
@@ -89,7 +90,9 @@ function printMappingTable(keys) {
 }
 
 // ───────────────────────── 3. 기업마당 요청
-class ApiError extends Error {}
+class ApiError extends Error { constructor(kind, message) { super(message); this.kind = kind; } } // kind: 연결 실패 | 인증 오류 | 응답 형식 오류
+const AUTH_RE = /인증\s*키|인증\s*오류|crtfcKey|unauthorized|forbidden|api\s*key/i;
+const hasEmptyList = (v) => (Array.isArray(v) ? v.length === 0 : !!v && typeof v === 'object' && Object.values(v).some(hasEmptyList));
 
 function findItems(json) {
   // 응답 모양을 추측하지 않고, 객체가 담긴 첫 배열을 찾는다
@@ -116,25 +119,42 @@ async function fetchPage(field, pageUnit, pageIndex) {
     res = await fetch(`${API}?${q}`, { signal: AbortSignal.timeout(30000) });
     body = await res.text();
   } catch (e) {
-    throw new ApiError(`연결 실패: ${mask(e.message)}`);
+    throw new ApiError('연결 실패', `연결 실패: ${mask(e.message)}`);
   }
-  if (!res.ok) throw new ApiError(`호출 거절 (HTTP ${res.status})\n--- 응답 본문 ---\n${mask(body).slice(0, 3000)}`);
+  if (!res.ok) throw new ApiError([401, 403].includes(res.status) ? '인증 오류' : '연결 실패', `호출 거절 (HTTP ${res.status})\n--- 응답 본문 ---\n${mask(body).slice(0, 3000)}`);
   let json;
   try {
     json = JSON.parse(body);
   } catch {
-    throw new ApiError(`JSON이 아닌 응답 (인증키·IP 문제일 수 있음)\n--- 응답 본문 ---\n${mask(body).slice(0, 3000)}`);
+    throw new ApiError(AUTH_RE.test(body) ? '인증 오류' : '응답 형식 오류', `JSON이 아닌 응답 (인증키·IP 문제일 수 있음)\n--- 응답 본문 ---\n${mask(body).slice(0, 3000)}`);
   }
   const items = findItems(json);
-  if (!items) throw new ApiError(`공고 목록을 찾지 못한 응답\n--- 응답 본문 ---\n${mask(body).slice(0, 3000)}`);
+  if (!items && hasEmptyList(json) && !AUTH_RE.test(body)) { // 빈 목록: 전체 건수가 0이라고 함께 와야 '정상 0건'으로 믿는다
+    const zero = json.totCnt === undefined || json.totCnt === null || json.totCnt === '' ? NaN : Number(json.totCnt);
+    return { items: [], totCnt: Number.isFinite(zero) ? zero : null };
+  }
+  if (!items) throw new ApiError(AUTH_RE.test(body) ? '인증 오류' : '응답 형식 오류', `공고 목록을 찾지 못한 응답\n--- 응답 본문 ---\n${mask(body).slice(0, 3000)}`);
   const top = json && typeof json === 'object' && !Array.isArray(json) ? json : {};
   const tot = Number(items[0]?.totCnt ?? top.totCnt ?? NaN);
   return { items, totCnt: Number.isFinite(tot) ? tot : null };
 }
 
-async function fetchField(field, report) {
+// 한 분야를 받는다. 실패해도 던지지 않고 상태로 알려 준다 → 다른 분야는 계속 받는다. 실패한 요청을 다시 보내지는 않는다
+async function fetchField(field, name, report) {
+  const info = (status, x = {}) => ({ field, name, status, complete: false, usable: false, total: null, rows: 0, unique: 0, repeated: 0, noId: 0, noTitle: 0, reason: null, ...x });
+  const failed = (e, where) => {
+    if (!(e instanceof ApiError)) throw e;
+    console.error(`\n[분야 ${field} ${name}] ${where} 기업마당 호출 실패: ${e.message}`);
+    return e.kind;
+  };
   // ① 1건만 받아 실제 항목 이름과 전체 건수 확인
-  const probe = await fetchPage(field, 1, 1);
+  let probe;
+  try { probe = await fetchPage(field, 1, 1); } catch (e) { const kind = failed(e, '건수 확인'); return { rows: [], info: info(kind, { reason: '건수 확인 요청 실패' }) }; }
+  if (!probe.items.length) {
+    const sure = probe.totCnt === 0;
+    console.log(`\n[분야 ${field} ${name}] 공고 0건${sure ? '' : ' (정상인지 확인할 수 없음)'}`);
+    return { rows: [], info: sure ? info('정상 0건', { complete: true, usable: true, total: 0 }) : info('0건(정상 여부 확인 불가)', { total: probe.totCnt, reason: '빈 목록이 왔지만 전체 건수가 0이라는 표시가 없음' }) };
+  }
   if (!report.keysShown) {
     const keys = Object.keys(probe.items[0]);
     console.log(`\n[분야 ${field}] 실제 응답 항목 이름 (${keys.length}개):`);
@@ -142,14 +162,16 @@ async function fetchField(field, report) {
     printMappingTable(keys);
     report.keysShown = true;
   }
-  console.log(`\n[분야 ${field}] totCnt = ${probe.totCnt ?? '(없음)'}`);
+  console.log(`\n[분야 ${field} ${name}] totCnt = ${probe.totCnt ?? '(없음)'}`);
 
   // ② 500건씩 나눠 받기
   const out = [];
-  let last = 0, total = probe.totCnt;
+  let last = 0, total = probe.totCnt, broken = null;
   const pages = probe.totCnt ? Math.ceil(probe.totCnt / PAGE_UNIT) : MAX_PAGES;
   for (let p = 1; p <= Math.min(pages, MAX_PAGES); p++) {
-    const { items, totCnt } = await fetchPage(field, PAGE_UNIT, p);
+    let got;
+    try { got = await fetchPage(field, PAGE_UNIT, p); } catch (e) { broken = failed(e, `${p}쪽`); break; }
+    const { items, totCnt } = got;
     if (totCnt !== null) total = Math.max(total ?? 0, totCnt); // 도중에 건수가 달라지면 큰 쪽을 믿는다
     out.push(...items);
     last = items.length;
@@ -161,13 +183,17 @@ async function fetchField(field, report) {
   const unique = new Set(out.map((r) => clean(pick(r, 'id'))).filter(Boolean)).size;
   const noId = out.filter((r) => !clean(pick(r, 'id'))).length;
   const repeated = out.length - noId - unique;
-  const reason = total && unique < total ? (out.length < total ? '전체 건수보다 적게 받음' : repeated ? '중복 때문에 다른 공고가 빠졌을 수 있음' : '공고번호가 없는 항목이 있음')
+  const noTitle = out.filter((r) => clean(pick(r, 'id')) && !clean(pick(r, 'title'))).length;
+  const x = { total, rows: out.length, unique, repeated, noId, noTitle };
+  if (broken && !out.length) return { rows: [], info: info(broken, { ...x, reason: '목록 요청 실패' }) };
+  if (noId + noTitle >= out.length / 2) return { rows: [], info: info('필수 정보 누락', { ...x, reason: `공고번호·제목 빠진 항목이 절반 이상(${noId + noTitle}/${out.length})이라 이 분야는 쓰지 않음` }) };
+  const reason = broken ? `받는 도중 끊김(${broken})` : total && unique < total ? (out.length < total ? '전체 건수보다 적게 받음' : repeated ? '중복 때문에 다른 공고가 빠졌을 수 있음' : '공고번호가 없는 항목이 있음')
     : !total && repeated ? '전체 건수를 모르는데 중복이 있음'
       : last >= PAGE_UNIT && (!total || out.length > total) ? '마지막 쪽이 꽉 차 뒤에 더 있을 수 있음'
         : noId ? '공고번호가 없는 항목이 있음' : null;
-  const info = { field, total, rows: out.length, unique, repeated, complete: !reason, reason };
-  if (reason) console.log(`::warning::분야 ${field}: ${reason} (전체 ${total ?? '모름'} · 받은 줄 ${out.length} · 서로 다른 공고 ${unique})`);
-  return { rows: out, info };
+  if (reason) console.log(`::warning::분야 ${field} ${name}: ${reason} (전체 ${total ?? '모름'} · 받은 줄 ${out.length} · 서로 다른 공고 ${unique})`);
+  const status = !reason ? '정상 수집' : !broken && repeated && out.length >= (total ?? 0) ? '중복 수집' : !broken && noId ? '필수 정보 누락' : '불완전 수집';
+  return { rows: out, info: info(status, { ...x, complete: !reason, usable: !broken, reason }) };
 }
 
 // ───────────────────────── 4. 지역 판단
@@ -944,11 +970,13 @@ async function main() {
   loadEnv();
   finishPending();
   const rules = JSON.parse(readFileSync(join(DATA, 'rules.json'), 'utf8'));
-  const fields = Array.isArray(rules.fields) && rules.fields.length ? rules.fields.map(String) : ['06'];
+  // 분야 번호 순서로 받는다 → 설정에 적은 순서가 달라도 결과가 같다
+  const fields = [...new Set((Array.isArray(rules.fields) && rules.fields.length ? rules.fields : ['06']).map((f) => String(f).padStart(2, '0')))].sort();
+  const fieldName = (f) => rules.fieldNames?.[f] ?? f;
 
   // 예시 데이터는 (a) 키가 아예 없거나 (b) --sample 옵션일 때만 쓴다
-  let rawItems = [], mode = 'live', label = '기업마당', complete = true, fetched = [];
-  const scopeOf = new Map(); // 받은 공고 → 어느 분야 번호로 받았는지
+  let rawItems = [], mode = 'live', label = '기업마당', fetched = [];
+  const byField = []; // [분야 번호, 받은 줄들]
   if (process.argv.includes('--sample')) {
     console.log('--sample 옵션 → 내장 예시 데이터를 씁니다.');
     ({ items: rawItems, mode, label } = { items: exampleItems(), mode: 'example', label: '내장 예시 15건' });
@@ -956,22 +984,29 @@ async function main() {
     console.log('BIZINFO_API_KEY가 없습니다 → 예비 데이터를 씁니다.');
     ({ items: rawItems, mode, label } = loadFallback());
   } else {
-    try {
-      const report = {};
-      for (const f of fields) {
-        const got = await fetchField(f, report);
-        for (const x of got.rows) scopeOf.set(x, f);
-        rawItems.push(...got.rows);
-        fetched.push(got.info);
-        complete &&= got.info.complete;
+    const report = {};
+    let stop = null;
+    for (const f of fields) {
+      if (stop) { fetched.push({ field: f, name: fieldName(f), status: '요청하지 않음', complete: false, usable: false, total: null, rows: 0, unique: 0, repeated: 0, noId: 0, noTitle: 0, reason: stop }); continue; }
+      const got = await fetchField(f, fieldName(f), report);
+      byField.push([f, got.rows]);
+      rawItems.push(...got.rows);
+      fetched.push(got.info);
+      // 인증키는 모든 분야가 함께 쓰므로, 처음부터 거절되면 나머지도 같다. 연달아 실패할 때도 같은 요청을 되풀이하지 않는다
+      if (fetched.every((x) => ['연결 실패', '인증 오류', '응답 형식 오류'].includes(x.status))) {
+        if (got.info.status === '인증 오류') stop = '앞 분야에서 인증 오류';
+        else if (fetched.length >= STOP_AFTER) stop = `처음부터 ${STOP_AFTER}개 분야가 연달아 실패(기업마당 전체 문제로 봄)`;
       }
-    } catch (e) {
-      if (!(e instanceof ApiError)) throw e;
+    }
+    console.log('\n[분야별 수집]');
+    for (const f of fetched) console.log(`  ${f.field} ${f.name}: ${f.status} · 전체 ${f.total ?? '모름'} · 받음 ${f.rows} · 서로 다른 공고 ${f.unique}${f.reason ? ` · ${f.reason}` : ''}`);
+    if (!fetched.some((f) => f.usable)) {
       // 키가 있는데 실패하면 예시로 바꾸지 않는다: 기존 notices.json을 그대로 두고 끝낸다
-      console.error(`\n기업마당 호출 실패: ${e.message}`);
+      console.error('\n기업마당 호출 실패: 제대로 받은 분야가 하나도 없습니다.');
       console.error('→ 기존 data/notices.json을 그대로 두고 종료합니다(종료 코드 1).');
       process.exit(1);
     }
+    for (const f of fetched) delete f.usable;
   }
 
   // 실제 공고를 예시로 덮어쓰지 않는다
@@ -982,24 +1017,19 @@ async function main() {
     process.exit(1);
   }
 
-  // 같은 pblancId는 하나로 (내용이 서로 다르면 수정일이 늦은 쪽, 같으면 먼저 받은 쪽)
-  const byId = new Map(), unreadable = [];
-  let noId = 0, differs = 0, across = 0;
-  for (const r of rawItems) {
-    const got = { notice: normalize(r), extra: extraOf(r), scope: scopeOf.get(r) ?? null };
-    const { id, title } = got.notice;
-    if (!id) { noId++; continue; }
-    if (!title) { unreadable.push(id); continue; }
-    const had = byId.get(id);
-    if (had) {
-      if (had.scope !== got.scope) across++; // 여러 분야에 함께 올라온 공고(정상)
-      const text = (g) => JSON.stringify({ ...g.notice, views: 0 });
-      if (text(had) !== text(got)) differs++;
-      if ((got.extra.sourceUpdatedAt ?? '') <= (had.extra.sourceUpdatedAt ?? '')) continue;
-      byId.set(id, { ...got, scope: had.scope });
-    } else byId.set(id, got);
+  // 같은 pblancId는 하나로. 어느 분야들에서 받았는지는 모두 남긴다
+  const rows = [], unreadable = [];
+  let noId = 0;
+  for (const [code, list] of byField.length ? byField : [[null, rawItems]]) {
+    const unknown = unknownFields(list);
+    for (const r of list) {
+      const notice = normalize(r);
+      if (!notice.id) { noId++; continue; }
+      if (!notice.title) { unreadable.push(notice.id); continue; }
+      rows.push({ notice, extra: extraOf(r), unknown, code });
+    }
   }
-  const all = [...byId.values()];
+  const { list: all, across, differs, unsure } = mergeRows(rows);
 
   // 저장 전 검사
   const bad = noId + unreadable.length;
@@ -1015,10 +1045,11 @@ async function main() {
     const note = [];
     if (noId) note.push(`공고번호가 없는 항목 ${noId}건을 건너뜀`);
     if (unreadable.length) note.push(`제목이 없는 공고 ${unreadable.length}건을 건너뜀`);
-    for (const f of fetched) if (f.repeated) note.push(`분야 ${f.field} 안에서 같은 공고가 ${f.repeated}번 겹쳐 옴`);
+    for (const f of fetched) if (f.repeated) note.push(`[${f.field} ${f.name}] 분야 안에서 같은 공고가 ${f.repeated}번 겹쳐 옴`);
     if (across) console.log(`여러 분야에 함께 있는 공고 ${across}건 → 하나로`);
-    if (differs) note.push(`같은 번호인데 내용이 다른 중복 ${differs}건`);
-    tr = track({ got: all, unknown: unknownFields(rawItems), unreadable, complete, fetched, scopes: fields,
+    if (differs - unsure) note.push(`같은 번호인데 내용이 다른 중복 ${differs - unsure}건 → 수정일이 늦은 쪽 사용`);
+    if (unsure) note.push(`같은 번호인데 내용이 다르고 어느 쪽이 최신인지 알 수 없는 공고 ${unsure}건 → 확정하지 않음`);
+    tr = track({ got: all, unreadable, fetched, scopes: fields,
       prev, ledger: readStrict(join(DATA, 'notice_ledger.json')), now: now.iso, today: now.date, note });
     shown = tr.items;
     for (const s of tr.say) console.log(`::warning::${s}`);
@@ -1045,6 +1076,8 @@ async function main() {
     dataMode: mode,
     sample: mode !== 'live', // 실제로 방금 받은 공고가 아니면 true
     fields,
+    // 분야별로 언제 자료인지: 이번에 받지 못한 분야는 lastCompleteAt이 이전 시각으로 남는다
+    ...(tr ? { fieldStatus: fields.map((f) => { const s = tr.ledger.collect.fields[f]; return { field: f, name: s.name, status: s.status, lastCompleteAt: s.lastCompleteAt }; }) } : {}),
     count: items.length,
     items,
   };
@@ -1072,7 +1105,7 @@ async function main() {
   console.log(`(1) 받은 건수 ${rawItems.length} / 중복 제거 후 ${all.length} / 마감 지나 제외 ${shown.length - items.length} / 저장 ${items.length}`);
   if (tr) {
     const s = tr.stats;
-    console.log(`(2) 신규 ${s.fresh} · 수정 ${s.changed} · 마감 ${s.closed} · 안 보임 ${s.missing} · 다시 나타남 ${s.back} · 보류 ${s.held} · 확인 못 해 유지 ${s.carried}${tr.first ? ' (장부 처음 만듦)' : ''}`);
+    console.log(`(2) 신규 ${s.fresh}${s.added ? ` · 분야 추가로 처음 수집 ${s.added}` : ''} · 수정 ${s.changed} · 마감 ${s.closed} · 안 보임 ${s.missing} · 다시 나타남 ${s.back} · 보류 ${s.held} · 확인 못 해 유지 ${s.carried}${tr.first ? ' (장부 처음 만듦)' : ''}`);
     for (const c of tr.changes) console.log(`     - 수정 ${c.noticeId} ${c.fromVersion}→${c.toVersion}: ${c.items.map((d) => d.label).join(', ')}`);
   }
   console.log(`(3) 지역 분포: 전국 ${dist.전국} · 경기 ${dist.경기} · 기타 ${dist.기타} · 불명 ${dist.불명}`);
