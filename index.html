@@ -388,9 +388,10 @@
 import { judgeAll } from './judge.js';
 
 // ───────── 기본 값
-// user: 사용자 데이터 한 묶음(백업·복원 대상). company·my는 v0.6까지 쓰던 이름(처음 열 때 user로 옮김)
-const LS = { user: 'gonggo.userData', company: 'gonggo.companyId', my: 'gonggo.myCompany', notice: 'gonggo.selectedNotice', sampleView: 'gonggo.sampleView' };
-const USER_VERSION = 1;
+// data: 사용자 데이터 저장함(백업·복원 대상). user는 v0.6.7까지, company·my는 v0.6까지 쓰던 이름(처음 열 때 data로 옮기고 원본은 그대로 둠)
+const LS = { data: 'gonggo.data.v2', safety: 'gonggo.safety.v1', before: 'gonggo.safety.beforeRestore', unread: 'gonggo.safety.unread', user: 'gonggo.userData', company: 'gonggo.companyId', my: 'gonggo.myCompany', notice: 'gonggo.selectedNotice', sampleView: 'gonggo.sampleView' };
+const USER_VERSION = 1; // 예전 원본의 형식 번호
+const DATA_VERSION = 2; // 지금 저장함의 형식 번호
 const ORDER = ['적합 후보', '확인 필요', '안내', '부적합'];
 const ST_CLASS = { '적합 후보': 'fit', '확인 필요': 'check', '부적합': 'bad', '안내': 'info' };
 const EF_CLASS = { '적합': 'e-fit', '확인 필요': 'e-check', '부적합': 'e-bad', '참고': '' };
@@ -405,7 +406,9 @@ const REFRESH_MS = 10 * 60 * 1000;
 const S = {
   notices: null, rules: null, companies: [], my: null, companyId: 'A', tab: 'look', narrow: 'all', selectedId: null, planFrom: null,
   fallback: false, lastRaw: null, sheet: null, pendingRefresh: false, results: [], formOpen: false,
-  favorites: [], checklists: {}, sample: false, sampleView: false, savedAt: null,
+  favorites: [], sample: false, sampleView: false, savedAt: null,
+  // 저장함: doc 지금 내용 · persisted 저장된 적 있음 · unsaved 저장 못 한 변경 · sent 방금 저장한 변경(다른 창에 덮였는지 확인용) · lock 읽지 못한 저장본(덮어쓰지 않음) · formBase 입력 칸을 열 때의 내 회사
+  doc: null, persisted: false, needMigrate: false, unsaved: [], sent: [], lock: null, formBase: null,
 };
 const $ = (id) => document.getElementById(id);
 
@@ -422,6 +425,7 @@ function warnStorage() {
   $('saved').hidden = false;
   if (storageWarned) return;
   storageWarned = true;
+  if (S.lock) { toast('저장된 데이터를 읽을 수 없어 덮어쓰지 않았습니다. 지금 바꾼 내용은 새로고침하면 사라집니다. 원본은 그대로 있습니다.', true); return; }
   toast('저장하지 못했습니다. 이 브라우저에서 저장이 막혀 있거나 저장 공간이 가득 찼습니다. 새로고침하면 바뀐 내용이 사라질 수 있으니 [설정·데이터 관리]에서 백업해 두세요.', true);
 }
 function store(key, val) {
@@ -432,28 +436,258 @@ function restore(key) {
 }
 const hhmm = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 function showSaved() {
+  if (S.lock || S.unsaved.length) return; // 저장하지 못한 것이 있으면 '저장됨'으로 보이지 않게
   storageWarned = false;
   $('saved').classList.remove('bad');
   $('saved').textContent = `저장됨 ${hhmm(new Date())}`;
   $('saved').hidden = false;
 }
 
-// ───────── 사용자 데이터 { version, savedAt, myCompany, selectedCompanyId, favorites[공고id], checklists{공고id:[체크 항목]} }
-function userData(savedAt = S.savedAt ?? new Date().toISOString()) {
-  const d = { version: USER_VERSION, savedAt, myCompany: S.my, selectedCompanyId: S.companyId,
-    favorites: [...S.favorites], checklists: JSON.parse(JSON.stringify(S.checklists)) };
-  if (S.sample) d.sample = true; // 샘플 데이터로 채움 → 화면에 '가상 데이터' 표시
-  return d;
+// ───────── 사용자 데이터 저장함 (형식 2)
+// gonggo.userData : 예전 원본(형식 1). 읽기만 하고 고치지 않는다. [전체 삭제] 때만 지운다
+// gonggo.safety.* : 옮기기 직전 원본을 글자 그대로 복사한 안전 사본(+ 복원 직전 사본)
+// gonggo.data.v2  : 지금 쓰는 저장함
+//   { version, ownerId, rev, recent[], savedAt, profiles[], active{}, scraps[], checks[], sample?, legacy?{}, unknown?{} }
+//   noticeKey = '출처:공고번호'. profileId가 null이면 '미지정'. 모르는 항목은 지우지 않고 그대로 둔다
+const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+const copyOf = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
+const newId = (head) => `${head}${globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`}`;
+// 글이 같은지 견주는 지문(보안용 아님)
+function finger(text) {
+  let a = 0xdeadbeef, b = 0x41c6ce57;
+  for (const ch of String(text)) { const c = ch.codePointAt(0); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+  return `${String(text).length}-${(a >>> 0).toString(36)}${(b >>> 0).toString(36)}`;
 }
-// 자동 저장: 사용자 데이터가 바뀔 때마다 부른다
-function saveUser() {
+const keyOf = (id) => `${/^PBLN_/.test(id) ? 'bizinfo' : 'unknown'}:${id}`;
+const idOf = (x) => (typeof x?.noticeKey === 'string' ? x.noticeKey.slice(x.noticeKey.indexOf(':') + 1) : '');
+const emptyDoc = () => ({ version: DATA_VERSION, ownerId: newId('guest:'), rev: 0, savedAt: null, profiles: [], active: { type: 'demo', id: S.companies[0]?.id ?? null }, scraps: [], checks: [] });
+const myProfile = (d) => d.profiles.find((p) => isObj(p) && p.mode === '기업' && isObj(p.info)) ?? null;
+const isScrap = (x) => isObj(x) && ID_RE.test(idOf(x)) && Array.isArray(x.saves) && x.saves.length > 0;
+const isDone = (x) => isObj(x) && x.done === true && typeof x.text === 'string' && ID_RE.test(idOf(x));
+
+// ── 점검표 항목의 고정 번호. 왼쪽 번호는 바꾸지 않는다. 오른쪽은 형식 1에 저장된 문구(예전 기록을 옮길 때만 씀)
+const COMMON_CHECKS = [
+  ['common:eligibility', '신청 자격(지역·업력·나이·업종)을 원문 공고문에서 다시 확인'],
+  ['common:deadline', /^마감일과 접수 방법 확인 \([\s\S]*\)$/],
+  ['common:form', '원문 첨부에서 사업계획서 양식을 내려받아 그 목차 순서에 맞추기'],
+  ['common:documents', '사업자등록증 등 필수 제출 서류 목록 만들기'],
+  ['common:evidence', '숫자 근거마다 출처(통계·조사·자체 자료) 적기'],
+  ['common:budget', '사업비가 지원 한도·자기 부담 비율 안에 들어가는지 확인'],
+  ['common:bonus', '가점·우대 항목과 증빙 서류 확인'],
+  ['common:format', '분량·글자 크기 등 양식 지키기, 제출 전 다른 사람에게 한 번 읽히기'],
+];
+const APP_CHECK_HEAD = "앱이 '확인 필요'로 본 부분: ";
+const APP_CHECKS = [
+  ['app:region', /^회사 시·도가 비어|사업이지만 개요에|회사 시·군이 비어|^같은 \S+의 다른 시·군|^사업 지역을 판단하지 못함/],
+  ['app:schedule', /^신청 일정이/], ['app:age', /^대표 나이 조건/], ['app:bizage', /^업력 조건/],
+  ['app:smallbiz', /^소상공인/], ['app:industry', /^업종 '/], ['app:qualification', /관련 자격이 있음/],
+  ['app:tech', /^기술 기반 창업 대상/], ['app:nocondition', /^대상 조건\(.*찾지 못함/], ['app:stage', /^대상 단계|^이미 사업을 하는 기업 대상/],
+];
+// 문구 → 고정 번호. 분명하지 않으면 null(다른 항목에 억지로 잇지 않는다)
+function checkIdOf(text) {
+  if (!text.startsWith(APP_CHECK_HEAD)) return COMMON_CHECKS.find(([, t]) => (typeof t === 'string' ? t === text : t.test(text)))?.[0] ?? null;
+  const t = text.slice(APP_CHECK_HEAD.length);
+  const flag = t.match(/^(\S+ 기업) 대상\(.*여부가 없음$/);
+  return flag ? `app:flag:${flag[1]}` : APP_CHECKS.find(([, re]) => re.test(t))?.[0] ?? null;
+}
+// 체크할 때 보던 회사(값이 바뀌면 달라짐). '앱이' 항목은 회사마다 내용이 달라서 필요하다
+const checkCtx = () => `${S.companyId === 'my' ? 'profile' : `demo:${S.companyId}`}#${finger(JSON.stringify(currentCompany()))}`;
+// 같은 점검 항목인가: 문구가 같거나, 번호가 같음('앱이' 항목은 같은 회사 정보로 체크한 것만)
+const sameCheck = (x, nid, text, ctx) => {
+  if (!isObj(x) || idOf(x) !== nid) return false;
+  if (x.text === text) return true;
+  const id = checkIdOf(text);
+  return !!id && x.itemId === id && (id.startsWith('common:') || (!!x.ctx && x.ctx === ctx));
+};
+const isChecked = (nid, text) => { const ctx = checkCtx(); return S.doc.checks.some((x) => isDone(x) && sameCheck(x, nid, text, ctx)); };
+
+// ── 저장함 고치기(저장 직전에 읽은 최신 내용에 이 변경 하나만 적용한다)
+const known = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null && v !== undefined && v !== ''));
+// 공고에서 확인되는 정보만 담는다. asOf = 이 정보를 조회한 시각
+const noticeInfo = (n, asOf) => known({ title: n.title, agency: n.agency, operator: n.operator, start: n.applyStart, end: n.applyEnd, period: n.applyText, url: safeUrl(n.url), asOf });
+const noticeOf = (id) => S.notices?.items?.find((n) => n.id === id) ?? null;
+function putScrap(d, id, on, info, where) {
+  const i = d.scraps.findIndex((x) => isScrap(x) && idOf(x) === id);
+  if (!on) { if (i >= 0) d.scraps = d.scraps.filter((x) => !(isScrap(x) && idOf(x) === id)); return; }
+  if (i < 0) d.scraps.push({ noticeKey: keyOf(id), saves: [{ mode: '기업', ...where }], ...(info ? { notice: info } : {}) });
+}
+function putCheck(d, nid, text, on, ctx, info, now) {
+  const same = d.checks.filter((x) => sameCheck(x, nid, text, ctx));
+  if (!on) { for (const x of same) x.done = false; return; }
+  if (same.some(isDone)) return;
+  const x = same[0] ?? {};
+  if (!same.length) d.checks.push(x);
+  Object.assign(x, { noticeKey: keyOf(nid), profileId: null, itemId: checkIdOf(text), text, done: true, checkedAt: now, ctx, ...(info ? { notice: known({ end: info.end, period: info.period, asOf: info.asOf }) } : {}) });
+}
+const activeOf = (d, cid) => (cid === 'my' ? { type: 'profile', id: myProfile(d)?.id ?? null } : { type: 'demo', id: cid });
+
+// ── 형식 1 → 형식 2. 모르는 값·형식이 틀린 값은 unknown에 그대로 둔다
+const V1_KEYS = [...'version savedAt myCompany selectedCompanyId favorites checklists'.split(' '), 'sample'];
+function fromV1(u) {
+  const d = emptyDoc();
+  const odd = Object.entries(u).filter(([k]) => !V1_KEYS.includes(k));
+  const keep = (k) => { if (u[k] !== undefined && u[k] !== null) odd.push([k, u[k]]); };
+  if (typeof u.savedAt === 'string') d.savedAt = u.savedAt; else keep('savedAt');
+  if (isObj(u.myCompany)) d.profiles.push({ id: newId('p:'), mode: '기업', order: 1, info: copyOf(u.myCompany) }); else keep('myCompany');
+  if (u.selectedCompanyId === 'my') d.active = activeOf(d, 'my');
+  else if (typeof u.selectedCompanyId === 'string') d.active = { type: 'demo', id: u.selectedCompanyId }; else keep('selectedCompanyId');
+  const okId = (x) => typeof x === 'string' && ID_RE.test(x);
+  if (Array.isArray(u.favorites)) {
+    for (const id of new Set(u.favorites.filter(okId))) putScrap(d, id, true, null, { profileId: null, savedAt: null });
+    const bad = u.favorites.filter((x) => !okId(x));
+    if (bad.length) odd.push(['favorites', bad]);
+  } else keep('favorites');
+  if (isObj(u.checklists)) {
+    const bad = [];
+    for (const [nid, list] of Object.entries(u.checklists)) {
+      if (!okId(nid) || !Array.isArray(list) || !list.every((x) => typeof x === 'string')) { bad.push([nid, list]); continue; }
+      for (const text of new Set(list)) d.checks.push({ noticeKey: keyOf(nid), profileId: null, itemId: checkIdOf(text), text, done: true });
+    }
+    if (bad.length) odd.push(['checklists', Object.fromEntries(bad)]);
+  } else keep('checklists');
+  if (u.sample === true) d.sample = true; else keep('sample');
+  if (odd.length) d.unknown = { v1: Object.fromEntries(odd) };
+  return copyOf(d);
+}
+// 옮긴 결과를 형식 1로 되돌려 원본과 값까지 견준다(순서·겹친 항목만 무시)
+function sameAsV1(u, d) {
+  const sorted = (v) => (Array.isArray(v) ? v.map(sorted) : isObj(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v);
+  const tidy = (o) => JSON.stringify(sorted(Object.fromEntries(V1_KEYS.concat(Object.keys(o)).map((k) => {
+    let v = o[k] ?? null;
+    if (k === 'favorites' && Array.isArray(v)) v = [...new Set(v.map((x) => JSON.stringify(x)))].sort();
+    if (k === 'checklists' && isObj(v)) v = Object.fromEntries(Object.entries(v).map(([n, l]) => [n, Array.isArray(l) ? [...new Set(l.map((x) => JSON.stringify(x)))].sort() : l]).filter(([, l]) => !Array.isArray(l) || l.length));
+    return [k, v];
+  }))));
+  const odd = d.unknown?.v1 ?? {};
+  const lists = new Map();
+  for (const x of d.checks) { if (!x.done) return false; lists.set(idOf(x), [...(lists.get(idOf(x)) ?? []), x.text]); }
+  const back = { ...odd, version: u.version, savedAt: d.savedAt ?? odd.savedAt, myCompany: d.profiles[0]?.info ?? odd.myCompany,
+    selectedCompanyId: d.active.type === 'profile' ? 'my' : odd.selectedCompanyId ?? (u.selectedCompanyId == null ? u.selectedCompanyId : d.active.id),
+    favorites: Array.isArray(u.favorites) ? [...d.scraps.map(idOf), ...(odd.favorites ?? [])] : odd.favorites,
+    checklists: isObj(u.checklists) ? { ...Object.fromEntries(lists), ...(odd.checklists ?? {}) } : odd.checklists, sample: d.sample ?? odd.sample };
+  return tidy(u) === tidy(back);
+}
+// 예전 원본 읽기 → { raw(글자 그대로), u, why }. why: 'bad'(깨짐·형식 다름) | 'newer'(더 높은 형식)
+function readLegacy() {
+  const raw = localStorage.getItem(LS.user);
+  if (raw != null) {
+    let u; try { u = JSON.parse(raw); } catch { return { raw, why: 'bad' }; }
+    if (!isObj(u) || u.version !== USER_VERSION) return { raw, why: u?.version > USER_VERSION ? 'newer' : 'bad' };
+    return { raw, u };
+  }
+  // v0.6까지의 따로 저장 방식
+  const my = localStorage.getItem(LS.my), cid = localStorage.getItem(LS.company);
+  if (my == null && cid == null) return null;
+  const both = JSON.stringify({ [LS.my]: my, [LS.company]: cid });
+  try { return { raw: both, u: { version: USER_VERSION, savedAt: null, myCompany: JSON.parse(my), selectedCompanyId: JSON.parse(cid), favorites: [], checklists: {} } }; } catch { return { raw: both, why: 'bad' }; }
+}
+// 저장함 읽기 → { state: ok | none | pending(옮기다 멈춤) | bad | newer | blocked, doc, raw }
+function readDoc() {
+  let raw, doc;
+  try { raw = localStorage.getItem(LS.data); } catch { return { state: 'blocked' }; }
+  if (raw == null) return { state: 'none' };
+  try { doc = JSON.parse(raw); } catch { return { state: 'bad', raw }; }
+  if (isObj(doc) && typeof doc.version === 'number' && doc.version > DATA_VERSION) return { state: 'newer', raw };
+  if (!isObj(doc) || doc.version !== DATA_VERSION) return { state: 'bad', raw };
+  for (const k of ['profiles', 'scraps', 'checks']) { doc[k] ??= []; if (!Array.isArray(doc[k])) return { state: 'bad', raw }; }
+  if (!isObj(doc.active)) doc.active = { type: 'demo', id: S.companies[0]?.id ?? null };
+  return { state: doc.migrating ? 'pending' : 'ok', doc, raw };
+}
+// 쓰고 나서 다시 읽어 글자까지 같은지 확인한다. 실패하면 브라우저가 앞의 저장본을 그대로 둔다
+function putRaw(key, text) {
+  try { localStorage.setItem(key, text); return localStorage.getItem(key) === text; } catch { return false; }
+}
+// 안전 사본: 이미 있으면 덮어쓰지 않는다. 내용이 다르면 다른 이름으로 하나 더 둔다
+function keepSafety(raw) {
+  try {
+    const now = localStorage.getItem(LS.safety);
+    return now === raw || putRaw(now == null ? LS.safety : `${LS.safety}.${finger(raw)}`, raw);
+  } catch { return false; }
+}
+// 예전 데이터 옮기기: 안전 사본 → 변환 → 견주기 → 기록(옮기는 중) → 다시 읽어 견주기 → 완료 표시
+function migrate(old) {
+  const d = fromV1(old.u);
+  d.legacy = { mark: finger(old.raw), at: new Date().toISOString() };
+  S.doc = d; S.needMigrate = true; // 실패해도 화면에는 예전 데이터가 보인다
+  if (!sameAsV1(old.u, d) || !keepSafety(old.raw)) return false;
+  let ok = false;
+  if (putRaw(LS.data, JSON.stringify({ ...d, migrating: true }))) {
+    const back = readDoc();
+    ok = back.state === 'pending' && sameAsV1(old.u, back.doc) && putRaw(LS.data, JSON.stringify(d));
+  }
+  if (!ok) { try { if (readDoc().state === 'pending') localStorage.removeItem(LS.data); } catch { /* 다음에 다시 옮긴다 */ } return false; }
+  S.needMigrate = false; S.persisted = true;
+  return true;
+}
+
+// 자동 저장: 사용자 데이터가 바뀔 때마다 부른다. change(d)는 여러 번 적용해도 결과가 같아야 한다
+// 저장 직전에 최신 저장본을 다시 읽어 거기에 바뀐 것만 적용하므로, 다른 창에서 바꾼 다른 항목은 그대로 남는다
+// 두 창이 같은 순간에 저장해 한쪽이 덮이는 경우: 저장마다 표(recent)를 남기고, 최신 저장본에 내 표가 없으면 그 변경을 다시 적용한다
+const lostChanges = (d) => S.sent.filter((x) => Date.now() - x.at < 5000 && !(Array.isArray(d.recent) && d.recent.includes(x.tag)));
+function saveUser(change, quiet = false) {
   const now = new Date().toISOString();
-  const ok = store(LS.user, userData(now));
-  if (ok) S.savedAt = now;
+  const tag = newId('w:');
+  const todo = [...S.unsaved, change];
+  let ok = false;
+  if (S.needMigrate && !S.lock && readDoc().state !== 'ok') { try { const old = readLegacy(); if (old?.u) migrate(old); } catch { /* 아래에서 실패로 처리 */ } }
+  for (let i = 0; i < 3 && !ok; i++) {
+    const cur = readDoc();
+    if (cur.state === 'bad' || cur.state === 'newer') S.lock ??= { why: cur.state, raw: cur.raw };
+    const base = cur.state === 'ok' ? cur.doc : cur.state === 'none' && S.persisted ? emptyDoc() : S.doc; // 다른 창에서 전체 삭제했으면 지운 것을 되살리지 않는다
+    const next = copyOf(base);
+    const lost = cur.state === 'ok' ? lostChanges(next).filter((x) => !x.change.once) : [];
+    for (const f of [...lost.map((x) => x.change), ...todo]) f(next);
+    next.recent = [...(Array.isArray(next.recent) ? next.recent : []), ...lost.map((x) => x.tag), tag].slice(-200);
+    next.rev = (Number(base.rev) || 0) + 1;
+    if (!quiet) next.savedAt = now;
+    if (!S.lock && !(S.needMigrate && cur.state !== 'ok') && (cur.state === 'ok' || cur.state === 'none')) ok = putRaw(LS.data, JSON.stringify(next));
+    S.doc = next;
+    if (S.lock || cur.state === 'blocked') break;
+  }
+  if (ok) { S.sent = [...S.sent.filter((x) => Date.now() - x.at < 5000), { tag, at: Date.now(), change: Object.assign((d) => todo.forEach((f) => f(d)), { once: todo.some((f) => f.once) }) }]; S.unsaved = []; S.persisted = true; S.needMigrate = false; if (!quiet) showSaved(); } else { S.unsaved = todo; if (!quiet) warnStorage(); }
+  syncUser();
   renderSettings();
   return ok;
 }
-// 형식 검사: 복원 파일(엄격)과 저장본 읽기(느슨: 깨진 부분만 버림)에 같이 쓴다 → { data, error }
+// 다른 창이 저장했다는 신호를 받으면 내 변경이 빠졌는지 확인한다
+window.addEventListener('storage', (e) => {
+  if (e.key !== LS.data) return;
+  if (e.newValue == null) { S.sent = []; return; } // 다른 창에서 전체 삭제함
+  setTimeout(() => {
+    const cur = readDoc();
+    const lost = cur.state === 'ok' && !S.lock ? lostChanges(cur.doc) : [];
+    if (!lost.length) return;
+    if (lost.some((x) => x.change.once)) { // 내 회사 정보는 몰래 덮어쓰지 않고 알린다
+      S.sent = S.sent.filter((x) => !x.change.once);
+      toast('다른 창과 동시에 저장해 내 회사 정보가 저장되지 않았습니다. 내용을 확인하고 다시 저장해 주세요.', true);
+    }
+    saveUser(() => {}, true);
+    if (!S.sheet) render();
+  }, 20 + Math.random() * 60);
+});
+// 저장함 통째로 바꾸기(샘플·복원). 바꾸기 직전 내용을 따로 남기고, 실패하면 아무것도 바꾸지 않는다
+function replaceUser(d) {
+  const cur = readDoc();
+  const next = { ...copyOf(d), savedAt: new Date().toISOString() };
+  delete next.legacy; delete next.migrating; delete next.recent;
+  if (cur.state !== 'blocked') {
+    let old = null;
+    try { old = readLegacy(); } catch { return false; }
+    if (old && (S.lock || S.needMigrate) && !keepSafety(old.raw)) return false;
+    if (cur.raw != null && !putRaw(cur.state === 'ok' ? LS.before : `${LS.unread}.${finger(cur.raw)}`, cur.raw)) return false;
+    const mark = cur.doc?.legacy ?? S.doc.legacy ?? (old ? { mark: finger(old.raw), at: next.savedAt } : null);
+    if (mark) next.legacy = mark;
+    if (cur.doc?.recent) next.recent = cur.doc.recent;
+    next.ownerId = cur.doc?.ownerId ?? S.doc.ownerId;
+    next.rev = (Number(cur.doc?.rev) || 0) + 1;
+    if (!putRaw(LS.data, JSON.stringify(next))) return false;
+    S.persisted = true; S.lock = null; S.needMigrate = false; S.unsaved = []; showSaved();
+  } else warnStorage(); // 저장이 막힌 브라우저: 지금 화면에서만 쓴다
+  S.unsaved = []; S.sent = [];
+  applyUser(next);
+  return true;
+}
+// 형식 검사: 형식 1 백업 파일
 const ID_RE = /^[A-Za-z0-9_-]{1,60}$/;
 const USER_KEYS = ['version', 'savedAt', 'myCompany', 'selectedCompanyId', 'favorites', 'checklists'];
 function checkUserData(u, lenient = false) {
@@ -491,23 +725,72 @@ function checkUserData(u, lenient = false) {
   }
   return { data: { myCompany, selectedCompanyId: cid, favorites: [...new Set(favorites)], checklists, sample: u.sample === true, savedAt: u.savedAt }, error: null };
 }
+// 형식 검사: 형식 2 백업 파일. 회사 정보처럼 앱이 못 쓰는 값은 거절하지 않고 그대로 보존한다
+function checkDoc(d) {
+  if (d.savedAt != null && !Number.isFinite(Date.parse(d.savedAt))) return '저장 시각(savedAt)이 날짜 형식이 아닙니다.';
+  for (const k of ['profiles', 'scraps', 'checks']) if (!Array.isArray(d[k]) || !d[k].every(isObj)) return `꼭 있어야 할 항목이 없거나 형식이 틀렸습니다: ${k}`;
+  if (!isObj(d.active)) return '고른 회사(active) 값을 알 수 없습니다.';
+  if (!d.profiles.every((p) => typeof p.id === 'string' && isObj(p.info))) return '내 회사 정보(profiles)의 값이 올바르지 않습니다.';
+  if (!d.scraps.every(isScrap)) return '관심 공고(scraps)의 형식이 틀렸습니다.';
+  if (!d.checks.every((x) => ID_RE.test(idOf(x)) && typeof x.text === 'string' && typeof x.done === 'boolean')) return '점검표(checks)의 형식이 틀렸습니다.';
+  return null;
+}
+// 저장함 내용 → 화면에서 쓰는 값. 고른 회사(companyId)는 창마다 따로 보므로 여기서 바꾸지 않는다
+function syncUser() {
+  const d = S.doc;
+  S.my = fromStored(myProfile(d)?.info);
+  S.favorites = [...new Set(d.scraps.filter(isScrap).map(idOf))];
+  S.sample = d.sample === true;
+  S.savedAt = d.savedAt ?? null;
+}
 function applyUser(d) {
-  S.my = d.myCompany; S.companyId = d.selectedCompanyId; S.favorites = d.favorites; S.checklists = d.checklists;
-  S.sample = !!d.sample; S.savedAt = d.savedAt ?? null;
+  S.doc = d;
+  syncUser();
+  S.companyId = d.active.type === 'profile' ? 'my' : S.companies.some((c) => c.id === d.active.id) ? d.active.id : S.companies[0]?.id ?? 'my';
   S.formOpen = S.companyId === 'my' && !S.my;
   fillForm(S.my);
 }
-const emptyUser = () => ({ myCompany: null, selectedCompanyId: S.companies[0]?.id ?? 'my', favorites: [], checklists: {}, sample: false, savedAt: null });
-const hasUserData = () => !!S.my || S.favorites.length > 0 || Object.keys(S.checklists).length > 0;
-const checkCount = () => Object.values(S.checklists).reduce((s, v) => s + v.length, 0);
-// 저장본 읽기. v0.6까지의 따로 저장 방식이면 한 묶음으로 옮긴다
+const checkCount = () => S.doc.checks.filter(isDone).length;
+const hasUserData = () => !!S.lock || S.doc.profiles.length > 0 || S.favorites.length > 0 || checkCount() > 0;
+// 저장본 읽기. 예전 형식이면 새 저장함으로 옮긴다. 읽지 못하면 빈 데이터로 덮어쓰지 않고 잠근다
 function loadUser() {
-  const u = restore(LS.user);
-  if (u) return { data: checkUserData(u, true).data, migrated: false };
-  const my = restore(LS.my), cid = restore(LS.company);
-  if (my == null && cid == null) return { data: null, migrated: false };
-  const old = { version: USER_VERSION, savedAt: new Date().toISOString(), myCompany: my, selectedCompanyId: cid, favorites: [], checklists: {} };
-  return { data: checkUserData(old, true).data, migrated: true };
+  S.doc = emptyDoc();
+  const cur = readDoc();
+  if (cur.state === 'blocked') return;
+  if (cur.state === 'ok') { S.doc = cur.doc; S.persisted = true; return; }
+  if (cur.state === 'bad' || cur.state === 'newer') { S.lock = { why: cur.state, raw: cur.raw }; return; }
+  let old = null;
+  try { old = readLegacy(); } catch { return; }
+  if (old?.why) S.lock = { why: old.why, raw: old.raw };
+  else if (old) migrate(old);
+  else if (cur.state === 'pending') S.lock = { why: 'bad', raw: cur.raw };
+}
+// 처음 그린 뒤: 읽지 못한 저장본 안내, 예전 원본이 그사이 바뀌었는지 확인, 옮긴 관심 공고에 공고 정보 채우기
+async function afterLoad() {
+  if (S.lock) {
+    await ask('저장된 데이터를 읽지 못했습니다', `${S.lock.why === 'newer' ? '더 새로운 버전에서 저장한 데이터입니다.' : '저장된 내용이 깨졌거나 형식이 다릅니다.'}\n원본은 지우거나 덮어쓰지 않고 그대로 두었습니다. 지금 바꾸는 내용은 저장되지 않습니다.\n\n[설정·데이터 관리]에서 [백업]을 누르면 원본을 파일로 받을 수 있고, 백업 파일이 있으면 [복원]할 수 있습니다.`, [{ id: 'ok', label: '확인', cls: 'primary' }]);
+    return;
+  }
+  if (S.needMigrate) warnStorage();
+  else if (myProfile(S.doc) && !S.my) toast('저장된 내 회사 정보에 읽을 수 없는 값이 있습니다. 원본은 그대로 보관하고 있습니다.', true);
+  // 관심 공고 정보 채우기: 실시간 공고에서 확인되는 것만
+  if (S.persisted && !S.sampleView && !S.fallback) {
+    const asOf = S.notices?.updatedAt;
+    const found = S.doc.scraps.filter((x) => isScrap(x) && !x.notice && noticeOf(idOf(x))).map((x) => [idOf(x), noticeInfo(noticeOf(idOf(x)), asOf)]);
+    if (found.length) saveUser((d) => { for (const [id, info] of found) for (const x of d.scraps) if (isScrap(x) && idOf(x) === id && !x.notice) x.notice = info; }, true);
+  }
+  let old = null;
+  try { old = S.persisted ? readLegacy() : null; } catch { return; }
+  if (!old?.u || S.doc.legacy?.mark === finger(old.raw)) return;
+  const od = fromV1(old.u);
+  const line = (d) => `내 회사 ${d.profiles.length ? '있음' : '없음'} · 관심 공고 ${d.scraps.filter(isScrap).length}개 · 점검표 체크 ${d.checks.filter(isDone).length}개`;
+  const pick = await ask('예전 버전에서 바뀐 데이터가 있습니다', `예전 버전의 공고드림에서 저장한 내용이 지금 데이터와 다릅니다. 어느 쪽을 쓸까요?\n\n지금 데이터: ${line(S.doc)}\n예전 버전 데이터: ${line(od)}\n\n고르지 않은 쪽도 이 브라우저에 따로 남겨 둡니다.`,
+    [{ id: 'keep', label: '지금 데이터 유지', cls: 'primary' }, { id: 'old', label: '예전 버전 데이터 쓰기' }, CANCEL]);
+  if (pick !== 'keep' && pick !== 'old') return; // 다음에 열 때 다시 묻는다
+  const mark = { mark: finger(old.raw), at: new Date().toISOString() };
+  if (!keepSafety(old.raw) || (pick === 'old' && !(sameAsV1(old.u, od) && replaceUser(od)))) { warnStorage(); return; }
+  saveUser((d) => { d.legacy = mark; }, true);
+  render();
 }
 let toastTimer;
 function toast(msg, bad = false) {
@@ -566,6 +849,7 @@ function radio(name) { return document.querySelector(`input[name="${name}"]:chec
 function setRadio(name, yes) { document.querySelector(`input[name="${name}"][value="${yes ? 'yes' : 'no'}"]`).checked = true; }
 
 function fillForm(c) {
+  S.formBase = copyOf(c ?? null); // 다른 창에서 같은 칸을 바꿨는지 견줄 때 쓴다
   $('f-name').value = c?.name && c.name !== '(가상) 내 회사' ? c.name.replace(/^\(가상\)\s*/, '') : '';
   $('f-region').value = c?.sido ? `${c.sido}|${c.sido === '경기' ? c.sigungu ?? '' : ''}` : '';
   $('f-prestart').checked = !!c && !c.foundedYear && c.stage === '예비창업';
@@ -1317,8 +1601,7 @@ function planText(r, c, m) {
   }
   m.sections.forEach(([h, qs], i) => { L.push(`${i + 1}. ${h}`); qs.forEach((q) => L.push(`  - ${q}`)); L.push(''); });
   L.push('[작성 점검표]');
-  const done = new Set(S.checklists[n.id] ?? []);
-  m.checks.forEach((q) => L.push(`${done.has(q) ? '☑' : '☐'} ${q}`));
+  m.checks.forEach((q) => L.push(`${isChecked(n.id, q) ? '☑' : '☐'} ${q}`));
   L.push('');
   L.push('※ 과제 카드 기본 목차입니다. 공고 원문에 양식이 있으면 그 목차를 따르세요. (공고드림)');
   return L.join('\n');
@@ -1330,7 +1613,6 @@ function openPlan() {
   const m = planModel(r, c);
   const a = aiOf(r.notice);
   const nid = r.notice.id;
-  const done = new Set(S.checklists[nid] ?? []);
   const draft = a?.outline && typeof a.outline === 'object' ? `
       <h4>AI 초안</h4>
       <div class="ai">${AI_LABEL}
@@ -1345,7 +1627,7 @@ function openPlan() {
       <h4>목차와 채울 내용</h4>
       <ol>${m.sections.map(([h, qs]) => `<li><b>${esc(h)}</b><ul>${qs.map((q) => `<li>${esc(q)}</li>`).join('')}</ul></li>`).join('')}</ol>
       <h4>작성 점검표 <span class="none" style="font-weight:400" id="pcCount"></span></h4>
-      <ul class="check-list">${m.checks.map((q, i) => `<li><label><input type="checkbox" id="pc-${i}" data-ci="${i}"${done.has(q) ? ' checked' : ''}><span${q.startsWith('앱이') ? ' class="from-app"' : ''}>${esc(q)}</span></label></li>`).join('')}</ul>
+      <ul class="check-list">${m.checks.map((q, i) => `<li><label><input type="checkbox" id="pc-${i}" data-ci="${i}"${isChecked(nid, q) ? ' checked' : ''}><span${q.startsWith('앱이') ? ' class="from-app"' : ''}>${esc(q)}</span></label></li>`).join('')}</ul>
     </div>
     <div class="btn-row" style="margin-top:16px">
       <button type="button" class="btn primary" id="copyPlan" style="flex:1">뼈대 전체 복사하기</button>
@@ -1353,16 +1635,14 @@ function openPlan() {
     <p class="none">복사한 글은 한글·워드 등에 붙여 넣어 쓰세요.</p>`;
   openSheet('plan', '사업계획서 뼈대', body);
   $('copyPlan').addEventListener('click', () => copyText(planText(r, c, m)));
-  // 점검표 체크는 공고별로 자동 저장 (체크 항목 글자 그대로 저장)
-  const countCheck = () => { $('pcCount').textContent = `(${m.checks.filter((q) => (S.checklists[nid] ?? []).includes(q)).length}/${m.checks.length} 체크 · 자동 저장)`; };
+  // 점검표 체크는 공고별로 자동 저장 (항목의 고정 번호와 체크 당시 문구를 함께 저장)
+  const countCheck = () => { $('pcCount').textContent = `(${m.checks.filter((q) => isChecked(nid, q)).length}/${m.checks.length} 체크 · 자동 저장)`; };
   countCheck();
   $('sheetBody').querySelector('.check-list').addEventListener('change', (e) => {
     const i = e.target.dataset?.ci;
     if (i == null || !m.checks[i]) return;
-    const set = new Set(S.checklists[nid] ?? []);
-    if (e.target.checked) set.add(m.checks[i]); else set.delete(m.checks[i]);
-    if (set.size) S.checklists[nid] = [...set]; else delete S.checklists[nid];
-    saveUser();
+    const on = e.target.checked, ctx = checkCtx(), info = noticeInfo(r.notice, S.notices?.updatedAt), now = new Date().toISOString();
+    saveUser((d) => putCheck(d, nid, m.checks[i], on, ctx, info, now));
     countCheck();
   });
 }
@@ -1415,13 +1695,13 @@ async function init() {
   const [rules, comps] = await Promise.allSettled([fetchJson('./data/rules.json'), fetchJson('./data/companies.json')]);
   S.rules = rules.status === 'fulfilled' ? rules.value.data : FB.rules;
   S.companies = (comps.status === 'fulfilled' ? comps.value.data?.companies : FB.companies?.companies) ?? [];
-  const { data: u, migrated } = loadUser();
-  applyUser(u ?? emptyUser());
-  if (migrated && saveUser()) { try { localStorage.removeItem(LS.my); localStorage.removeItem(LS.company); } catch { /* 그대로 둠 */ } }
+  loadUser();
+  applyUser(S.doc);
   S.sampleView = restore(LS.sampleView) === true;
   S.selectedId = typeof restore(LS.notice) === 'string' ? restore(LS.notice) : null;
   await refresh();
   setInterval(() => { if (S.sheet) { S.pendingRefresh = true; return; } refresh(); }, REFRESH_MS);
+  await afterLoad();
 }
 
 // ───────── 이벤트
@@ -1429,7 +1709,7 @@ async function init() {
 $('companySel').addEventListener('change', (e) => {
   const id = e.target.value;
   S.companyId = id;
-  saveUser();
+  saveUser((d) => { d.active = activeOf(d, id); });
   S.formOpen = id === 'my' && !S.my;
   if (S.formOpen) fillForm(S.my);
   render();
@@ -1446,13 +1726,44 @@ $('f-prestart').addEventListener('change', (e) => {
   $('f-founded').disabled = e.target.checked;
   if (e.target.checked) { $('f-founded').value = ''; if (!$('f-stage').value) $('f-stage').value = '예비창업'; }
 });
-$('myForm').addEventListener('submit', (e) => {
+// 내 회사 저장: 입력 칸을 연 뒤 다른 창에서 바뀐 칸이 있으면 합친다. 같은 칸을 서로 다르게 고쳤으면 묻는다
+async function saveMyCompany(data) {
+  const base = S.formBase ?? {};
+  const cur = readDoc();
+  const latest = fromStored(myProfile(cur.state === 'ok' ? cur.doc : S.doc)?.info);
+  const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+  const merged = { ...data }, clash = [];
+  if (latest && !(cur.state === 'none' && S.persisted)) {
+    for (const k of Object.keys(data)) {
+      if (same(latest[k], base[k]) || same(latest[k], data[k])) continue;
+      if (same(data[k], base[k])) merged[k] = latest[k]; else clash.push(k);
+    }
+    if (clash.length || !fromStored(merged)) {
+      const how = await ask('다른 창에서 내 회사 정보를 바꿨습니다', '이 창에서 입력한 내용과 다른 창에서 저장한 내용이 서로 다릅니다. 아직 저장하지 않았습니다.\n어느 쪽을 쓸까요?',
+        [{ id: 'mine', label: '이 창 내용으로 저장', cls: 'primary' }, { id: 'keep', label: '저장된 내용 유지' }, CANCEL]);
+      if (how === 'keep') { S.doc = readDoc().doc ?? S.doc; syncUser(); fillForm(S.my); render(); return null; }
+      if (how !== 'mine') return null;
+      if (!fromStored(merged)) Object.assign(merged, data);
+    }
+  }
+  const pid = newId('p:');
+  return saveUser(Object.assign((d) => {
+    let p = myProfile(d);
+    if (!p) { p = { id: pid, mode: '기업', order: d.profiles.length + 1, info: {} }; d.profiles.push(p); }
+    else if (!fromStored(p.info)) d.unknown = { ...d.unknown, profileInfo: [...(d.unknown?.profileInfo ?? []), p.info] }; // 읽지 못한 옛 값은 따로 보관
+    p.info = { ...p.info, ...merged };
+    d.active = { type: 'profile', id: p.id };
+    delete d.sample; // 직접 고쳐 저장하면 더 이상 샘플이 아님
+  }, { once: true }));
+}
+$('myForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const { data, errors } = readForm();
   if (Object.keys(errors).length) { showErrors(errors); toast('빨간 안내를 확인해 주세요. 저장하지 않았습니다.', true); return; }
   clearErrors();
-  S.my = data; S.companyId = 'my'; S.formOpen = false; S.sample = false; // 직접 고쳐 저장하면 더 이상 샘플이 아님
-  const ok = saveUser();
+  const ok = await saveMyCompany(data);
+  if (ok === null) return; // 다른 창과 겹쳐 저장하지 않음
+  S.companyId = 'my'; S.formOpen = false;
   render();
   if (ok) toast('내 회사 정보를 이 브라우저에 저장했습니다.');
   $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1491,8 +1802,10 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet
 function toggleFav(id) {
   if (!ID_RE.test(id)) return;
   const on = !S.favorites.includes(id);
-  S.favorites = on ? [...S.favorites, id] : S.favorites.filter((x) => x !== id);
-  const saved = saveUser();
+  const n = noticeOf(id);
+  const info = n && noticeInfo(n, S.notices.updatedAt);
+  const where = { profileId: S.companyId === 'my' ? myProfile(S.doc)?.id ?? null : null, savedAt: new Date().toISOString() };
+  const saved = saveUser((d) => putScrap(d, id, on, info, where));
   render();
   document.querySelector(`[data-fav="${CSS.escape(id)}"]`)?.focus();
   if (saved) toast(on ? "관심 공고로 담았습니다. 위 '관심' 탭에서 모아 볼 수 있습니다." : '관심 공고에서 뺐습니다.');
@@ -1524,23 +1837,29 @@ const SAMPLE_CHECKS = ['신청 자격(지역·업력·나이·업종)을 원문 
 $('btnSample').addEventListener('click', async () => {
   if (hasUserData() && await ask('샘플 데이터 넣기', '지금 데이터에 덮어씁니다.\n내 회사·관심 공고·점검표 체크가 샘플(가상 데이터)로 바뀝니다. 필요하면 먼저 [백업]을 해 두세요.',
     [{ id: 'ok', label: '덮어쓰고 넣기', cls: 'primary' }, CANCEL]) !== 'ok') return;
-  S.my = fromStored(SAMPLE_COMPANY); S.companyId = 'my'; S.formOpen = false; S.sample = true; S.tab = 'look'; S.narrow = 'all';
+  const prev = [S.my, S.companyId];
+  S.my = fromStored(SAMPLE_COMPANY); S.companyId = 'my';
   // 관심 공고 2개: 샘플 회사 기준 '적합 후보' → '확인 필요' 순으로 위에서 2개
   let res = [];
   try { res = S.notices?.items?.length ? compute() : []; } catch { res = []; }
   const picks = [...res.filter((r) => r.status === '적합 후보'), ...res.filter((r) => r.status === '확인 필요')].slice(0, 2).map((r) => r.notice.id);
-  S.favorites = picks;
-  S.checklists = {};
-  if (picks[0]) S.checklists[picks[0]] = [...SAMPLE_CHECKS];
-  if (picks[1]) S.checklists[picks[1]] = [SAMPLE_CHECKS[0]];
+  const d = emptyDoc(), now = new Date().toISOString(), asOf = S.notices?.updatedAt, ctx = checkCtx();
+  d.profiles.push({ id: newId('p:'), mode: '기업', order: 1, info: S.my });
+  d.active = activeOf(d, 'my'); d.sample = true;
+  picks.forEach((id, i) => {
+    const info = noticeInfo(noticeOf(id), asOf);
+    putScrap(d, id, true, info, { profileId: d.active.id, savedAt: now });
+    for (const text of i === 0 ? SAMPLE_CHECKS : [SAMPLE_CHECKS[0]]) putCheck(d, id, text, true, ctx, info, now);
+  });
+  const ok = replaceUser(d);
+  if (!ok) { [S.my, S.companyId] = prev; warnStorage(); return; }
+  S.tab = 'look'; S.narrow = 'all';
   S.selectedId = picks[0] ?? null;
   if (S.selectedId) store(LS.notice, S.selectedId);
-  fillForm(S.my);
-  const ok = saveUser();
   $('settings').open = false;
   render();
   $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  if (ok) toast(picks.length === 2 ? '샘플(가상 데이터)을 넣었습니다. ★ 관심 공고 2개, 점검표 체크 3개.' : `샘플 회사를 넣었습니다. 살펴볼 공고가 ${picks.length}개뿐이라 관심 공고는 ${picks.length}개만 담았습니다.`);
+  if (S.persisted) toast(picks.length === 2 ? '샘플(가상 데이터)을 넣었습니다. ★ 관심 공고 2개, 점검표 체크 3개.' : `샘플 회사를 넣었습니다. 살펴볼 공고가 ${picks.length}개뿐이라 관심 공고는 ${picks.length}개만 담았습니다.`);
 });
 
 // ───────── 예시 공고로 보기 (발표장 인터넷 문제 대비: 화면에 넣어 둔 공고 사용)
@@ -1563,7 +1882,10 @@ $('btnSampleView').addEventListener('click', async () => {
 // ───────── 백업
 function backupName() { return `공고드림_백업_${kstToday().replace(/-/g, '')}.json`; }
 function downloadBackup() {
-  const blob = new Blob([JSON.stringify(userData(), null, 2)], { type: 'application/json' });
+  // 읽지 못한 저장본이 있으면 그 원본을 글자 그대로, 아니면 최신 저장본(다른 창에서 바꾼 것 포함)을 담는다
+  const cur = readDoc();
+  const doc = cur.state === 'ok' && !S.unsaved.length ? cur.doc : S.doc;
+  const blob = new Blob([S.lock ? S.lock.raw : JSON.stringify({ ...doc, savedAt: doc.savedAt ?? new Date().toISOString() }, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url; a.download = backupName();
@@ -1586,18 +1908,27 @@ $('restoreFile').addEventListener('change', async (e) => {
   if (file.size > 1024 * 1024) return fail('파일이 너무 큽니다(1MB 넘음).');
   let obj;
   try { obj = JSON.parse(await file.text()); } catch { return fail('파일 내용이 깨져 있어 읽을 수 없습니다. (백업 파일 형식이 아님)'); }
-  const { data, error } = checkUserData(obj);
-  if (error) return fail(error);
+  let data;
+  if (isObj(obj) && typeof obj.version === 'number' && obj.version !== USER_VERSION) {
+    const error = obj.version === DATA_VERSION ? checkDoc(obj) : `지원하지 않는 버전입니다. (파일: ${String(obj.version).slice(0, 12)} / 앱: ${DATA_VERSION})`;
+    if (error) return fail(error);
+    data = obj;
+  } else {
+    const { error } = checkUserData(obj);
+    if (error) return fail(error);
+    data = fromV1(obj);
+    if (!sameAsV1(obj, data)) return fail('파일 내용을 지금 형식으로 옮긴 결과가 원래와 달라 멈췄습니다.');
+  }
   const t = Date.parse(data.savedAt);
-  const summary = `백업 시각: ${new Date(t).toLocaleString('ko-KR')}\n내용: 내 회사 ${data.myCompany ? '있음' : '없음'} · 관심 공고 ${data.favorites.length}개 · 점검표 체크 ${Object.values(data.checklists).reduce((s, v) => s + v.length, 0)}개`;
+  const summary = `백업 시각: ${new Date(t).toLocaleString('ko-KR')}\n내용: 내 회사 ${data.profiles.length ? '있음' : '없음'} · 관심 공고 ${data.scraps.length}개 · 점검표 체크 ${data.checks.filter(isDone).length}개`;
   if (await ask('백업 파일로 복원할까요?', `지금 데이터가 덮어써집니다.\n\n파일: ${file.name}\n${summary}`, [{ id: 'ok', label: '덮어쓰고 복원', cls: 'primary' }, CANCEL]) !== 'ok') return;
-  applyUser(data);
+  const saved = replaceUser(data);
+  if (!saved) return fail('이 브라우저에 저장하지 못했습니다. 저장이 막혀 있거나 저장 공간이 가득 찼습니다.');
   S.tab = 'look'; S.narrow = 'all';
-  const saved = saveUser();
   $('settings').open = false;
   render();
   window.scrollTo({ top: 0, behavior: 'smooth' });
-  if (saved) toast('백업 파일로 복원했습니다.');
+  if (S.persisted) toast('백업 파일로 복원했습니다.');
 });
 
 // ───────── 전체 삭제(초기화)
@@ -1606,14 +1937,23 @@ $('btnReset').addEventListener('click', async () => {
     [{ id: 'backup', label: '백업 후 삭제', cls: 'primary' }, { id: 'delete', label: '그냥 삭제', cls: 'danger' }, CANCEL]);
   if (how !== 'backup' && how !== 'delete') return;
   if (how === 'backup') {
-    downloadBackup();
+    try { downloadBackup(); } catch { toast('백업 파일을 만들지 못해 지우지 않았습니다.', true); return; }
     // 브라우저가 내려받기를 막거나 묻는 경우가 있어, 파일을 받은 것을 확인한 뒤에만 지운다
     if (await ask('백업 파일을 확인해 주세요', `'${backupName()}' 파일이 내려받아졌는지 확인한 뒤 [삭제]를 누르세요.\n내려받기가 막혔다면 [취소]를 누르고 [백업]부터 다시 해 주세요.`,
       [{ id: 'go', label: '삭제', cls: 'danger' }, CANCEL]) !== 'go') { toast('지우지 않았습니다.'); return; }
   }
-  for (const k of Object.values(LS)) { try { localStorage.removeItem(k); } catch { /* 무시 */ } }
+  // 예전 원본·안전 사본까지 지운다(남기면 다음에 열 때 지운 데이터가 되살아난다). 다른 웹서비스의 저장값은 건드리지 않는다
+  let left = true;
+  try {
+    const mine = (k) => Object.values(LS).some((x) => k === x || ([LS.safety, LS.unread].includes(x) && k.startsWith(`${x}.`)));
+    const keys = () => Object.keys(localStorage).filter(mine).sort((a, b) => (a === LS.data) - (b === LS.data));
+    for (const k of keys()) localStorage.removeItem(k);
+    left = keys().length > 0;
+  } catch { /* 저장이 막힌 브라우저 */ }
+  if (left && S.persisted) { toast('저장된 데이터를 지우지 못했습니다. 브라우저 설정에서 저장이 막혀 있는지 확인해 주세요.', true); return; }
+  Object.assign(S, { persisted: false, needMigrate: false, unsaved: [], sent: [], lock: null });
   const wasSampleView = S.sampleView;
-  applyUser(emptyUser());
+  applyUser(emptyDoc());
   S.selectedId = null; S.tab = 'look'; S.narrow = 'all'; S.sampleView = false;
   $('saved').hidden = true;
   $('settings').open = false;
