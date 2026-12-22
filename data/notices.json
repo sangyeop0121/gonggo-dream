@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-22T16:54:08+09:00",
+  "updatedAt": "2026-12-22T18:37:45+09:00",
   "source": "기업마당",
   "sourceDetail": "기업마당",
   "dataMode": "live",
@@ -53,7 +53,7 @@
       "applyUrl": null,
       "contact": "노원구 청년정책과 청년일자리팀 02-2116-7112",
       "registeredAt": "2026-12-21 14:12:16",
-      "views": 5309
+      "views": 5404
     },
     {
       "id": "PBLN_000000000128437",
@@ -95,7 +95,7 @@
       "applyUrl": null,
       "contact": "경주시청년센터 070-8806-9213, 4131-5656, godo1539@naver.com",
       "registeredAt": "2026-12-17 10:00:38",
-      "views": 8229
+      "views": 8263
     },
     {
       "id": "PBLN_000000000128406",
@@ -137,7 +137,7 @@
       "applyUrl": null,
       "contact": "태안군청 수산과 수산기술팀 041-670-2803",
       "registeredAt": "2026-12-15 13:46:57",
-      "views": 7347
+      "views": 7367
     },
     {
       "id": "PBLN_000000000128405",
@@ -177,7 +177,7 @@
       "applyUrl": null,
       "contact": "청양군 자치행정과 인구청년팀 041-940-2962",
       "registeredAt": "2026-12-15 13:46:06",
-      "views": 8363
+      "views": 8390
     },
     {
       "id": "PBLN_000000000128347",
@@ -219,7 +219,7 @@
       "applyUrl": null,
       "contact": "농업정책과 친환경농업팀 055-570-4135",
       "registeredAt": "2026-12-11 09:59:34",
-      "views": 11901
+      "views": 11922
     },
     {
       "id": "PBLN_000000000128340",
@@ -265,7 +265,7 @@
       "applyUrl": null,
       "contact": "강원특별자치도청 폐광지역지원과 033-520-7395 / 강원특별자치도경제진흥원 전략사업부 070-5030-1233, osefang@gwep.or.kr",
       "registeredAt": "2026-12-10 13:28:44",
-      "views": 12493
+      "views": 12523
     },
     {
       "id": "PBLN_000000000128336",
@@ -324,7 +324,7 @@
       "applyUrl": "https://www.sbiz24.kr/#/pbanc/872",
       "contact": "(사업관련 문의) 소진공 통합콜센터 1533-0100 / (시스템 관련 오류 문의) 소상공인24 1644-5302",
       "registeredAt": "2026-12-10 13:10:23",
-      "views": 31434,
+      "views": 31545,
       "ai": {
         "provider": "gemini",
         "model": "gemini-3.5-flash-lite",
@@ -417,7 +417,7 @@
       "applyUrl": "https://tbyc.kr/index.php?mt=page&mp=3_1&mm=application&oxid=1&cmd=class&subcmd=view&id=34",
       "contact": "태백청년센터 033-806-8001",
       "registeredAt": "2026-12-08 13:16:36",
-      "views": 9363
+      "views": 9379
     },
     {
       "id": "PBLN_000000000128260",
@@ -460,7 +460,7 @@
       "applyUrl": null,
       "contact": "창녕군청 농업정책과 055-530-6054",
       "registeredAt": "2026-12-03 13:39:12",
-      "views": 15898
+      "views": 15913
     },
     {
       "id": "PBLN_000000000128251",
@@ -505,7 +505,7 @@
       "applyUrl": null,
       "contact": "진주시 대표번호 055-749-2114",
       "registeredAt": "2026-12-03 11:10:08",
-      "views": 12731
+      "views": 12752
     },
     {
       "id": "PBLN_000000000128224",
@@ -561,7 +561,7 @@
       "applyUrl": null,
       "contact": "울산광역시 남구 일자리청년과, 일자리종합센터 052-226-3273, 3184",
       "registeredAt": "2026-12-02 09:48:21",
-      "views": 15366,
+      "views": 15399,
       "ai": {
         "provider": "gemini",
         "model": "gemini-3.5-flash-lite",
@@ -662,7 +662,7 @@
       "applyUrl": null,
       "contact": "농업기술센터 농업정첵과 농업인력담당 055-930-4495 및 읍ㆍ면 산업지도담당",
       "registeredAt": "2026-11-30 10:00:58",
-      "views": 9265
+      "views": 9287
     },
     {
       "id": "PBLN_000000000128178",
@@ -708,7 +708,7 @@
       "applyUrl": null,
       "contact": "고성군농업기술센터 농촌정책과 인력육성담당 055-670-4133",
       "registeredAt": "2026-11-30 09:23:35",
-      "views": 8864
+      "views": 8880
     },
     {
       "id": "PBLN_000000000128177",
@@ -751,7 +751,7 @@
       "applyUrl": null,
       "contact": "함안군농업기술센터 농업정책과 농업인육성담당 055-580-4414",
       "registeredAt": "2026-11-27 13:36:12",
-      "views": 15028
+      "views": 15051
     },
     {
       "id": "PBLN_000000000128130",
@@ -789,7 +789,7 @@
       "applyUrl": null,
       "contact": "남해군 농업기술센터 농축산과 인력육성팀 055-860-3928",
       "registeredAt": "2026-11-25 13:31:37",
-      "views": 11885
+      "views": 11903
     },
     {
       "id": "PBLN_000000000128120",
@@ -837,7 +837,7 @@
       "applyUrl": null,
       "contact": "거제시농업기술센터 농식품유통과 귀농귀촌팀 055-639-6383",
       "registeredAt": "2026-11-25 10:25:36",
-      "views": 11880
+      "views": 11898
     },
     {
       "id": "PBLN_000000000128118",
@@ -885,7 +885,7 @@
       "applyUrl": null,
       "contact": "밀양시 농업정책과 농업육성담당 055-359-7122",
       "registeredAt": "2026-11-25 10:16:48",
-      "views": 11916
+      "views": 11938
     },
     {
       "id": "PBLN_000000000128116",
@@ -933,7 +933,7 @@
       "applyUrl": null,
       "contact": "산청군 농축산과 귀농귀촌담당 055-970-7852 및 읍ㆍ면 산업경제담당",
       "registeredAt": "2026-11-25 10:07:39",
-      "views": 10619
+      "views": 10641
     },
     {
       "id": "PBLN_000000000127669",
@@ -992,7 +992,7 @@
       "applyUrl": null,
       "contact": "충청북도 대표번호 043-220-2114",
       "registeredAt": "2026-11-04 09:53:41",
-      "views": 16013
+      "views": 16030
     },
     {
       "id": "PBLN_000000000127466",
@@ -1051,7 +1051,7 @@
       "applyUrl": null,
       "contact": "KY 앵커 사업단 041-730-5614 / 3479@konyang.ac.kr",
       "registeredAt": "2026-10-26 13:47:03",
-      "views": 17749
+      "views": 17766
     },
     {
       "id": "PBLN_000000000127238",
@@ -1097,7 +1097,7 @@
       "applyUrl": null,
       "contact": "대전창조경제혁신센터 창업도시본부 지역협력혁신실 042-385-0625, csmin@ccei.kr 및 참여기관 문의처 공고문 참조",
       "registeredAt": "2026-10-15 13:08:07",
-      "views": 18766
+      "views": 18786
     },
     {
       "id": "PBLN_000000000126774",
@@ -1136,7 +1136,7 @@
       "applyUrl": null,
       "contact": "경기테크노파크 파주청년창업지원센터 운영실 031-940-9796, 9797",
       "registeredAt": "2026-09-28 09:40:09",
-      "views": 17635,
+      "views": 17642,
       "ai": {
         "provider": "gemini",
         "model": "gemini-3.5-flash-lite",
@@ -1231,7 +1231,7 @@
       "applyUrl": null,
       "contact": "충남산학융합원 041-357-8794, startup@ciuc.or.kr",
       "registeredAt": "2026-09-10 09:57:39",
-      "views": 15865
+      "views": 15878
     },
     {
       "id": "PBLN_000000000125770",
@@ -1272,7 +1272,7 @@
       "applyUrl": null,
       "contact": "함양군청 일자리경제과 일자리창출담당 055-960-4722",
       "registeredAt": "2026-08-25 11:04:32",
-      "views": 14652
+      "views": 14661
     },
     {
       "id": "PBLN_000000000125634",
@@ -1313,7 +1313,7 @@
       "applyUrl": null,
       "contact": "강원광역새일센터 033-256-9226",
       "registeredAt": "2026-08-20 13:44:40",
-      "views": 17784
+      "views": 17795
     },
     {
       "id": "PBLN_000000000124471",
@@ -1356,7 +1356,7 @@
       "applyUrl": "https://ggbaro.kr/apply/biz-announce.do?bizId=2026-066-01&bizType=01#OnlineReceipBtn",
       "contact": "경기도시장상권진흥원 통합콜센터 1600-8001",
       "registeredAt": "2026-07-20 10:28:10",
-      "views": 23149,
+      "views": 23162,
       "ai": {
         "provider": "gemini",
         "model": "gemini-3.5-flash-lite",
@@ -1467,7 +1467,7 @@
       "applyUrl": "https://docs.google.com/forms/d/e/1FAIpQLSeVDBLxK8ARHv_WUIKEfTSWghZeYXezgkbyyjqezsf_CxAfDg/viewform?usp=send_form",
       "contact": "울산창조경제혁신센터 투자관리팀 052-230-3421, leesh@ccei.kr",
       "registeredAt": "2026-07-13 13:13:28",
-      "views": 17782
+      "views": 17792
     },
     {
       "id": "PBLN_000000000123753",
@@ -1522,7 +1522,7 @@
       "applyUrl": null,
       "contact": "경기테크노파크 안산창업보육센터 031-492-9901",
       "registeredAt": "2026-06-30 11:23:03",
-      "views": 19044,
+      "views": 19062,
       "ai": {
         "provider": "gemini",
         "model": "gemini-3.5-flash-lite",
@@ -1612,7 +1612,7 @@
       "applyUrl": "https://jeis.or.kr/suppbis/suppbisdtl.ac?annoId=16e338b04a8b4ec6ada28294066116db",
       "contact": "제주테크노파크 용암해수센터 064-720-3004, meh@jejutp.or.kr",
       "registeredAt": "2026-06-12 09:40:00",
-      "views": 16386
+      "views": 16395
     },
     {
       "id": "PBLN_000000000122229",
@@ -1670,7 +1670,7 @@
       "applyUrl": "https://aimpq5fo1nm4.zaemit.com/page/center-creative-economy-innovation",
       "contact": "세종창조경제혁신센터 044-999-0003",
       "registeredAt": "2026-05-20 13:32:53",
-      "views": 18743
+      "views": 18754
     },
     {
       "id": "PBLN_000000000121247",
@@ -1715,7 +1715,7 @@
       "applyUrl": null,
       "contact": "전남테크노파크 전남지식재산센터 070-4285-0220",
       "registeredAt": "2026-04-24 13:29:45",
-      "views": 16182
+      "views": 16188
     },
     {
       "id": "PBLN_000000000121175",
@@ -1771,7 +1771,7 @@
       "applyUrl": "https://www.k-startup.go.kr/onestop",
       "contact": "창업진흥원 원스톱지원실 044-410-1753, 1745 / onestop@kised.or.kr",
       "registeredAt": "2026-04-23 09:32:10",
-      "views": 24727,
+      "views": 24745,
       "ai": {
         "provider": "gemini",
         "model": "gemini-3.5-flash-lite",
@@ -1884,7 +1884,7 @@
       "applyUrl": "https://docs.google.com/forms/d/e/1FAIpQLScfMBrpppycNcZnEpM95Vdy8ABI6PmTfYEQiortK020OnlUkg/viewform",
       "contact": "전남창조경제혁신센터 투자팀 061-661-1947, aaaa@ccei.kr",
       "registeredAt": "2026-04-17 13:30:17",
-      "views": 19388
+      "views": 19397
     },
     {
       "id": "PBLN_000000000119999",
@@ -1939,7 +1939,7 @@
       "applyUrl": "https://incheon-startup.kr/04_suport/suport_1_1_view?idx=6620",
       "contact": "인천창조경제혁신센터 투자본부 투자2팀 032-458-5073, iccei_bus@ccei.kr",
       "registeredAt": "2026-03-26 14:03:40",
-      "views": 22460
+      "views": 22472
     },
     {
       "id": "PBLN_000000000119754",
@@ -2001,7 +2001,7 @@
       "applyUrl": null,
       "contact": "중소기업 통합콜센터(국번없이 1357) 및 기관별 문의처 공고문 20p 참조",
       "registeredAt": "2026-03-20 13:06:44",
-      "views": 43590,
+      "views": 43613,
       "ai": {
         "provider": "gemini",
         "model": "gemini-3.5-flash-lite",
@@ -2120,7 +2120,7 @@
       "applyUrl": "https://assist.apfs.kr/usr/main/main.do",
       "contact": "농업정책보험금융원 투자금융부 02-3775-6796, wldyd5359@apfs.kr",
       "registeredAt": "2026-03-17 11:07:10",
-      "views": 28220,
+      "views": 28238,
       "ai": {
         "provider": "gemini",
         "model": "gemini-3.5-flash-lite",
@@ -2236,7 +2236,7 @@
       "applyUrl": "https://forms.gle/AWDT3tNwjJK5cBTD9",
       "contact": "강원창조경제혁신센터 전략투자본부 033-769-1908, 033-248-7932, 7982 / gw119@ccei.kr",
       "registeredAt": "2026-03-05 14:42:37",
-      "views": 22109
+      "views": 22116
     },
     {
       "id": "PBLN_000000000119051",
@@ -2297,7 +2297,7 @@
       "applyUrl": "https://forms.gle/2a4s3rqBFWyvAinY8",
       "contact": "대전창조경제혁신센터 투자전략실 042-385-0796, dci_invest@ccei.kr",
       "registeredAt": "2026-03-03 14:43:52",
-      "views": 25715
+      "views": 25725
     },
     {
       "id": "PBLN_000000000118943",
@@ -2338,7 +2338,7 @@
       "applyUrl": null,
       "contact": "경기테크노파크 기술사업화팀 031-500-3039, hhkang91@gtp.or.kr",
       "registeredAt": "2026-02-26 14:54:34",
-      "views": 27893,
+      "views": 27911,
       "ai": {
         "provider": "gemini",
         "model": "gemini-3.5-flash-lite",
@@ -2466,7 +2466,7 @@
       "applyUrl": "https://docs.google.com/forms/d/e/1FAIpQLSdq-wIg1z47qynCtBHoKrKi0Pd0HXwd79_R5qPigrGmnUGujg/viewform",
       "contact": "(G-Space@TIPS) 070-8871-3892, scalable.zephyrus@gmail.com",
       "registeredAt": "2026-02-25 13:39:40",
-      "views": 21494
+      "views": 21502
     },
     {
       "id": "PBLN_000000000118350",
@@ -2522,7 +2522,7 @@
       "applyUrl": "https://start.debc.or.kr/main.do",
       "contact": "장애인기업종합지원센터 창업지원부 02-2181-6526, 6522 / changup@debc.or.kr",
       "registeredAt": "2026-02-10 09:35:10",
-      "views": 21845
+      "views": 21853
     },
     {
       "id": "PBLN_000000000117984",
@@ -2581,7 +2581,7 @@
       "applyUrl": "https://forms.gle/5DsmEN1AAXW3Cq5v9",
       "contact": "제주창조경제혁신센터 창업-BuS 담당자 064-710-1965, arijin@ccei.kr",
       "registeredAt": "2026-01-29 11:17:51",
-      "views": 27535
+      "views": 27542
     },
     {
       "id": "PBLN_000000000117277",
@@ -2620,7 +2620,7 @@
       "applyUrl": null,
       "contact": "하동군청 경제통상과 경제정책부서 055-880-2805",
       "registeredAt": "2026-01-09 13:37:59",
-      "views": 20862
+      "views": 20869
     },
     {
       "id": "PBLN_000000000116904",
@@ -2686,7 +2686,7 @@
       "applyUrl": "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do?schM=view&pbancSn=175783",
       "contact": "국번없이 1357 및 각 지원사업 모집 공고문 참조",
       "registeredAt": "2025-12-22 10:27:53",
-      "views": 100471
+      "views": 100503
     }
   ]
 }
