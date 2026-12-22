@@ -15,6 +15,13 @@
       "ceoAge": 35,
       "disabledOwned": false,
       "restart": false,
+      "companySize": "소기업",
+      "microBusiness": { "status": "no" },
+      "certWoman": { "status": "no" },
+      "certSocial": { "status": "no" },
+      "certPreSocial": { "status": "no" },
+      "certVenture": { "status": "no" },
+      "extraSites": { "status": "no" },
       "virtual": true
     },
     {
@@ -31,6 +38,11 @@
       "ceoAge": 54,
       "disabledOwned": false,
       "restart": false,
+      "microBusiness": { "status": "no" },
+      "certWoman": { "status": "no" },
+      "certSocial": { "status": "no" },
+      "certPreSocial": { "status": "no" },
+      "certVenture": { "status": "no" },
       "virtual": true
     },
     {
@@ -47,6 +59,13 @@
       "ceoAge": 46,
       "disabledOwned": false,
       "restart": true,
+      "companySize": "소기업",
+      "microBusiness": { "status": "yes" },
+      "certWoman": { "status": "no" },
+      "certSocial": { "status": "no" },
+      "certPreSocial": { "status": "no" },
+      "certVenture": { "status": "no" },
+      "extraSites": { "status": "no" },
       "virtual": true
     }
   ]
