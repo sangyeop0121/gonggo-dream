@@ -21,6 +21,7 @@
       "certSocial": { "status": "no" },
       "certPreSocial": { "status": "no" },
       "certVenture": { "status": "no" },
+      "extraSites": { "status": "no" },
       "virtual": true
     },
     {
@@ -64,6 +65,7 @@
       "certSocial": { "status": "no" },
       "certPreSocial": { "status": "no" },
       "certVenture": { "status": "no" },
+      "extraSites": { "status": "no" },
       "virtual": true
     }
   ]

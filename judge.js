@@ -642,7 +642,7 @@ const NOT_CITY = /^(?:도|대도|신도|중소도|해당|대상|관할|인접|�
 // 다른 시·도 공고에서 본사가 아니어도 되는지: 지사·공장·사업장·연구소가 그 지역에 있으면 된다고 적힌 경우만 찾는다
 const SITE = '(?:지사|지점|분점|대리점|공장|연구소|사업장|영업소|사업소)';
 const AREA = '(?:[가-힣]{1,5}(?:시|도|군|구)|서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충북|충남|전북|전남|경북|경남|제주|관내|도내|시내|수도권|지역|특구)(?!시?민|도민)';
-const HOLD = '(?:소재|위치|둔|두고|두었|두거나|(?<!고\\s?)있(?:는|고|으|어야)|보유|운영|소유|등록|가동)';
+const HOLD = '(?:소재|위치|둔|두고|두었|두거나|(?<!고\\s?)있(?:는|고|으|어야|거나)|보유|운영|소유|등록|가동)';
 const SITE_RES = [
   new RegExp(`${AREA}(?:\\s?관내|\\s?내)?(?:에|의)?\\s?[^.;※]{0,16}?${SITE}[^.;※]{0,16}?${HOLD}`), // '대구에 사업장을 둔'
   new RegExp(`${SITE}[^.;※]{0,20}?${AREA}[^.;※]{0,12}?${HOLD}`), // '본사 또는 공장이 강원도에 소재'
@@ -653,14 +653,66 @@ const SITE_RES = [
 const HQ_MUST = /주민등록[^.;※]{0,18}(?:및|와|과)\s?사업장[^.;※]{0,8}|사업장\s?\(종된\s?사업장\s?제외\)|(?:본사|본점|주사무소)(?:\s?\([^)]*\))?\s?(?:와|과|및)\s?(?:주\s?)?(?:사업장|공장)[^.;※]{0,12}|(?:주\s?사업장|주된\s?사업장|종된\s?사업장\s?제외)(?!\s?\()|사업자등록증\s?상(?:의)?\s?(?:사업장\s?)?(?:소재지|주소)|사업자등록증[^.;※]{0,6}사업장\s?소재지|사업장\s?(?:소재지|주소)(?:가|는)?[^.;※]{0,14}(?:사업자등록증|등기부)/g;
 // '속초시에 사업장을 둔 소상공인'처럼 소상공인만 받으면서 영업장 위치 하나만 정한 공고: 등록 소재지가 곧 그 영업장이므로 대안이 있다고 보지 않는다
 const ONLY_SMALL = (t) => /소상공인/.test(t) && !/(?<!재해)중소기업(?!기본법|협동조합|청|\s?확인서|현황)|(?<!중)소기업(?!\s?확인서)|중견|기업체/.test(t) && !/본사|본점|주사무소|지사|지점|분점|연구소|(?<!미만의?\s?)공장/.test(t);
-function otherSite(target) {
-  if (ONLY_SMALL(target)) return null;
+function otherSite(target, anySize = false) { // anySize: 추가 사업장이 등록된 회사는 영업장 위치만 정한 공고도 견줄 수 있다
+  if (!anySize && ONLY_SMALL(target)) return null;
   const bare = target.replace(/-\s/g, '; ').replace(/(?:해외|현지)[^.;]{0,6}(?:지사|지점|법인)/g, (m) => ' '.repeat(m.length)).replace(HQ_MUST, (m) => ' '.repeat(m.length)).replace(/부설\s?연구소(?=[^.;※]{0,8}(?:보유|설립))/g, (m) => ' '.repeat(m.length));
   for (const re of SITE_RES) {
     const m = bare.match(re);
-    if (m && !PREF_NEAR.test(target.slice(m.index + m[0].length, m.index + m[0].length + 14))) return { index: m.index, length: m[0].length };
+    if (m && !PREF_NEAR.test(target.slice(m.index + m[0].length, m.index + m[0].length + 14))) return { index: m.index, length: m[0].length, types: siteTypes(bare, m.index, m[0].length) };
   }
   return null;
+}
+
+// ── 추가 사업장(본사 외): 회사 정보의 extraSites { status: 'yes'|'no'|'unknown', list: [{ type, sido, sigungu }], complete }
+// 없으면 '미입력'. complete는 '추가 사업장을 모두 등록했다'고 확인한 경우만 true이며, 그때만 목록에 없다는 것을 근거로 쓴다
+const SITE_KINDS = [['공장', /공장/], ['연구소', /연구소/], ['지점', /지사|지점|분점|대리점/], ['영업소', /영업소|사업소/]];
+const BRANCH = { 지사: '지점' }; // 지사와 지점은 같은 것으로 본다
+// 공고가 허용하는 사업장 유형. any: '사업장'처럼 유형을 가리지 않음 · etc: '등'이 붙어 다른 유형도 될 수 있음
+function siteTypes(bare, i, len) {
+  const from = Math.max(...['.', ';', '※'].map((x) => bare.lastIndexOf(x, i - 1))) + 1, rest = bare.slice(i + len).search(/[.;※]/);
+  const text = bare.slice(from, rest < 0 ? undefined : i + len + rest);
+  const inner = [...text.matchAll(/사업장\s?\(([^)]*)\)/g)].find((m) => SITE_KINDS.some(([, re]) => re.test(m[1]))); // '사업장(본사 또는 공장)'이면 괄호 안이 진짜 조건
+  const t = inner ? inner[1] : text;
+  return { any: !inner && /사업장/.test(t), etc: /(?:지사|지점|분점|대리점|공장|연구소|영업소|사업소)\s?등/.test(t), kinds: SITE_KINDS.filter(([, re]) => re.test(t)).map(([k]) => k), text };
+}
+const fitsType = (types, type) => (types.any || types.kinds.includes(BRANCH[type] ?? type) ? 'yes' : types.etc || type === '기타' ? 'maybe' : 'no');
+const cityName = (x) => { const t = String(x ?? '').trim(); return t.length > 2 ? t.replace(/(?:시|군|구)$/, '') : t; };
+const SIDO_LIST = ['서울', '부산', '대구', '인천', '광주', '대전', '울산', '세종', '경기', '강원', '충북', '충남', '전북', '전남', '경북', '경남', '제주'];
+// 공고가 정한 지역: 시·도(여럿일 수 있음)와 시·군·구. 광역시의 구는 공고명에서만 읽는다
+function placeOf(rg, title, sigungu) {
+  const tag = String(title ?? '').match(/^\s*\[([^\]]+)\]/)?.[1] ?? '';
+  const sidos = SIDO_LIST.filter((x) => tag.includes(x));
+  const gu = String(title ?? '').match(/^\s*\[[^\]]+\]\s*([가-힣]{1,5}(?:시|군|구))(?=\s)/)?.[1];
+  return { sidos: sidos.includes(rg.sido) ? sidos : [rg.sido], city: sigungu ?? rg.sigungu ?? gu ?? null };
+}
+const siteName = (x) => `${[x.sido, x.sigungu].filter(Boolean).join(' ')} ${x.type}`;
+// 등록한 추가 사업장으로 지역 조건을 채우는지: ok yes|no|maybe|unset
+function siteState(c, place, types) {
+  const x = c.extraSites, list = Array.isArray(x?.list) ? x.list : [];
+  if (x?.status === 'no') return { ok: 'no' };
+  if (x?.status !== 'yes' || !list.length) return { ok: 'unset' };
+  const near = list.filter((s) => place.sidos.includes(s.sido) && (!place.city || !s.sigungu || cityName(s.sigungu) === cityName(place.city)));
+  const sure = near.filter((s) => (!place.city || s.sigungu) && fitsType(types, s.type) === 'yes');
+  if (sure.length) return { ok: 'yes', site: sure[0], near };
+  const maybe = near.find((s) => fitsType(types, s.type) !== 'no');
+  if (maybe) return { ok: 'maybe', site: maybe, near };
+  return { ok: x.complete === true ? 'no' : 'unset', near, listed: true };
+}
+// 사업장이 없어도 신청할 수 있는 길: 옮기거나 새로 둘 예정, 입주, 대표자 주소지
+const FUTURE = /둘\s?예정|두려는|(?:이전|신설|증설|설립|설치|개설|창업|입주|유치)\s?(?:을|를|이)?\s?(?:완료\s?)?\(?\s?(?:예정|계획|희망|확약|하려|하고자|할\s|후)|(?:신설|이전),?\s?(?:이전|증설|신설)|입주|투자\s?(?:진행|예정|계획)/;
+const HOME_ALT = /(?:주소지?|거주지?|주민등록[^.;※]{0,12})(?:를|가|에)?\s?(?:또는|혹은|이거나)|(?:또는|혹은)\s?[^.;※]{0,8}(?:거주|주소지)/;
+const HQ_WORD = /본사|본점|주사무소|주된\s?사무소|주\s?사업장|주된\s?사업장|종된/;
+// 사업장이 그 도시에 있다는 것만으로는 알 수 없는 조건: 산업단지·특구 같은 정해진 구역, 운영 기간
+const ZONE = /특구|단지|지구|구역|자유무역|클러스터/;
+const SINCE = /\d+\s?(?:개월|년)\s?(?:이상|이전|경과)/;
+
+// 지역 제한의 근거가 공고명 속 장소 이름이나 운영기관 위치뿐인 공고: 전국 태그가 붙어 있고, 요약에도 지역 자격이 없으면 제한이 있다고 단정하지 않는다
+const LONG_SIDO = { 충북: '충청북도', 충남: '충청남도', 전북: '전북특별자치도|전라북도', 전남: '전라남도', 경북: '경상북도', 경남: '경상남도' };
+function weakRegion(notice, rg, title, text) {
+  if (/^\s*\[/.test(title) || !Array.isArray(notice?.hashtags) || SIDO_LIST.filter((x) => notice.hashtags.includes(x)).length < 15) return false;
+  const names = [rg.sido, LONG_SIDO[rg.sido], rg.sigungu].filter(Boolean).join('|');
+  const asked = new RegExp(`(?:${names})(?!에서)[^.;※\\s]{0,8}\\s?(?:관내|내\\s|소재|위치|거주|주소|지역\\s?(?:내|기업|소재|업체)|에\\s?(?:본사|사업장|공장|주소|소재|주민)|(?:중소|중견|창업|소재\\s?)?(?:기업|업체|소상공인|창업자|청년|농업인|예술인|시민|도민))|관내|도내|(?:우리|당해|해당)\\s?(?:시|도|군|구|지역)|지역\\s?(?:기업|업체|소상공인)|타\\s?지역|이전`);
+  return !asked.test(text);
 }
 
 function regionNote(rg, c, target, title) {
@@ -676,15 +728,28 @@ function regionNote(rg, c, target, title) {
     if (cities.length && !cities.includes(c.sigungu)) sigungu = cities[0];
   }
   const move = target.match(OPEN_MOVE);
-  if (rg.sido !== c.sido) {
-    if (move) return { kind: 'move', q: clip(target, move.index, move[0].length) };
-    const site = c.stage === '예비창업' ? null : otherSite(target); // 설립 전이면 지사·공장이 있을 수 없다
-    return site ? { kind: 'far', q: clip(target, site.index, site.length) } : null;
+  const far = rg.sido !== c.sido;
+  if (!far && (!sigungu || !c.sigungu || sigungu === c.sigungu)) return null;
+  const at = placeOf(rg, title, sigungu), has = c.extraSites?.status === 'yes';
+  const site = far && c.stage === '예비창업' && !has ? null : otherSite(target, has); // 설립 전이면 지사·공장이 있을 수 없다
+  const st = siteState(c, at, site?.types ?? { any: true, etc: false, kinds: [] });
+  const q = site ? clip(target, site.index, site.length) : '';
+  const open = [target.match(FUTURE), target.match(HOME_ALT)].find(Boolean);
+  if (site && st.ok === 'yes') {
+    const more = site.types.text.match(ZONE) ?? site.types.text.match(SINCE);
+    return more ? { kind: 'siteMore', site: st.site, more: more[0], q } : { kind: 'siteOk', site: st.site, q };
   }
-  if (!sigungu || !c.sigungu || sigungu === c.sigungu) return null;
-  if (move) return { kind: 'move', sigungu, q: clip(target, move.index, move[0].length) };
+  if (move) return { kind: 'move', ...(far ? {} : { sigungu }), q: clip(target, move.index, move[0].length) };
+  // 그 지역에 등록한 사업장은 있지만, 유형이 애매하거나 공고에 '소재'라고만 적혀 있는 경우. 본사를 요구하는 공고는 사업장으로 대신하지 않는다
+  if (st.ok === 'maybe' || (st.ok === 'yes' && !HQ_WORD.test(target))) return { kind: 'siteMaybe', site: st.site, q: q || clip(target, 0, 24) };
+  // '(수요기업) … (제조기업) …'처럼 신청 유형이 나뉘고, 사업장 조건이 뒤쪽 유형에만 적힌 경우
+  const types = [...target.matchAll(/\([가-힣 ]{2,10}(?:기업|유형|형)\)\s?-/g)];
+  const other = site && types.length > 1 && types[0].index < 3 && site.index > types[1].index;
+  if (site && st.ok === 'no' && other && !open) return { kind: 'siteOpen', type: true, q, listed: st.listed };
+  if (site && st.ok === 'no') return open ? { kind: 'siteOpen', q: clip(target, open.index, open[0].length), listed: st.listed } : { kind: 'siteNo', q, listed: st.listed, near: st.near?.[0] };
+  if (far) return site ? { kind: 'far', q, listed: st.listed } : null;
   const hq = target.match(HQ_ONLY), alt = target.match(SITE_ALT);
-  if (alt && !(hq && !/또는|입주/.test(target))) return { kind: 'site', sigungu, q: clip(target, alt.index, alt[0].length) };
+  if (alt && !(hq && !/또는|입주/.test(target)) && !(st.ok === 'no' && !open)) return { kind: 'site', sigungu, q: clip(target, alt.index, alt[0].length), listed: st.listed };
   const place = target.match(new RegExp(`${sigungu}(?:시|군)?\\s?(?:관내|내|에|소재|중소|지역|\\S{0,4}기업)|관내|소재`));
   if (place && !PREF_NEAR.test(target.slice(place.index, place.index + 24))) return { kind: 'only', sigungu, q: clip(target, place.index, place[0].length) };
   return { kind: 'unknown', sigungu };
@@ -895,9 +960,21 @@ export function judge(notice, company, rules, opts = {}) {
   const rg = notice?.region ?? { scope: '불명' };
   const basis = rg.basis ? ` (근거: ${rg.basis})` : '';
   const place = regionNote(rg, c, targetText, title);
+  const home = `${c.sido}${c.sigungu ? ` ${c.sigungu}` : ''}`, area = [rg.sido, place?.sigungu ?? rg.sigungu].filter(Boolean).join(' ');
+  const siteNote = { siteOk: 1, siteMore: 1, siteMaybe: 1, siteOpen: 1, siteNo: 1 }[place?.kind] ? place : null;
+  const addSite = () => {
+    const p = siteNote, name = p.site ? siteName(p.site) : '';
+    if (p.kind === 'siteOk') { score += S.regionMatch ?? 0; add('적합', `지역 조건 충족 — 등록한 추가 사업장(${name})이 공고가 허용하는 사업장에 해당(본사는 ${home}). ${p.q}`, { label: '지역' }); }
+    else if (p.kind === 'siteMore') add('확인 필요', `다른 지역(${area}) 사업이지만 개요에 사업장 조건이 더 있음('${p.more}') — 등록한 추가 사업장(${name})이 이 조건까지 맞는지 확인이 필요합니다. ${p.q}`, { short: `${name}이 '${p.more}' 조건에 맞는지 확인하세요` });
+    else if (p.kind === 'siteMaybe') add('확인 필요', `다른 지역(${area}) 사업이지만 개요에 등록한 추가 사업장(${name})으로 신청할 수 있는지 분명히 적혀 있지 않음 — 원문 확인이 필요합니다. ${p.q}`, { short: `${name}으로 신청할 수 있는지 확인하세요` });
+    else if (p.type) add('확인 필요', `다른 지역(${area}) 사업이지만 개요에 신청 유형이 여러 개이고 사업장 조건은 그중 한 유형에만 적혀 있음 — 다른 유형으로 신청할 수 있는지 확인이 필요합니다. ${p.q}`, { short: '신청 유형마다 지역 조건이 달라요' });
+    else if (p.kind === 'siteOpen') add('확인 필요', `다른 지역(${area}) 사업이지만 개요에 지금 그 지역 사업장이 없어도 신청할 길이 적혀 있음 — 이전·신설·입주 예정이나 주소지 조건에 맞는지 확인이 필요합니다. ${p.q}`, { short: '이전·신설·입주 예정이나 주소지 조건에 맞는지 확인하세요' });
+    else add('부적합', `다른 지역(${area}) 전용 사업 — 그 지역에 본사나 공고가 정한 사업장이 있어야 하는데 회사 본사는 ${home}이고 ${p.near ? `그 지역에 등록한 사업장(${siteName(p.near)})은 공고가 정한 유형이 아닙니다` : p.listed ? '모두 등록했다고 확인한 추가 사업장 중에도 그 지역이 없습니다' : '추가 사업장이 없는 것으로 입력되어 있습니다'}. ${p.q}`, { short: `${area}에 본사나 사업장이 있어야 해요` });
+  };
   const otherRegion = (label) => {
-    if (place?.kind === 'far') return add('확인 필요', `${label} 사업이지만 개요에 그 지역의 지사·공장·사업장 등도 된다고 적혀 있음 — 회사 등록 소재지는 ${c.sido}${c.sigungu ? ` ${c.sigungu}` : ''}이고, 다른 지역 사업장은 등록돼 있지 않아 확인이 필요합니다. ${place.q}`, { short: `${rg.sigungu || rg.sido}에 지사·공장·사업장이 있는지 확인하세요` });
+    if (place?.kind === 'far') return add('확인 필요', `${label} 사업이지만 개요에 그 지역의 지사·공장·사업장 등도 된다고 적혀 있음 — 회사 등록 소재지는 ${home}이고, ${place.listed ? '등록한 추가 사업장에는 그 지역이 없지만 모두 등록했는지 확인되지 않아' : '다른 지역 사업장은 등록돼 있지 않아'} 확인이 필요합니다. ${place.q}`, { short: `${rg.sigungu || rg.sido}에 지사·공장·사업장이 있는지 확인하세요` });
     if (place?.kind === 'move') return add('확인 필요', `${label} 사업이지만 개요에 다른 지역 기업의 이전·참여를 받는다는 표시가 있음 — 우리 회사도 신청할 수 있는지 확인. ${place.q}`, { short: '이전 예정·다른 지역 기업도 되는지 확인하세요' });
+    if (!place && weakRegion(notice, rg, title, `${parts[0]} ${targetText}`)) return add('확인 필요', `${label}에서 하는 사업이지만 개요에 신청 지역을 제한한다는 말이 없음 — 공고명이나 운영기관 위치만으로는 알 수 없어 원문 확인이 필요합니다${basis}`, { short: '다른 지역 기업도 신청할 수 있는지 확인하세요' });
     const open = hits(fullText, R.regionOpenWords);
     if (open.length) add('확인 필요', `${label} 사업이지만 개요에 ${quote(uniqWords(open))} 표시가 있음 — 다른 지역 기업도 신청 가능한지 확인${basis}`);
     else add('부적합', `${label} 전용 사업 — 회사는 ${c.sido}${basis}`);
@@ -912,7 +989,8 @@ export function judge(notice, company, rules, opts = {}) {
   } else if (place?.kind === 'listed') {
     score += S.regionMatch ?? 0;
     add('적합', `공고명에 적힌 여러 지역(${place.q})에 회사 소재지(${c.sido})가 들어 있음`, { label: '지역' });
-  } else if (place?.kind === 'only') add('부적합', `다른 지역(${rg.sido} ${place.sigungu}) 전용 사업 — 회사 등록 소재지는 ${c.sido} ${c.sigungu}. ${place.q}`, { short: `${place.sigungu} 소재 기업 대상이에요 · 회사는 ${c.sigungu}` });
+  } else if (siteNote) addSite();
+  else if (place?.kind === 'only') add('부적합', `다른 지역(${rg.sido} ${place.sigungu}) 전용 사업 — 회사 등록 소재지는 ${c.sido} ${c.sigungu}. ${place.q}`, { short: `${place.sigungu} 소재 기업 대상이에요 · 회사는 ${c.sigungu}` });
   else if (place?.kind === 'site') add('확인 필요', `같은 ${rg.sido}의 다른 시·군(${place.sigungu}) 사업 — 회사 등록 소재지는 ${c.sigungu}이고, ${place.sigungu}에 사업장·공장 등이 있는지 등록돼 있지 않아 확인이 필요합니다. ${place.q}`, { short: `${place.sigungu}에 사업장이 있으면 신청할 수 있는지 확인하세요` });
   else if (place?.kind === 'move' && place.sigungu) add('확인 필요', `같은 ${rg.sido}의 다른 시·군(${place.sigungu}) 사업 — 이전·신설 예정 기업도 신청할 수 있다고 적혀 있어 확인이 필요합니다. ${place.q}`, { short: `${place.sigungu} 지역으로 옮길 계획이 있어야 하는지 확인하세요` });
   else if (rg.scope === '시도') {
@@ -1143,7 +1221,10 @@ export function judge(notice, company, rules, opts = {}) {
       const branches = [...new Set(bad.map((x) => x.seg.branch ?? null))];
       const hasIct = list.some((x) => isIct(x.g));
       const near = list.some((x) => x.g.near?.some((k) => String(c.industry ?? '').includes(k)));
-      const sure = !near && !(list.some((x) => x.g.kind === 'field' && !x.g.ai) && list.some((x) => x.g.kind !== 'field')) && bad.filter((x) => !(hasIct && x.g.ai)).every((x) => x.g.kind !== 'field' && !loose(x) && (x.zone === 'target' || x.g.legacy));
+      // '자동차 부품기업'처럼 부품을 만드는 기업이라고 밝힌 분야는 다른 업종 회사가 해당하기 어렵다. 부품을 만들 수도 있는 업종이면 단정하지 않는다
+      const mayMake = /부품|기계|전자|전기|소재|금속|장비|로봇|반도체|화학|플라스틱|고무|하드웨어|제조업|소프트웨어|SW|ICT|정보통신|프로그래밍/.test([c.industry, ...subNames].join(' '));
+      const isField = (g, hs) => g.kind === 'field' && !(!mayMake && !g.ai && hs.length && hs.every((h) => h.zone === 'target' && /^[^.;※()]{0,24}부품\s?(?:전문\s?)?(?:제조\s?)?(?:기업|업체)/.test(h.seg.text.slice(h.index))));
+      const sure = !near && !(list.some((x) => isField(x.g, x.h) && !x.g.ai) && list.some((x) => !isField(x.g, x.h))) && bad.filter((x) => !(hasIct && x.g.ai)).every((x) => !isField(x.g, [x]) && !loose(x) && (x.zone === 'target' || x.g.legacy));
       const path = sure ? otherPath(segs, bad.map((x) => x.seg), c) : null;
       if (path && path.ok !== 'no') return ['확인 필요', `업종 '${names}' 대상(${w})은 회사 업종(${c.industry})과 다르지만, '${path.who}'도 따로 신청할 수 있다고 적혀 있어 확인이 필요합니다. ${path.q}`, `'${path.who}' 자격으로 신청할 수 있는지 확인하세요`];
       if (path) return ['부적합', `업종 '${names}' 대상(${w}) — 회사 업종(${c.industry})과 다르고, 따로 적힌 신청 자격인 '${path.who}'에도 해당하지 않는 것으로 입력되어 있습니다. ${q}`, `${names} 또는 ${path.who} 대상이에요 · 회사는 둘 다 아니에요`, branches];
