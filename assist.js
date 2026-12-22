@@ -7,7 +7,7 @@
 //            notice{ 칸 이름표: 글 },            공고 원문을 보고 사용자가 직접 적은 내용(받아온 공고 정보와 섞지 않는다)
 //            qa{ 질문번호: { st, q, text?, at } }, st: 'answered' | 'undecided'(미정) | 'na'(해당 없음) | 'later'(나중에)
 //            dir{ scope, picks[항목 번호], style[], note }, use{ 자료번호: true|false }(AI에 보낼지 사용자가 바꾼 것만) }
-//   items[] 에 더하는 것: q(질문 원문), guide(작성 안내), by('char'|'bare'|'byte'), need(필수), crit(관련 평가 기준), src('basic'|'user'|'file'), st(작성 상태, 비우면 자동)
+//   items[] 에 더하는 것: q(질문 원문), guide(작성 안내), by('char'|'bare'|'byte'), need(필수), crit(관련 평가 기준), src('basic'|'user'|'file'(사용자가 불러온 파일. 공식 양식인지는 확인하지 않는다)), st(작성 상태, 비우면 자동)
 //     draft { id, by:'ai'|'sample', at, model?, parts[{ id, kind:'ai'|'check'|'missing', text, note?(확인할 점. 본문에 넣지 않는다), was?(사용자가 고치기 전 AI 글), basis[{ ref, type, label, quote }], used?(반영한 시각) }] }
 //     past[] { id, at, why, text }  글을 바꾸기 직전의 내용. 초안은 text에 저절로 들어가지 않고, 사용자가 고른 것만 들어간다
 // 프로필(profiles[])에 더하는 것: detail{ 칸 이름표: { text, at } }  사용자가 저장하기로 고른 공통 상세정보. info(판정에 쓰는 정보)는 건드리지 않는다
@@ -135,7 +135,7 @@ export function putDetail(d, pid, picks, now) {
 
 // ── 작성 항목
 export const itemSrc = (it) => (['basic', 'user', 'file'].includes(it.src) ? it.src : basicOf(it.key) ? 'basic' : 'user');
-export const SRC_NAME = { basic: '공고드림 기본 양식', user: '직접 입력한 신청 항목', file: '첨부파일의 공식 양식' };
+export const SRC_NAME = { basic: '공고드림 기본 양식', user: '직접 입력한 신청 항목', file: '사용자가 불러온 양식' };
 export const BY_NAME = { char: '글자 수(공백 포함)', bare: '글자 수(공백 제외)', byte: '바이트(한글 2 · 영문 1)' };
 export const byOf = (it) => (Object.hasOwn(BY_NAME, it.by ?? '') ? it.by : 'char');
 export const ITEM_ST = ['작성 전', '작성 중', '확인 필요', '작성 완료'];
@@ -200,6 +200,7 @@ export function pieces(app, { facts = [], notice = [], conds = [] } = {}) {
     out.push({ id, type, group, label, text, hide: off, why: hit ? `${hit}로 보이는 내용` : hide ? '민감할 수 있는 정보' : '', on: hit === '주민등록번호' ? false : typeof a?.use?.[id] === 'boolean' ? a.use[id] : !off, locked: hit === '주민등록번호' });
   };
   for (const n of notice) add(n.id, 'notice', '공고 정보', n.label, n.text);
+  for (const [i, x] of (Array.isArray(app.form?.extra) ? app.form.extra : []).entries()) if (x?.k === 'crit') add(`fm:${i}`, 'file', '불러온 양식', '평가 기준', `${str(x.text)}${x.score ? ` (${x.score}점)` : ''}`);
   for (const [k, t] of NOTICE_FIELDS) add(`nt:${k}`, 'typed', '공고를 보고 내가 적은 내용', t, a?.notice?.[k]);
   for (const f of facts) add(f.id, 'profile', '프로필', f.label, f.value, f.hide);
   for (const f of fieldList(app.mode)) add(`ex:${f.key}`, 'extra', '추가 정보', f.label, a?.extra?.[f.key]);
