@@ -86,3 +86,47 @@ jobs:
           done
           echo "::error::3번 시도했지만 올리지 못했습니다."
           exit 1
+
+  # 청년·지역주민 공고(온통청년, 정부24 공공서비스). 위 기업마당 작업과 따로 돌며, 서로의 실패에 영향을 주지 않는다.
+  # 인증키(YOUTH_API_KEY, GOV24_API_KEY)가 등록되지 않았으면 아무것도 바꾸지 않고 끝난다.
+  people:
+    needs: collect # 같은 브랜치에 동시에 올리지 않도록 순서만 맞춘다
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: 저장소 받기
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Node 20 준비
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 청년·지역주민 공고 수집 (node scripts/collect-people.mjs)
+        env:
+          YOUTH_API_KEY: ${{ secrets.YOUTH_API_KEY }}
+          GOV24_API_KEY: ${{ secrets.GOV24_API_KEY }}
+          PEOPLE_FORCE: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }} # 수동 실행이면 바로 받는다
+        run: node scripts/collect-people.mjs
+
+      - name: data/people/ 폴더만 커밋하고 올리기
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- data/people/
+          if git diff --cached --quiet; then
+            echo "바뀐 내용 없음 → 커밋하지 않습니다."
+            exit 0
+          fi
+          git commit -m "자동 갱신: 청년·지역주민 공고"
+          for i in 1 2 3; do
+            git pull --rebase --autostash origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && exit 0
+            echo "올리기 실패 → 10초 뒤 다시 시도 ($i/3)"
+            git rebase --abort 2>/dev/null || true
+            sleep 10
+          done
+          echo "::error::3번 시도했지만 올리지 못했습니다."
+          exit 1
