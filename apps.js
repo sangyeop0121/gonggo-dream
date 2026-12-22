@@ -12,6 +12,7 @@
 // 다음 단계에서 이어 붙일 자리 (지금은 만들지도 저장하지도 않는다. 모르는 항목은 저장할 때 지우지 않고 그대로 둔다)
 //   form.kind: 지금은 'basic'만. 실제 양식 파일을 읽게 되면 'file'과 파일 정보를 적고 items[]를 그 양식의 질문으로 채운다
 //   items[].text는 사용자가 확정한 글만 담는다. AI 초안·수정 제안·근거·이전 내용은 text에 섞지 않고 items[]에 따로 두고, 사용자가 고른 것만 text로 옮긴다
+//   (STEP 10-1) AI 작성 준비는 apps[].assist와 items[]의 draft·past 등에 둔다. 모양과 규칙은 assist.js에 적어 둔다
 //   작성 당시 공고(notice, asOf, version)와 지금 공고를 견주면 수정공고에 따른 제안을 만들 수 있다
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -82,7 +83,8 @@ export const readLimit = (v) => { const s = String(v ?? '').replace(/[,\s]|자$/
 // 붙여넣은 공고 질문 → 항목. 글자 수 제한은 질문에 '500자 이내'처럼 분명히 적혀 있을 때만 읽는다
 export function readQuestions(text, split = true) {
   const list = (split ? String(text ?? '').split(/\r?\n/) : [String(text ?? '').replace(/\s*\r?\n\s*/g, ' ')]).map((x) => x.trim()).filter(Boolean);
-  return list.map((title) => { const m = title.match(/(\d[\d,]*)\s*자\s*(?:이내|이하|까지|내)(?!외)/); return { title, limit: m ? readLimit(m[1]) ?? null : null }; });
+  return list.map((title) => { const m = title.match(/(\d[\d,]*)\s*자\s*(?:이내|이하|까지|내)(?!외)/); const b = m ? null : title.match(/(\d[\d,]*)\s*(?:바이트|byte|bytes)\s*(?:이내|이하|까지|내)(?!외)/i), limit = m ?? b ? readLimit((m ?? b)[1]) ?? null : null;
+    return { title, limit, ...(limit && b ? { by: 'byte' } : limit && /공백\s*제외/.test(title) ? { by: 'bare' } : {}) }; });
 }
 const block = (it) => `[${it.title || '제목 없음'}]\n${it.text}`;
 export const wholeText = (app, all = false) => [app.title, ...app.items.filter((it) => all || it.text.trim()).map(block)].join('\n\n');
@@ -110,10 +112,10 @@ function room(d) { // 지원서를 담을 자리. 모양이 다른 값이 있으
   if (!Array.isArray(d.apps)) { if (d.apps != null) d.unknown = { ...d.unknown, apps: d.apps }; d.apps = []; }
   return d.apps;
 }
-export function newApp({ newId, mode, owner, profileName, noticeKey, notice, title, items, now, copiedFrom }) {
+export function newApp({ newId, mode, owner, profileName, noticeKey, notice, title, items, now, copiedFrom, assist }) {
   const demo = owner?.startsWith('demo:');
   return copyOf({ id: newId('a:'), mode, profileId: demo ? null : owner, ...(demo ? { demoId: owner.slice(5) } : {}), profileName, noticeKey, notice,
-    form: { kind: 'basic', id: FORMS[mode].id, v: FORMS[mode].v }, title, status: APP_STATUS[0], createdAt: now, updatedAt: now, rev: newId('r:'), items: items ?? basicItems(mode, newId), copiedFrom });
+    form: { kind: 'basic', id: FORMS[mode].id, v: FORMS[mode].v }, title, status: APP_STATUS[0], createdAt: now, updatedAt: now, rev: newId('r:'), items: items ?? basicItems(mode, newId), copiedFrom, assist });
 }
 export const addApp = (d, app) => { const list = room(d); if (!list.some((a) => a?.id === app.id)) list.push(copyOf(app)); };
 // 본문 저장: 내가 연 뒤(base) 아무도 고치지 않았을 때만 쓴다. 다른 창에서 고쳤으면 아무것도 하지 않는다
@@ -122,12 +124,14 @@ export function putApp(d, id, base, rev, body, now) {
   const a = findApp(d, id);
   if (!a || ![base].flat().includes(a.rev)) return;
   const was = new Map(a.items.map((it) => [it.id, it]));
-  const { items, title, status } = copyOf(body);
+  const { items, title, status, assist } = copyOf(body);
   Object.assign(a, { title: title ?? a.title, status: status ?? statusOf(a), updatedAt: now, rev });
+  if (assist) a.assist = assist;
   if (items) a.items = items.map((it) => ({ ...was.get(it.id), ...it }));
 }
-// 다른 지원서로 복사할 항목: 고른 항목만 내용을 옮기고, 나머지는 제목과 글자 수 제한만 남긴다
-export const copyItems = (app, picked, newId) => app.items.map((it) => newItem(newId, { key: it.key ?? null, group: it.group, title: it.title, limit: it.limit ?? null, text: picked.has(it.id) ? it.text : '', ...(it.pf && picked.has(it.id) ? { pf: true } : {}) }));
+// 다른 지원서로 복사할 항목: 고른 항목만 내용을 옮기고, 나머지는 제목과 글자 수 제한만 남긴다. AI 초안·이전 내용·추가 정보는 옮기지 않는다
+const formOf = (it) => Object.fromEntries(['q', 'guide', 'by', 'need', 'crit', 'src'].filter((k) => it[k] != null).map((k) => [k, it[k]])); // 공식 항목의 조건
+export const copyItems = (app, picked, newId) => app.items.map((it) => newItem(newId, { key: it.key ?? null, group: it.group, title: it.title, limit: it.limit ?? null, ...formOf(it), text: picked.has(it.id) ? it.text : '', ...(it.pf && picked.has(it.id) ? { pf: true } : {}) }));
 // 프로필을 지울 때. how: 'move'(to로 옮김) | 'drop'(사용자가 건수를 보고 확인한 seen만 삭제) | 그 밖(보관)
 export function leaveProfile(d, pid, how, { to, toName, name, seen, now }) {
   if (!Array.isArray(d.apps)) return;
