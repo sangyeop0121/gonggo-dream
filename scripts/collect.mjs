@@ -106,6 +106,37 @@ function findItems(json) {
   return null;
 }
 
+// 일시적인 문제(연결 실패·시간 초과·HTTP 429·5xx)일 때만 기다렸다 다시 시도한다. 인증 오류·형식 오류는 다시 시도하지 않는다
+const RETRY_WAITS = [5000, 15000, 30000]; // 최대 3번 다시 시도
+const REQ_TIMEOUT = 30000; // 요청 1번의 시간 제한
+const NET_BUDGET = 10 * 60 * 1000; // 기업마당 수집 전체 상한 10분 [제안]: 자동 실행 제한 20분 안에 AI 분석·저장 시간을 남긴다
+let netDeadline = null; // 첫 요청 때 정함
+const netOverdue = () => netDeadline !== null && Date.now() >= netDeadline;
+// 기록에 남길 글: 인증키를 가리고, 요청 주소·접속 IP도 가린다
+const hideAddr = (s) => mask(s).replace(/https?:\/\/[^\s"'<>]+/g, '(요청 주소 가림)').replace(/\b\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?\b/g, '(주소 가림)');
+const isRetryable = (e) => e instanceof ApiError && e.retry === true;
+
+async function fetchOnce(url) {
+  let res, body;
+  try {
+    res = await fetch(url, { signal: AbortSignal.timeout(REQ_TIMEOUT) });
+    body = await res.text();
+  } catch (e) {
+    const timeout = e?.name === 'TimeoutError' || e?.name === 'AbortError';
+    const code = e?.cause?.code ?? (typeof e?.code === 'string' ? e.code : null) ?? e?.cause?.name ?? e?.name ?? '알 수 없음'; // 예: ECONNRESET, ENOTFOUND, UND_ERR_CONNECT_TIMEOUT
+    const why = e?.cause?.message ? ` · ${hideAddr(e.cause.message)}` : '';
+    const err = new ApiError('연결 실패', `${timeout ? `시간 초과(${REQ_TIMEOUT / 1000}초)` : '연결 실패'} [원인 코드: ${code}] ${hideAddr(e?.message ?? '')}${why}`);
+    err.retry = true;
+    throw err;
+  }
+  if (!res.ok) {
+    const err = new ApiError([401, 403].includes(res.status) ? '인증 오류' : '연결 실패', `호출 거절 (HTTP ${res.status})\n--- 응답 본문 ---\n${hideAddr(body).slice(0, 3000)}`);
+    err.retry = res.status === 429 || res.status >= 500;
+    throw err;
+  }
+  return body;
+}
+
 async function fetchPage(field, pageUnit, pageIndex) {
   const q = new URLSearchParams({
     crtfcKey: process.env.BIZINFO_API_KEY,
@@ -114,14 +145,28 @@ async function fetchPage(field, pageUnit, pageIndex) {
     pageUnit: String(pageUnit),
     pageIndex: String(pageIndex),
   }); // 지역 hashtags는 넣지 않는다(0건 문제) → 받은 뒤 거른다
-  let res, body;
-  try {
-    res = await fetch(`${API}?${q}`, { signal: AbortSignal.timeout(30000) });
-    body = await res.text();
-  } catch (e) {
-    throw new ApiError('연결 실패', `연결 실패: ${mask(e.message)}`);
+  netDeadline ??= Date.now() + NET_BUDGET;
+  let body;
+  for (let attempt = 0; ; attempt++) {
+    if (netOverdue()) throw new ApiError('연결 실패', `기업마당 수집 제한 시간(${NET_BUDGET / 60000}분)을 넘겨 더 요청하지 않음`);
+    try {
+      body = await fetchOnce(`${API}?${q}`);
+      if (attempt) console.log(`  [분야 ${field} ${pageIndex}쪽] 다시 시도 ${attempt}번째에 성공`);
+      break;
+    } catch (e) {
+      const wait = RETRY_WAITS[attempt];
+      if (!isRetryable(e) || wait === undefined) {
+        if (attempt) e.message += `\n(다시 시도 ${attempt}번 모두 실패)`;
+        throw e;
+      }
+      if (Date.now() + wait + REQ_TIMEOUT > netDeadline) {
+        e.message += `\n(수집 제한 시간 ${NET_BUDGET / 60000}분이 모자라 더 다시 시도하지 않음)`;
+        throw e;
+      }
+      console.log(`  [분야 ${field} ${pageIndex}쪽] ${e.message.split('\n')[0]} → ${wait / 1000}초 뒤 다시 시도 (${attempt + 1}/${RETRY_WAITS.length})`);
+      await sleep(wait);
+    }
   }
-  if (!res.ok) throw new ApiError([401, 403].includes(res.status) ? '인증 오류' : '연결 실패', `호출 거절 (HTTP ${res.status})\n--- 응답 본문 ---\n${mask(body).slice(0, 3000)}`);
   let json;
   try {
     json = JSON.parse(body);
@@ -139,7 +184,7 @@ async function fetchPage(field, pageUnit, pageIndex) {
   return { items, totCnt: Number.isFinite(tot) ? tot : null };
 }
 
-// 한 분야를 받는다. 실패해도 던지지 않고 상태로 알려 준다 → 다른 분야는 계속 받는다. 실패한 요청을 다시 보내지는 않는다
+// 한 분야를 받는다. 실패해도 던지지 않고 상태로 알려 준다 → 다른 분야는 계속 받는다. (일시적인 실패의 다시 시도는 fetchPage가 맡는다)
 async function fetchField(field, name, report) {
   const info = (status, x = {}) => ({ field, name, status, complete: false, usable: false, total: null, rows: 0, unique: 0, repeated: 0, noId: 0, noTitle: 0, reason: null, ...x });
   const failed = (e, where) => {
@@ -987,6 +1032,7 @@ async function main() {
     const report = {};
     let stop = null;
     for (const f of fields) {
+      if (!stop && netOverdue()) stop = `기업마당 수집 제한 시간(${NET_BUDGET / 60000}분) 초과`;
       if (stop) { fetched.push({ field: f, name: fieldName(f), status: '요청하지 않음', complete: false, usable: false, total: null, rows: 0, unique: 0, repeated: 0, noId: 0, noTitle: 0, reason: stop }); continue; }
       const got = await fetchField(f, fieldName(f), report);
       byField.push([f, got.rows]);
