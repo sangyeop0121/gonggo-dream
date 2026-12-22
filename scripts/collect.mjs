@@ -2,10 +2,11 @@
 // Node 20 기본 기능만 사용(npm 설치 없음). 판정은 하지 않는다(judge.js 담당).
 // 실행: node scripts/collect.mjs   (요약에 빈칸 표시가 있는 공고만 다시 분석: --redo-blank-summary)
 
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { judgeAll } from '../judge.js'; // AI 분석 대상을 고를 때만 씀(notices.json에 판정을 저장하지 않음)
+import { track, mergeRows, addChanges, sourceHash, fullHash, sameFull, aiFieldsSince, keyOf, cacheKeyOf } from './track.mjs'; // 공고 비교·변경 이력
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = join(ROOT, 'data');
@@ -13,6 +14,7 @@ const API = 'https://www.bizinfo.go.kr/uss/rss/bizinfoApi.do';
 const DETAIL = 'https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=';
 const PAGE_UNIT = 500; // 한 번에 최대 500건으로 본다 [제안]
 const MAX_PAGES = 20;
+const STOP_AFTER = 3; // 처음부터 연달아 3개 분야가 실패하면 기업마당 전체 문제로 보고 나머지는 요청하지 않는다 [제안]
 
 // ───────────────────────── 1. .env 읽기 (내용은 절대 출력하지 않음)
 function loadEnv(file = join(ROOT, '.env')) {
@@ -60,6 +62,7 @@ const FIELD_MAP = [
   ['bodyFileName', 'printFileNm', null],
   ['attachUrl', 'flpthNm', null],
   ['attachName', 'fileNm', null],
+  ['sourceUpdatedAt', 'updtPnttm', null],
 ];
 
 // 두 이름을 모두 받아들이는 연결 함수 (예: pblancNm 없으면 title)
@@ -87,7 +90,9 @@ function printMappingTable(keys) {
 }
 
 // ───────────────────────── 3. 기업마당 요청
-class ApiError extends Error {}
+class ApiError extends Error { constructor(kind, message) { super(message); this.kind = kind; } } // kind: 연결 실패 | 인증 오류 | 응답 형식 오류
+const AUTH_RE = /인증\s*키|인증\s*오류|crtfcKey|unauthorized|forbidden|api\s*key/i;
+const hasEmptyList = (v) => (Array.isArray(v) ? v.length === 0 : !!v && typeof v === 'object' && Object.values(v).some(hasEmptyList));
 
 function findItems(json) {
   // 응답 모양을 추측하지 않고, 객체가 담긴 첫 배열을 찾는다
@@ -114,25 +119,42 @@ async function fetchPage(field, pageUnit, pageIndex) {
     res = await fetch(`${API}?${q}`, { signal: AbortSignal.timeout(30000) });
     body = await res.text();
   } catch (e) {
-    throw new ApiError(`연결 실패: ${mask(e.message)}`);
+    throw new ApiError('연결 실패', `연결 실패: ${mask(e.message)}`);
   }
-  if (!res.ok) throw new ApiError(`호출 거절 (HTTP ${res.status})\n--- 응답 본문 ---\n${mask(body).slice(0, 3000)}`);
+  if (!res.ok) throw new ApiError([401, 403].includes(res.status) ? '인증 오류' : '연결 실패', `호출 거절 (HTTP ${res.status})\n--- 응답 본문 ---\n${mask(body).slice(0, 3000)}`);
   let json;
   try {
     json = JSON.parse(body);
   } catch {
-    throw new ApiError(`JSON이 아닌 응답 (인증키·IP 문제일 수 있음)\n--- 응답 본문 ---\n${mask(body).slice(0, 3000)}`);
+    throw new ApiError(AUTH_RE.test(body) ? '인증 오류' : '응답 형식 오류', `JSON이 아닌 응답 (인증키·IP 문제일 수 있음)\n--- 응답 본문 ---\n${mask(body).slice(0, 3000)}`);
   }
   const items = findItems(json);
-  if (!items) throw new ApiError(`공고 목록을 찾지 못한 응답\n--- 응답 본문 ---\n${mask(body).slice(0, 3000)}`);
+  if (!items && hasEmptyList(json) && !AUTH_RE.test(body)) { // 빈 목록: 전체 건수가 0이라고 함께 와야 '정상 0건'으로 믿는다
+    const zero = json.totCnt === undefined || json.totCnt === null || json.totCnt === '' ? NaN : Number(json.totCnt);
+    return { items: [], totCnt: Number.isFinite(zero) ? zero : null };
+  }
+  if (!items) throw new ApiError(AUTH_RE.test(body) ? '인증 오류' : '응답 형식 오류', `공고 목록을 찾지 못한 응답\n--- 응답 본문 ---\n${mask(body).slice(0, 3000)}`);
   const top = json && typeof json === 'object' && !Array.isArray(json) ? json : {};
   const tot = Number(items[0]?.totCnt ?? top.totCnt ?? NaN);
   return { items, totCnt: Number.isFinite(tot) ? tot : null };
 }
 
-async function fetchField(field, report) {
+// 한 분야를 받는다. 실패해도 던지지 않고 상태로 알려 준다 → 다른 분야는 계속 받는다. 실패한 요청을 다시 보내지는 않는다
+async function fetchField(field, name, report) {
+  const info = (status, x = {}) => ({ field, name, status, complete: false, usable: false, total: null, rows: 0, unique: 0, repeated: 0, noId: 0, noTitle: 0, reason: null, ...x });
+  const failed = (e, where) => {
+    if (!(e instanceof ApiError)) throw e;
+    console.error(`\n[분야 ${field} ${name}] ${where} 기업마당 호출 실패: ${e.message}`);
+    return e.kind;
+  };
   // ① 1건만 받아 실제 항목 이름과 전체 건수 확인
-  const probe = await fetchPage(field, 1, 1);
+  let probe;
+  try { probe = await fetchPage(field, 1, 1); } catch (e) { const kind = failed(e, '건수 확인'); return { rows: [], info: info(kind, { reason: '건수 확인 요청 실패' }) }; }
+  if (!probe.items.length) {
+    const sure = probe.totCnt === 0;
+    console.log(`\n[분야 ${field} ${name}] 공고 0건${sure ? '' : ' (정상인지 확인할 수 없음)'}`);
+    return { rows: [], info: sure ? info('정상 0건', { complete: true, usable: true, total: 0 }) : info('0건(정상 여부 확인 불가)', { total: probe.totCnt, reason: '빈 목록이 왔지만 전체 건수가 0이라는 표시가 없음' }) };
+  }
   if (!report.keysShown) {
     const keys = Object.keys(probe.items[0]);
     console.log(`\n[분야 ${field}] 실제 응답 항목 이름 (${keys.length}개):`);
@@ -140,18 +162,38 @@ async function fetchField(field, report) {
     printMappingTable(keys);
     report.keysShown = true;
   }
-  console.log(`\n[분야 ${field}] totCnt = ${probe.totCnt ?? '(없음)'}`);
+  console.log(`\n[분야 ${field} ${name}] totCnt = ${probe.totCnt ?? '(없음)'}`);
 
   // ② 500건씩 나눠 받기
   const out = [];
+  let last = 0, total = probe.totCnt, broken = null;
   const pages = probe.totCnt ? Math.ceil(probe.totCnt / PAGE_UNIT) : MAX_PAGES;
   for (let p = 1; p <= Math.min(pages, MAX_PAGES); p++) {
-    const { items } = await fetchPage(field, PAGE_UNIT, p);
+    let got;
+    try { got = await fetchPage(field, PAGE_UNIT, p); } catch (e) { broken = failed(e, `${p}쪽`); break; }
+    const { items, totCnt } = got;
+    if (totCnt !== null) total = Math.max(total ?? 0, totCnt); // 도중에 건수가 달라지면 큰 쪽을 믿는다
     out.push(...items);
+    last = items.length;
     console.log(`  ${p}쪽: ${items.length}건`);
     if (items.length < PAGE_UNIT) break;
   }
-  return out;
+  // 끝까지 받았는지: 줄 수가 아니라 서로 다른 공고번호 수로 본다. 같은 분야 안에서 겹치면 그만큼 다른 공고가 빠졌을 수 있다.
+  // (여러 분야에 같은 공고가 있는 것은 정상이므로 분야마다 따로 센다) 더 받으려고 다시 요청하지는 않는다
+  const unique = new Set(out.map((r) => clean(pick(r, 'id'))).filter(Boolean)).size;
+  const noId = out.filter((r) => !clean(pick(r, 'id'))).length;
+  const repeated = out.length - noId - unique;
+  const noTitle = out.filter((r) => clean(pick(r, 'id')) && !clean(pick(r, 'title'))).length;
+  const x = { total, rows: out.length, unique, repeated, noId, noTitle };
+  if (broken && !out.length) return { rows: [], info: info(broken, { ...x, reason: '목록 요청 실패' }) };
+  if (noId + noTitle >= out.length / 2) return { rows: [], info: info('필수 정보 누락', { ...x, reason: `공고번호·제목 빠진 항목이 절반 이상(${noId + noTitle}/${out.length})이라 이 분야는 쓰지 않음` }) };
+  const reason = broken ? `받는 도중 끊김(${broken})` : total && unique < total ? (out.length < total ? '전체 건수보다 적게 받음' : repeated ? '중복 때문에 다른 공고가 빠졌을 수 있음' : '공고번호가 없는 항목이 있음')
+    : !total && repeated ? '전체 건수를 모르는데 중복이 있음'
+      : last >= PAGE_UNIT && (!total || out.length > total) ? '마지막 쪽이 꽉 차 뒤에 더 있을 수 있음'
+        : noId ? '공고번호가 없는 항목이 있음' : null;
+  if (reason) console.log(`::warning::분야 ${field} ${name}: ${reason} (전체 ${total ?? '모름'} · 받은 줄 ${out.length} · 서로 다른 공고 ${unique})`);
+  const status = !reason ? '정상 수집' : !broken && repeated && out.length >= (total ?? 0) ? '중복 수집' : !broken && noId ? '필수 정보 누락' : '불완전 수집';
+  return { rows: out, info: info(status, { ...x, complete: !reason, usable: !broken, reason }) };
 }
 
 // ───────────────────────── 4. 지역 판단
@@ -402,6 +444,29 @@ function normalize(raw) {
   };
 }
 
+// 화면에는 쓰지 않고 비교에만 쓰는 정보: 첨부파일 이름·번호, 수정일로 보이는 값, clean()이 지우는 < > 안의 글
+function extraOf(raw) {
+  const file = (name, url) => {
+    const nm = clean(pick(raw, name)), u = clean(pick(raw, url));
+    const no = u?.match(/atchFileId=([^&\s@|]+)/i)?.[1]; // 같은 이름으로 파일만 바꾼 경우
+    return nm || no ? [nm, no].filter(Boolean).join(' · ') : null;
+  };
+  const texts = ['title', 'summary', 'howToApply', 'period', 'target'].map((k) => String(pick(raw, k) ?? '').replace(/<br\s*\/?>/gi, '\n'));
+  return {
+    attachments: [file('bodyFileName', 'bodyFileUrl'), file('attachName', 'attachUrl')].filter(Boolean),
+    bracketText: texts.flatMap((s) => s.match(/<[^>]+>/g) ?? []).filter((s) => !/^<[/!]?[a-z!-]/i.test(s)),
+    sourceUpdatedAt: clean(pick(raw, 'sourceUpdatedAt')),
+  };
+}
+// 이번 응답 전체에 한 번도 없던 항목(빈 값이 아니라 항목 자체가 없음) → 바뀐 것으로 보지 않는다
+function unknownFields(rows) {
+  const keys = new Set(rows.flatMap((x) => Object.keys(x)));
+  const has = (name) => FIELD_MAP.find((x) => x[0] === name).slice(1).some((k) => k && keys.has(k));
+  const out = ['period', 'target', 'hashtags', 'field', 'summary', 'howToApply', 'agency', 'operator', 'contact', 'url', 'applyUrl'].filter((k) => !has(k));
+  if (!has('bodyFileName') && !has('attachName')) out.push('attachments');
+  return out;
+}
+
 // ───────────────────────── 6. 예비 데이터 (키가 없을 때 또는 --sample)
 const ALL_TAGS = TAG_REGIONS.join(',');
 function exampleItems() {
@@ -448,6 +513,41 @@ const BUSY_FAIL = 'BUSY';   // 503 등 일시적 문제: 실패로 세지 않고
 const BUSY_WAITS = [5000, 15000]; // 바쁠 때 기다렸다 다시 시도(최대 2번)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const oneLine = (t) => mask(String(t ?? '')).replace(/\s+/g, ' ').slice(0, 200);
+
+// 있는데 읽을 수 없는 파일은 '없음'으로 보지 않는다(빈 내용으로 덮어쓰지 않도록 멈춤)
+function readStrict(file) {
+  if (!existsSync(file)) return null;
+  try { const v = JSON.parse(readFileSync(file, 'utf8')); if (v && typeof v === 'object') return v; } catch { /* 아래에서 알림 */ }
+  throw new Error(`${file.slice(ROOT.length + 1)} 파일이 깨져 있어 덮어쓰지 않고 멈춥니다. 이전 저장본으로 되돌린 뒤 다시 실행해 주세요.`);
+}
+
+// 여러 파일을 한 묶음으로 저장: 먼저 묶음 전체를 임시 파일 하나에 적고, 그다음 하나씩 바꾼다.
+// 도중에 멈추면 다음 실행이 임시 파일로 마저 끝낸다. 화면이 읽는 notices.json은 맨 마지막에 바꾼다.
+const PENDING = join(DATA, '.pending-save.json');
+const readText = (f) => (existsSync(f) ? readFileSync(f, 'utf8') : null);
+function putFile(file, text) {
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(`${file}.tmp`, text, 'utf8');
+  renameSync(`${file}.tmp`, file);
+}
+function saveAll(files) { // files: [[data 안의 이름, 내용], ...]
+  const job = files.map(([name, data]) => ({ name, before: readText(join(DATA, name)), after: `${JSON.stringify(data, null, 2)}\n` }));
+  putFile(PENDING, JSON.stringify(job));
+  for (const f of job) putFile(join(DATA, f.name), f.after);
+  rmSync(PENDING);
+}
+function finishPending() {
+  rmSync(`${PENDING}.tmp`, { force: true });
+  const text = readText(PENDING);
+  if (text === null) return;
+  let job = null;
+  try { job = JSON.parse(text); } catch { /* 적다가 멈춘 임시 파일 */ }
+  // 그 사이 다른 내용으로 바뀐 파일이 있으면(git pull 등) 덮어쓰지 않는다
+  const ok = Array.isArray(job) && job.every((f) => [f.before, f.after].includes(readText(join(DATA, f.name))));
+  if (ok) for (const f of job) putFile(join(DATA, f.name), f.after);
+  rmSync(PENDING);
+  console.log(ok ? '지난번에 저장하다 멈춘 내용을 마저 저장했습니다.' : '지난번 임시 저장 내용은 지금 자료와 맞지 않아 쓰지 않았습니다.');
+}
 
 function readJson(file, fallback) {
   try { return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : fallback; } catch { return fallback; }
@@ -671,11 +771,82 @@ async function analyzeOne(setup, n, companies, ruleStatus) {
   return { ok: false, error: `${what}${mask(lastErr?.message ?? '')} (2회 모두 실패 · 저장 안 함)`.slice(0, 300), usage, attempts: 2 };
 }
 
-async function runAi(items, mode, now) {
-  const cacheFile = join(DATA, 'ai_cache.json');
-  const logFile = join(DATA, 'usage_log.json');
-  const cache = readJson(cacheFile, null) ?? { _설명: '공고별 AI 분석 결과. 같은 공고는 다시 분석하지 않음.', items: {}, failed: {} };
-  cache.items ??= {}; cache.failed ??= {};
+const srcHash = (n) => sourceHash(aiSource(n), AI_SUMMARY_MAX);
+// 이 AI 결과가 지금 공고의 것인지: AI에 보낸 글이 같고, AI가 읽지 못한 뒷부분·날짜·지역까지 같아야 한다
+const matches = (a, n, full) => !!a && a.sourceHash === srcHash(n) && sameFull(a.fullHash, full(n));
+const isFresh = (cache, n, full) => matches(cache.items[cacheKeyOf(n)], n, full);
+// AI에 보낼 글은 이미 분석한 것과 같은데 그 밖의 내용이 바뀐 공고. 같은 글을 다시 보내도 바뀐 곳을 읽지 못하므로 AI를 부르지 않고 '확인 필요'로만 적는다
+const analyzedSameInput = (cache, n) => [cache.items[cacheKeyOf(n)], ...(cache.archive?.[cacheKeyOf(n)] ?? [])].find((a) => a?.fullHash && a.sourceHash === srcHash(n));
+const isOutside = (cache, n, full) => !!full(n) && !isFresh(cache, n, full) && !!analyzedSameInput(cache, n);
+function noteOutside(cache, items, full, now, ledger) {
+  for (const n of items) {
+    const k = cacheKeyOf(n);
+    if (!full(n)) continue; // 아직 확정되지 않은 내용
+    const a = cache.items[k];
+    if (isFresh(cache, n, full) && a.fullHash.endsWith('?')) a.fullHash = full(n); // 처음 확인된 < > 안의 글까지 기준에 넣는다
+    if (!isOutside(cache, n, full)) { delete cache.needsCheck[k]; continue; }
+    const from = analyzedSameInput(cache, n).noticeVersion ?? 1;
+    cache.needsCheck[k] = { since: cache.needsCheck[k]?.since ?? now.iso, noticeVersion: n.version ?? null, analyzedVersion: from,
+      changedFields: aiFieldsSince(ledger?.entries?.[keyOf(n)], from), reason: 'AI가 읽은 글 밖에서 바뀜(개요 1,500자 뒤·날짜·지역 등) → 원문 확인 필요' };
+  }
+}
+
+// 기준 내용이 적혀 있지 않은 예전 AI 결과에, 직전 저장본(base)의 내용을 기준으로 적어 준다. 결과는 지우지 않는다
+function adoptOldCache(cache, items, base, tr) {
+  const byKey = new Map((base?.items ?? []).filter((n) => n?.id).map((n) => [cacheKeyOf(n), n]));
+  const nowBy = new Map(items.map((n) => [cacheKeyOf(n), n]));
+  for (const [k, a] of Object.entries(cache.items)) {
+    if (a.sourceHash) continue;
+    const n = byKey.get(k) ?? nowBy.get(k);
+    if (!n) continue; // 원문을 확인할 수 없음 → 그대로 두고, 다시 나타나면 그때 확인
+    const quotes = checkQuotes(a.conditions ?? [], aiSource(n));
+    const same = byKey.has(k) && a.analyzedAt === base.updatedAt;
+    const match = quotes.length > 0 && quotes.every((q, i) => q.quoteOk || !a.conditions[i].quoteOk);
+    // 직전 저장본이 없거나, 그때 확인된 근거 문장이 저장본에 없으면(그 사이 바뀐 것) 최신 결과로 보지 않는다
+    if (!same && !match && (!byKey.has(k) || quotes.length)) continue;
+    a.sourceHash = srcHash(n);
+    a.sourceCheck = same ? '분석과 같은 실행의 원문으로 확인' : match ? '분석 당시 원문은 남아 있지 않음 · 근거 문장이 저장본과 일치' : '분석 당시 원문은 확인하지 못함 · 저장본 기준으로 추정';
+  }
+  // 공고 전체 지문이 없는 결과(예전 형식): 직전까지 확정된 내용을 기준으로 적는다. 분석한 뒤 이미 바뀐 적이 있으면 옛 결과로 표시한다
+  if (!tr) for (const n of items) { const a = cache.items[cacheKeyOf(n)]; if (a?.sourceHash && !a.fullHash) a.fullHash = fullHash({ notice: n }); }
+  const full = new Map([...(tr?.before ?? [])].map(([key, h]) => [cacheKeyOf(tr.ledger.entries[key]), [h, tr.ledger.entries[key]]]));
+  for (const [k, a] of Object.entries(cache.items)) {
+    const [h, e] = full.get(k) ?? [];
+    if (a.fullHash || !a.sourceHash || !h) continue;
+    const upTo = { versions: (e.versions ?? []).filter((v) => v.detectedAt !== tr.ledger.collect.lastRunAt || v.version === 1) }; // 이번 실행의 변경은 아래 비교에서 걸러진다
+    a.fullHash = aiFieldsSince(upTo, a.noticeVersion ?? 1).length ? 'old|old' : h;
+  }
+  for (const [k, f] of Object.entries(cache.failed)) {
+    const n = byKey.get(k) ?? nowBy.get(k);
+    if (!f.sourceHash && n) f.sourceHash = srcHash(n);
+  }
+}
+// 다시 분석하거나 되돌아온 공고: 물러나는 결과는 archive에 남기고, 같은 내용의 옛 결과가 있으면 AI를 부르지 않고 다시 쓴다
+function keepOld(cache, k) {
+  const old = cache.items[k];
+  if (!old) return;
+  (cache.archive[k] ??= []).push(old);
+  delete cache.items[k];
+}
+function reuseOld(cache, items, full) {
+  for (const n of items) {
+    const k = cacheKeyOf(n);
+    if (!full(n) || isFresh(cache, n, full)) continue;
+    const i = (cache.archive[k] ?? []).findIndex((a) => matches(a, n, full));
+    if (i < 0) continue;
+    const [back] = cache.archive[k].splice(i, 1);
+    keepOld(cache, k);
+    cache.items[k] = back;
+    if (cache.archive[k] && !cache.archive[k].length) delete cache.archive[k];
+  }
+}
+
+// base: 직전 저장본, skipKeys: 이번에 분석하지 않을 공고. 파일은 여기서 저장하지 않고 main()이 한꺼번에 저장한다
+async function runAi(items, mode, now, base, full, tr = null) {
+  const skipKeys = tr?.noAi ?? new Set();
+  const cache = readStrict(join(DATA, 'ai_cache.json')) ?? { _설명: '공고별 AI 분석 결과. 같은 공고는 다시 분석하지 않음.', items: {}, failed: {} };
+  cache.items ??= {}; cache.failed ??= {}; cache.archive ??= {}; cache.needsCheck ??= {};
+  if (mode !== 'example') { adoptOldCache(cache, items, base, tr); reuseOld(cache, items, full); noteOutside(cache, items, full, now, tr?.ledger); }
   const setup = aiSetup();
   const run = {
     at: now.iso, provider: setup.provider ?? null, model: setup.model ?? null,
@@ -695,36 +866,39 @@ async function runAi(items, mode, now) {
     const status = new Map(); // id → { A: '적합 후보', ... }
     for (const c of fixed) {
       for (const r of judgeAll(items, c, rules)) {
-        if (!status.has(r.notice.id)) status.set(r.notice.id, {});
-        status.get(r.notice.id)[c.id] = r.status;
+        if (!status.has(cacheKeyOf(r.notice))) status.set(cacheKeyOf(r.notice), {});
+        status.get(cacheKeyOf(r.notice))[c.id] = r.status;
       }
     }
-    const wanted = items.filter((n) => Object.values(status.get(n.id) ?? {}).some((s) => s === '적합 후보' || s === '확인 필요'));
+    const wanted = items.filter((n) => Object.values(status.get(cacheKeyOf(n)) ?? {}).some((s) => s === '적합 후보' || s === '확인 필요'));
+    // 실패 횟수는 같은 내용으로 실패한 것만 센다(공고가 수정되면 다시 시도할 수 있게)
+    const failCount = (n) => { const f = cache.failed[cacheKeyOf(n)]; return f && f.sourceHash === srcHash(n) ? f.count : 0; };
     let todo = wanted
-      .filter((n) => !cache.items[n.id] && (cache.failed[n.id]?.count ?? 0) < AI_FAIL_LIMIT)
+      .filter((n) => !isFresh(cache, n, full) && !isOutside(cache, n, full) && !skipKeys.has(keyOf(n)) && failCount(n) < AI_FAIL_LIMIT)
       .sort((a, b) => (a.applyEnd ?? '9999').localeCompare(b.applyEnd ?? '9999')); // 마감이 가까운 공고부터
     // --redo-blank-summary: 저장된 요약(summary3)에 빈칸 표시가 있는 공고만 골라 다시 분석한다(다른 공고는 그대로 둠)
     if (process.argv.includes('--redo-blank-summary')) {
       const redo = Object.entries(cache.items).filter(([, a]) => (a.summary3 ?? []).some((s) => BLANK_RE.test(s))).map(([id]) => id);
       console.log(`\n[AI] 요약에 빈칸 표시가 있는 공고 ${redo.length}건 → 이 공고만 다시 분석`);
       for (const id of redo) {
-        console.log(`  - ${id} ${items.find((n) => n.id === id)?.title ?? '(이번 공고 목록에 없음 → 다시 분석 못 함, 기존 결과 유지)'}`);
-        if (items.some((n) => n.id === id)) { delete cache.items[id]; delete cache.failed[id]; }
+        console.log(`  - ${id} ${items.find((n) => cacheKeyOf(n) === id)?.title ?? '(이번 공고 목록에 없음 → 다시 분석 못 함, 기존 결과 유지)'}`);
+        if (items.some((n) => cacheKeyOf(n) === id)) { delete cache.items[id]; delete cache.failed[id]; }
       }
-      todo = items.filter((n) => redo.includes(n.id) && status.has(n.id));
+      todo = items.filter((n) => redo.includes(cacheKeyOf(n)) && status.has(cacheKeyOf(n)));
     }
     run.targets = todo.length;
     console.log(`\n[AI] ${setup.provider} · ${setup.model} — 분석 대상 ${wanted.length}건 중 새로 분석할 것 ${todo.length}건, 이번 실행 최대 ${setup.maxPerRun}건`);
 
     let stopped = null;
     for (const n of todo.slice(0, setup.maxPerRun)) {
-      const ruleStatus = status.get(n.id);
+      const k = cacheKeyOf(n);
+      const ruleStatus = status.get(k);
       try {
         const r = await analyzeOne(setup, n, fixed, ruleStatus);
         run.inputTokens += r.usage.input; run.outputTokens += r.usage.output;
         if (!r.ok) {
           run.failed++; run.errors.push({ id: n.id, error: r.error });
-          cache.failed[n.id] = { count: (cache.failed[n.id]?.count ?? 0) + 1, lastError: r.error, at: now.iso };
+          cache.failed[k] = { count: failCount(n) + 1, sourceHash: srcHash(n), lastError: r.error, at: now.iso };
           console.log(`  ✗ ${n.id} ${r.error}`);
           continue;
         }
@@ -735,8 +909,9 @@ async function runAi(items, mode, now) {
         for (const [cid, p] of Object.entries(res.perCompany)) {
           if (p.suggest === '확인 필요로 낮춤' && ruleStatus[cid] === '적합 후보') run.lowered.push({ id: n.id, company: cid, title: n.title, reason: p.reason });
         }
-        cache.items[n.id] = { provider: setup.provider, model: setup.model, analyzedAt: now.iso, ruleStatusAtAnalysis: ruleStatus, ...res };
-        delete cache.failed[n.id];
+        keepOld(cache, k);
+        cache.items[k] = { provider: setup.provider, model: setup.model, analyzedAt: now.iso, sourceHash: srcHash(n), fullHash: full(n), readWholeSummary: String(n.summary ?? '').length <= AI_SUMMARY_MAX, noticeVersion: n.version ?? null, ruleStatusAtAnalysis: ruleStatus, ...res };
+        delete cache.failed[k]; delete cache.needsCheck[k];
         run.analyzed++;
         console.log(`  ✓ ${n.id} 조건 ${res.conditions.length}개(근거 확인 ${pass}) · 토큰 ${r.usage.input}+${r.usage.output}${r.attempts > 1 ? ' · 다시 시도 1회' : ''}`);
       } catch (e) {
@@ -748,7 +923,7 @@ async function runAi(items, mode, now) {
           continue;
         }
         run.failed++; run.errors.push({ id: n.id, error: mask(e.message).slice(0, 300) });
-        cache.failed[n.id] = { count: (cache.failed[n.id]?.count ?? 0) + 1, lastError: mask(e.message).slice(0, 300), at: now.iso };
+        cache.failed[k] = { count: failCount(n) + 1, sourceHash: srcHash(n), lastError: mask(e.message).slice(0, 300), at: now.iso };
         console.log(`  ✗ ${n.id} ${mask(e.message).slice(0, 200)}`);
       }
     }
@@ -757,21 +932,25 @@ async function runAi(items, mode, now) {
       run.errors.push({ id: null, error: stopped.message });
       console.log(`  ■ 멈춤: ${stopped.message} → 남은 ${run.leftForNextRun}건은 다음 실행으로`);
     }
-    writeFileSync(cacheFile, JSON.stringify(cache, null, 2) + '\n', 'utf8');
   }
 
-  const log = readJson(logFile, null) ?? { _설명: 'AI 사용량 기록(실행마다 한 줄). 토큰 = 입력·출력.', runs: [] };
+  if (!Object.keys(cache.archive).length) delete cache.archive;
+  const outside = Object.keys(cache.needsCheck).length;
+  if (outside) console.log(`[AI] 읽은 글 밖에서 바뀌어 AI 결과를 붙이지 않은 공고 ${outside}건 (원문 확인 필요)`);
+  else delete cache.needsCheck;
+
+  const log = readStrict(join(DATA, 'usage_log.json')) ?? { _설명: 'AI 사용량 기록(실행마다 한 줄). 토큰 = 입력·출력.', runs: [] };
   log.runs = [...(log.runs ?? []), run].slice(-500);
-  writeFileSync(logFile, JSON.stringify(log, null, 2) + '\n', 'utf8');
-  return { cache, run };
+  return { cache, run, log };
 }
 
-// 캐시의 AI 결과를 공고에 합친다 (판정은 넣지 않음)
-function mergeAi(items, cache) {
+// 캐시의 AI 결과를 공고에 합친다 (판정은 넣지 않음). 지금 내용으로 분석한 결과만 붙인다 → 없으면 화면은 'AI 분석 대기'
+function mergeAi(items, cache, full) {
   let merged = 0;
   for (const n of items) {
-    const a = cache?.items?.[n.id];
-    if (!a) continue;
+    delete n.ai;
+    if (!isFresh(cache, n, full)) continue;
+    const a = cache.items[cacheKeyOf(n)];
     n.ai = {
       provider: a.provider, model: a.model, analyzedAt: a.analyzedAt,
       summary3: a.summary3, conditions: a.conditions, perCompany: a.perCompany, outline: a.outline, proofQuestions: a.proofQuestions,
@@ -789,11 +968,15 @@ function kstNow() {
 
 async function main() {
   loadEnv();
+  finishPending();
   const rules = JSON.parse(readFileSync(join(DATA, 'rules.json'), 'utf8'));
-  const fields = Array.isArray(rules.fields) && rules.fields.length ? rules.fields.map(String) : ['06'];
+  // 분야 번호 순서로 받는다 → 설정에 적은 순서가 달라도 결과가 같다
+  const fields = [...new Set((Array.isArray(rules.fields) && rules.fields.length ? rules.fields : ['06']).map((f) => String(f).padStart(2, '0')))].sort();
+  const fieldName = (f) => rules.fieldNames?.[f] ?? f;
 
   // 예시 데이터는 (a) 키가 아예 없거나 (b) --sample 옵션일 때만 쓴다
-  let rawItems = [], mode = 'live', label = '기업마당';
+  let rawItems = [], mode = 'live', label = '기업마당', fetched = [];
+  const byField = []; // [분야 번호, 받은 줄들]
   if (process.argv.includes('--sample')) {
     console.log('--sample 옵션 → 내장 예시 데이터를 씁니다.');
     ({ items: rawItems, mode, label } = { items: exampleItems(), mode: 'example', label: '내장 예시 15건' });
@@ -801,41 +984,90 @@ async function main() {
     console.log('BIZINFO_API_KEY가 없습니다 → 예비 데이터를 씁니다.');
     ({ items: rawItems, mode, label } = loadFallback());
   } else {
-    try {
-      const report = {};
-      for (const f of fields) rawItems.push(...(await fetchField(f, report)));
-    } catch (e) {
-      if (!(e instanceof ApiError)) throw e;
+    const report = {};
+    let stop = null;
+    for (const f of fields) {
+      if (stop) { fetched.push({ field: f, name: fieldName(f), status: '요청하지 않음', complete: false, usable: false, total: null, rows: 0, unique: 0, repeated: 0, noId: 0, noTitle: 0, reason: stop }); continue; }
+      const got = await fetchField(f, fieldName(f), report);
+      byField.push([f, got.rows]);
+      rawItems.push(...got.rows);
+      fetched.push(got.info);
+      // 인증키는 모든 분야가 함께 쓰므로, 처음부터 거절되면 나머지도 같다. 연달아 실패할 때도 같은 요청을 되풀이하지 않는다
+      if (fetched.every((x) => ['연결 실패', '인증 오류', '응답 형식 오류'].includes(x.status))) {
+        if (got.info.status === '인증 오류') stop = '앞 분야에서 인증 오류';
+        else if (fetched.length >= STOP_AFTER) stop = `처음부터 ${STOP_AFTER}개 분야가 연달아 실패(기업마당 전체 문제로 봄)`;
+      }
+    }
+    console.log('\n[분야별 수집]');
+    for (const f of fetched) console.log(`  ${f.field} ${f.name}: ${f.status} · 전체 ${f.total ?? '모름'} · 받음 ${f.rows} · 서로 다른 공고 ${f.unique}${f.reason ? ` · ${f.reason}` : ''}`);
+    if (!fetched.some((f) => f.usable)) {
       // 키가 있는데 실패하면 예시로 바꾸지 않는다: 기존 notices.json을 그대로 두고 끝낸다
-      console.error(`\n기업마당 호출 실패: ${e.message}`);
+      console.error('\n기업마당 호출 실패: 제대로 받은 분야가 하나도 없습니다.');
       console.error('→ 기존 data/notices.json을 그대로 두고 종료합니다(종료 코드 1).');
       process.exit(1);
     }
+    for (const f of fetched) delete f.usable;
   }
 
-  // 같은 pblancId는 하나로
-  const byId = new Map();
-  for (const r of rawItems) {
-    const n = normalize(r);
-    if (n.id && byId.has(n.id)) continue;
-    byId.set(n.id ?? `__noid_${byId.size}`, n);
-  }
-  const all = [...byId.values()];
-
-  // 날짜가 지난 공고만 뺀다 (일정 미정은 남긴다)
-  const now = kstNow();
-  const items = all.filter((n) => !(n.applyEnd && n.applyEnd < now.date));
-
-  // 저장 전 검사
-  const bad = items.filter((n) => !n.id || !n.title);
-  if (items.length === 0 || bad.length) {
-    console.error(`\n저장 중단: ${items.length === 0 ? '0건' : `id·제목 빠진 항목 ${bad.length}건`}`);
+  // 실제 공고를 예시로 덮어쓰지 않는다
+  const prevFile = readJson(join(DATA, 'notices.json'), null);
+  const prev = prevFile?.sample === false && Array.isArray(prevFile.items) ? prevFile : null;
+  if (mode !== 'live' && prev) {
+    console.error('\n저장 중단: data/notices.json에 실제 공고가 들어 있어 예시 데이터로 덮어쓰지 않습니다(종료 코드 1).');
     process.exit(1);
   }
 
+  // 같은 pblancId는 하나로. 어느 분야들에서 받았는지는 모두 남긴다
+  const rows = [], unreadable = [];
+  let noId = 0;
+  for (const [code, list] of byField.length ? byField : [[null, rawItems]]) {
+    const unknown = unknownFields(list);
+    for (const r of list) {
+      const notice = normalize(r);
+      if (!notice.id) { noId++; continue; }
+      if (!notice.title) { unreadable.push(notice.id); continue; }
+      rows.push({ notice, extra: extraOf(r), unknown, code });
+    }
+  }
+  const { list: all, across, differs, unsure } = mergeRows(rows);
+
+  // 저장 전 검사
+  const bad = noId + unreadable.length;
+  if (all.length === 0 || bad >= rawItems.length / 2) {
+    console.error(`\n저장 중단: ${all.length === 0 ? '0건' : `id·제목 빠진 항목 ${bad}건`}`);
+    process.exit(1);
+  }
+
+  // 직전 자료와 비교 → 신규·수정·사라짐 구분 (실제 공고일 때만 이력을 남긴다)
+  const now = kstNow();
+  let tr = null, shown = all.map((g) => g.notice);
+  if (mode === 'live') {
+    const note = [];
+    if (noId) note.push(`공고번호가 없는 항목 ${noId}건을 건너뜀`);
+    if (unreadable.length) note.push(`제목이 없는 공고 ${unreadable.length}건을 건너뜀`);
+    for (const f of fetched) if (f.repeated) note.push(`[${f.field} ${f.name}] 분야 안에서 같은 공고가 ${f.repeated}번 겹쳐 옴`);
+    if (across) console.log(`여러 분야에 함께 있는 공고 ${across}건 → 하나로`);
+    if (differs - unsure) note.push(`같은 번호인데 내용이 다른 중복 ${differs - unsure}건 → 수정일이 늦은 쪽 사용`);
+    if (unsure) note.push(`같은 번호인데 내용이 다르고 어느 쪽이 최신인지 알 수 없는 공고 ${unsure}건 → 확정하지 않음`);
+    tr = track({ got: all, unreadable, fetched, scopes: fields,
+      prev, ledger: readStrict(join(DATA, 'notice_ledger.json')), now: now.iso, today: now.date, note });
+    shown = tr.items;
+    for (const s of tr.say) console.log(`::warning::${s}`);
+  }
+
+  // 날짜가 지난 공고만 뺀다 (일정 미정은 남긴다)
+  const items = shown.filter((n) => !(n.applyEnd && n.applyEnd < now.date));
+  if (items.length === 0) {
+    console.error('\n저장 중단: 0건');
+    process.exit(1);
+  }
+
+  // 화면에 보이는 공고의 전체 지문 (비교 장부가 없으면 공고만 보고 만든다)
+  const full = (n) => (tr ? tr.full.get(keyOf(n)) ?? null : fullHash({ notice: n }));
+
   // AI 분석(키가 없으면 건너뜀) → 캐시 결과를 공고에 합침
-  const { cache, run } = await runAi(items, mode, now);
-  const aiMerged = mergeAi(items, cache);
+  const { cache, run, log } = await runAi(items, mode, now, prev, full, tr);
+  const aiMerged = mergeAi(items, cache, full);
 
   const out = {
     updatedAt: now.iso,
@@ -844,11 +1076,21 @@ async function main() {
     dataMode: mode,
     sample: mode !== 'live', // 실제로 방금 받은 공고가 아니면 true
     fields,
+    // 분야별로 언제 자료인지: 이번에 받지 못한 분야는 lastCompleteAt이 이전 시각으로 남는다
+    ...(tr ? { fieldStatus: fields.map((f) => { const s = tr.ledger.collect.fields[f]; return { field: f, name: s.name, status: s.status, lastCompleteAt: s.lastCompleteAt }; }) } : {}),
     count: items.length,
     items,
   };
-  mkdirSync(DATA, { recursive: true });
-  writeFileSync(join(DATA, 'notices.json'), JSON.stringify(out, null, 2) + '\n', 'utf8');
+  // 이력 → 장부 → AI 결과 → 공고 순서로, 모두 한 묶음으로 저장한다
+  const files = [];
+  if (tr?.changes.length) {
+    const month = now.iso.slice(0, 7), name = `changes/${month}.json`;
+    files.push([name, addChanges(readStrict(join(DATA, name)), tr.changes, month)]);
+  }
+  if (tr) files.push(['notice_ledger.json', tr.ledger]);
+  if (mode !== 'example' && (!run.skipped || Object.keys(cache.items).length || Object.keys(cache.failed).length)) files.push(['ai_cache.json', cache]);
+  files.push(['usage_log.json', log], ['notices.json', out]);
+  saveAll(files);
 
   // 결과 보고
   const dist = { 전국: 0, 경기: 0, 기타: 0, 불명: 0 };
@@ -860,7 +1102,12 @@ async function main() {
   }
   console.log('\n──────── 결과 ────────');
   console.log(`자료 출처: ${label} (${mode})`);
-  console.log(`(1) 받은 건수 ${rawItems.length} / 중복 제거 후 ${all.length} / 마감 지나 제외 ${all.length - items.length} / 저장 ${items.length}`);
+  console.log(`(1) 받은 건수 ${rawItems.length} / 중복 제거 후 ${all.length} / 마감 지나 제외 ${shown.length - items.length} / 저장 ${items.length}`);
+  if (tr) {
+    const s = tr.stats;
+    console.log(`(2) 신규 ${s.fresh}${s.added ? ` · 분야 추가로 처음 수집 ${s.added}` : ''} · 수정 ${s.changed} · 마감 ${s.closed} · 안 보임 ${s.missing} · 다시 나타남 ${s.back} · 보류 ${s.held} · 확인 못 해 유지 ${s.carried}${tr.first ? ' (장부 처음 만듦)' : ''}`);
+    for (const c of tr.changes) console.log(`     - 수정 ${c.noticeId} ${c.fromVersion}→${c.toVersion}: ${c.items.map((d) => d.label).join(', ')}`);
+  }
   console.log(`(3) 지역 분포: 전국 ${dist.전국} · 경기 ${dist.경기} · 기타 ${dist.기타} · 불명 ${dist.불명}`);
   console.log(`(4) 일정 미정: ${items.filter((n) => n.scheduleState === '일정 미정').length}건 / 상시: ${items.filter((n) => n.scheduleState === '상시').length}건`);
   if (run.skipped) console.log(`(5) AI: 건너뜀 — ${run.skipped} (AI 결과가 있는 공고 ${aiMerged}건)`);
