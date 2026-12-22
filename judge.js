@@ -274,6 +274,18 @@ export function judge(notice, company, rules, opts = {}) {
     add('확인 필요', `${quote(uniqWords(unv))} 관련 자격이 있음 — 회사 정보로 확인할 수 없어 원문 확인`);
   }
 
+  // 3-8. 기술 기반 창업 대상: 회사 업종이 기술 업종(rules의 techStartup.industries)이면 '적합', 아니면 '확인 필요'
+  const tech = R.techStartup;
+  const techHits = tech ? hits(condText, tech.words, pref).filter((x) => !x.pref) : [];
+  if (techHits.length) {
+    conds++;
+    const w = quote(uniqWords(techHits));
+    const techInd = myInd.filter((g) => (tech.industries ?? []).includes(g.name));
+    if (!compText) add('확인 필요', `기술 기반 창업 대상(${w}) — 회사 업종이 비어 있음`);
+    else if (techInd.length) add('적합', `기술 기반 창업 대상(${w}) — 회사 업종(${c.industry})이 '${techInd.map((g) => g.name).join('·')}' 분야`);
+    else add('확인 필요', `기술 기반 창업 대상(${w}) — 회사 업종(${c.industry})이 기술 기반인지 회사 정보로 확인할 수 없어 원문 확인`);
+  }
+
   if (conds === 0) add('확인 필요', '대상 조건(나이·단계·업력·업종 등)을 공고에서 찾지 못함 — 원문 확인');
 
   // ── 4. 점수: 업종·키워드 일치

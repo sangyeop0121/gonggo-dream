@@ -1,6 +1,6 @@
 // 공고드림 1단계: 기업마당 공고 수집 → 정리 → data/notices.json 저장
 // Node 20 기본 기능만 사용(npm 설치 없음). 판정은 하지 않는다(judge.js 담당).
-// 실행: node scripts/collect.mjs
+// 실행: node scripts/collect.mjs   (요약에 빈칸 표시가 있는 공고만 다시 분석: --redo-blank-summary)
 
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -488,9 +488,10 @@ const AI_SYSTEM = `너는 한국 정부지원사업 공고를 읽고, 가상 회
 1. JSON 객체 하나만 출력한다. 코드 블록 표시나 설명 글을 붙이지 않는다.
 2. conditions[].quote 는 [공고 원문]에 있는 글을 한 글자도 바꾸지 말고 그대로 복사한다(줄임표 금지, 20~120자). 원문에서 근거를 찾을 수 없는 조건은 쓰지 않는다. 원문에 없는 조건을 지어내지 않는다.
 3. perCompany 의 suggest 는 "유지" 또는 "확인 필요로 낮춤" 중 하나만 쓴다. 규칙 판정이 '적합 후보'인데 원문에 회사 정보로 확인할 수 없는 자격(특정 피해·입점·거주·인증·추천 등)이 있으면 "확인 필요로 낮춤"을 고른다. 규칙 판정이 '확인 필요'나 '부적합'이면 "유지"를 쓴다.
-4. outline 에서 회사 이름·지역·업종은 쓰지 말고 {회사명}·{지역}·{업종} 자리 표시를 쓴다. 항목마다 2~3문장 초안을 쓰고, 숫자가 필요한 곳에는 [숫자로 채울 곳] 이라고 쓴다.
-5. proofQuestions 는 심사위원이 "숫자로 증명해 보라"고 할 질문 3개다.
-6. 모든 글은 쉬운 한국어로, 영어 전문 용어를 피한다.`;
+4. 빈칸 표시({회사명}·{지역}·{업종} 자리 표시와 [숫자로 채울 곳])는 outline 에만 쓴다. outline 에서는 회사 이름·지역·업종 대신 자리 표시를 쓰고, 항목마다 2~3문장 초안을 쓰며, 숫자가 필요한 곳에는 [숫자로 채울 곳] 이라고 쓴다.
+5. summary3 는 공고 내용 요약이다. 빈칸 표시({회사명}·{지역}·{업종}·[숫자로 채울 곳])를 절대 쓰지 않는다. 금액·기간·나이·인원·횟수 같은 숫자는 [공고 원문]에 적힌 숫자를 그대로 옮겨 쓴다(예: 원문 '최대 300만원' → 요약에도 '최대 300만원'). 원문에 없는 숫자는 쓰지 않는다(계산·추측·반올림·단위 바꾸기 금지).
+6. proofQuestions 는 심사위원이 "숫자로 증명해 보라"고 할 질문 3개다.
+7. 모든 글은 쉬운 한국어로, 영어 전문 용어를 피한다.`;
 
 function aiPrompt(src, companies, ruleStatus) {
   const comp = companies.map((c) => ({
@@ -499,7 +500,7 @@ function aiPrompt(src, companies, ruleStatus) {
     규칙판정: ruleStatus[c.id] ?? '없음',
   }));
   const shape = {
-    summary3: ['한 줄 요약 1', '한 줄 요약 2', '한 줄 요약 3'],
+    summary3: ['한 줄 요약 1(숫자는 원문 그대로, 빈칸 표시 금지)', '한 줄 요약 2', '한 줄 요약 3'],
     conditions: [{ condition: '자격 조건을 짧게', quote: '공고 원문 문장 그대로' }],
     perCompany: Object.fromEntries(companies.map((c) => [c.id, { suggest: '유지 | 확인 필요로 낮춤', reason: '이유 한두 문장', missingInfo: '판단에 더 필요한 회사 정보(없으면 빈 글자)' }])),
     outline: { 문제인식: '2~3문장', 실현가능성: '2~3문장', 성장전략: '2~3문장', 팀구성: '2~3문장' },
@@ -617,13 +618,31 @@ function checkQuotes(conditions, src) {
   });
 }
 
+// 요약 검사: summary3에 빈칸 표시가 있거나, 원문에 없는 숫자가 있으면 문제 목록을 돌려준다(없으면 빈 목록)
+const BLANK_RE = /\[[^\]]*채울[^\]]*\]|\{(?:회사명|지역|업종)\}/;
+// 숫자만 뽑는다: '1,500' → 1500, '12.31' → 12·31, '05' → 5
+const numbersIn = (t) => (String(t ?? '').replace(/(\d),(?=\d{3}\b)/g, '$1').match(/\d+/g) ?? []).map((d) => String(Number(d)));
+function checkSummary(summary3, src) {
+  const have = new Set(numbersIn(Object.values(src).join('\n')));
+  const problems = [];
+  summary3.forEach((s, i) => {
+    if (BLANK_RE.test(s)) problems.push(`${i + 1}번째 줄에 빈칸 표시가 있음`);
+    const missing = [...new Set(numbersIn(s).filter((d) => !have.has(d)))];
+    if (missing.length) problems.push(`${i + 1}번째 줄의 숫자 ${missing.join('·')}이(가) 원문에 없음`);
+  });
+  return problems;
+}
+class SummaryError extends Error {}
+
 async function analyzeOne(setup, n, companies, ruleStatus) {
   const src = aiSource(n);
-  const user = aiPrompt(src, companies, ruleStatus);
+  const basePrompt = aiPrompt(src, companies, ruleStatus);
+  let user = basePrompt;
   const call = setup.provider === 'claude' ? callClaude : callGemini;
   const usage = { input: 0, output: 0 };
   let lastErr;
-  for (let attempt = 1; attempt <= 2; attempt++) { // JSON 해석 실패 → 한 번만 다시 시도
+  // JSON 해석 실패나 요약 검사 실패 → 한 번만 다시 요청. 그래도 틀리면 저장하지 않는다
+  for (let attempt = 1; attempt <= 2; attempt++) {
     try {
       let r;
       for (let busy = 0; ; busy++) { // 서버가 바쁘면(503) 잠깐 기다렸다 다시
@@ -634,6 +653,12 @@ async function analyzeOne(setup, n, companies, ruleStatus) {
       }
       usage.input += r.usage.input; usage.output += r.usage.output;
       const parsed = parseAi(r.text, companies.map((c) => c.id));
+      const problems = checkSummary(parsed.summary3, src);
+      if (problems.length) {
+        // 다시 요청할 때는 무엇이 틀렸는지 알려 준다
+        user = `${basePrompt}\n\n[앞 답의 문제 — 고쳐서 JSON 전체를 다시 출력]\nsummary3: ${problems.join(' / ')}. summary3에는 빈칸 표시를 쓰지 말고, 숫자는 [공고 원문]에 적힌 것만 그대로 쓴다.`;
+        throw new SummaryError(`요약 검사 실패: ${problems.join(' / ')}`);
+      }
       parsed.conditions = checkQuotes(parsed.conditions, src);
       return { ok: true, result: parsed, usage, attempts: attempt };
     } catch (e) {
@@ -642,7 +667,8 @@ async function analyzeOne(setup, n, companies, ruleStatus) {
       lastErr = e;
     }
   }
-  return { ok: false, error: `JSON 해석 실패(2회): ${mask(lastErr?.message ?? '')}`.slice(0, 300), usage, attempts: 2 };
+  const what = lastErr instanceof SummaryError ? '' : 'JSON 해석 실패: ';
+  return { ok: false, error: `${what}${mask(lastErr?.message ?? '')} (2회 모두 실패 · 저장 안 함)`.slice(0, 300), usage, attempts: 2 };
 }
 
 async function runAi(items, mode, now) {
@@ -674,9 +700,19 @@ async function runAi(items, mode, now) {
       }
     }
     const wanted = items.filter((n) => Object.values(status.get(n.id) ?? {}).some((s) => s === '적합 후보' || s === '확인 필요'));
-    const todo = wanted
+    let todo = wanted
       .filter((n) => !cache.items[n.id] && (cache.failed[n.id]?.count ?? 0) < AI_FAIL_LIMIT)
       .sort((a, b) => (a.applyEnd ?? '9999').localeCompare(b.applyEnd ?? '9999')); // 마감이 가까운 공고부터
+    // --redo-blank-summary: 저장된 요약(summary3)에 빈칸 표시가 있는 공고만 골라 다시 분석한다(다른 공고는 그대로 둠)
+    if (process.argv.includes('--redo-blank-summary')) {
+      const redo = Object.entries(cache.items).filter(([, a]) => (a.summary3 ?? []).some((s) => BLANK_RE.test(s))).map(([id]) => id);
+      console.log(`\n[AI] 요약에 빈칸 표시가 있는 공고 ${redo.length}건 → 이 공고만 다시 분석`);
+      for (const id of redo) {
+        console.log(`  - ${id} ${items.find((n) => n.id === id)?.title ?? '(이번 공고 목록에 없음 → 다시 분석 못 함, 기존 결과 유지)'}`);
+        if (items.some((n) => n.id === id)) { delete cache.items[id]; delete cache.failed[id]; }
+      }
+      todo = items.filter((n) => redo.includes(n.id) && status.has(n.id));
+    }
     run.targets = todo.length;
     console.log(`\n[AI] ${setup.provider} · ${setup.model} — 분석 대상 ${wanted.length}건 중 새로 분석할 것 ${todo.length}건, 이번 실행 최대 ${setup.maxPerRun}건`);
 
