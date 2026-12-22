@@ -87,8 +87,8 @@ jobs:
           echo "::error::3번 시도했지만 올리지 못했습니다."
           exit 1
 
-  # 청년·지역주민 공고(온통청년, 정부24 공공서비스). 위 기업마당 작업과 따로 돌며, 서로의 실패에 영향을 주지 않는다.
-  # 인증키(YOUTH_API_KEY, GOV24_API_KEY)가 등록되지 않았으면 아무것도 바꾸지 않고 끝난다.
+  # 청년 공고(온통청년). 위 기업마당 작업과 따로 돌며, 서로의 실패에 영향을 주지 않는다.
+  # 인증키(YOUTH_API_KEY)가 등록되지 않았으면 아무것도 바꾸지 않고 끝난다.
   people:
     needs: collect # 같은 브랜치에 동시에 올리지 않도록 순서만 맞춘다
     if: ${{ !cancelled() }}
@@ -105,10 +105,9 @@ jobs:
         with:
           node-version: '20'
 
-      - name: 청년·지역주민 공고 수집 (node scripts/collect-people.mjs)
+      - name: 청년 공고 수집 (node scripts/collect-people.mjs)
         env:
           YOUTH_API_KEY: ${{ secrets.YOUTH_API_KEY }}
-          GOV24_API_KEY: ${{ secrets.GOV24_API_KEY }}
           PEOPLE_FORCE: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }} # 수동 실행이면 바로 받는다
         run: node scripts/collect-people.mjs
 
@@ -121,7 +120,7 @@ jobs:
             echo "바뀐 내용 없음 → 커밋하지 않습니다."
             exit 0
           fi
-          git commit -m "자동 갱신: 청년·지역주민 공고"
+          git commit -m "자동 갱신: 청년 공고"
           for i in 1 2 3; do
             git pull --rebase --autostash origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && exit 0
             echo "올리기 실패 → 10초 뒤 다시 시도 ($i/3)"

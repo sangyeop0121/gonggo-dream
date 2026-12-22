@@ -1,12 +1,12 @@
-// 공고드림 청년·지역주민 판정 엔진 (화면과 검사 스크립트가 같이 씀). 기업 판정(judge.js)과 따로 움직인다.
+// 공고드림 청년 판정 엔진 (화면과 검사 스크립트가 같이 씀). 기업 판정(judge.js)과 따로 움직인다.
 // 원칙: 입력하지 않은 정보는 '미입력'으로 두고 추정하지 않는다. 분명히 어긋날 때만 '부적합', 모르면 '확인 필요'.
 //
 // 공고 한 건의 모양(실제 공고는 scripts/collect-people.mjs가 이 모양으로 정리한다)
 //   id '출처:번호' · title · agency · field(분야) · interests[](관심 분야 이름) · target · conditionText · support · amount
 //   applyStart · applyEnd · applyText · scheduleState('기간'|'상시'|'예산 소진'|'추후 공지'|'미확인'|'마감') · howToApply · documents · contact · url · applyUrl
-//   region { scope:'전국'|'지역'|'불명', basis:'거주'|'근무'|'학교'|'거주 또는 근무'|'거주 또는 학교'|'기관', codes[], names[], note(전국으로 본 까닭) }
+//   region { scope:'전국'|'지역'|'불명', basis:'거주'|'근무'|'학교'|'거주 또는 근무'|'거주 또는 학교', codes[], names[] }
 //   conds[] { k, level:'req'|'pref'|'excl'|'unsure', ... }  open: true면 '제한 없음'이 적혀 있는 공고
-// 조건 k: age{min,max,on} status{any[]} school{any[]} work{any[]} income{max|none} median{max} house{want} indep single children multichild
+// 조건 k: age{min,max,on} status{any[]} school{any[]} work{any[]} income{max|none} median{max} house{want} indep single
 //   singleParent disabled basic nearpoor members{min,max} text{text}(앱이 읽지 못하는 조건) any{of[]}(하나만 맞으면 됨)
 
 export const STATUSES = ['학생', '재학생', '휴학생', '졸업예정자', '구직자', '미취업자', '재직자', '자영업자', '창업준비자', '기타'];
@@ -22,7 +22,7 @@ export const UNKNOWN = 'unknown'; // '잘 모르겠음'
 const YES = 'yes', NO = 'no', UNSURE = 'unsure';
 const YN = { // 예·아니오로 고르는 항목: [공고에 보일 이름, 맞을 때, 아닐 때, 입력 칸 이름('OO 여부'가 아닐 때만)]
   house: ['무주택', '무주택', '주택 보유'], indep: ['독립 거주', '독립 거주', '독립 거주 아님'], single: ['1인 가구', '1인 가구', '1인 가구 아님'],
-  children: ['자녀가 있는 가구', '자녀 있음', '자녀 없음', '자녀 유무'], multichild: ['다자녀 가구', '다자녀 가구', '다자녀 가구 아님'], singleParent: ['한부모가정', '한부모가정', '한부모가정 아님'],
+  singleParent: ['한부모가정', '한부모가정', '한부모가정 아님'],
   disabled: ['장애인', '장애인 지원 대상', '장애인 지원 대상 아님', '장애인 관련 지원 해당 여부'], basic: ['기초생활수급자', '기초생활수급자', '기초생활수급자 아님'], nearpoor: ['차상위계층', '차상위계층', '차상위계층 아님'],
 };
 const last = (s) => { const c = s.charCodeAt(s.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 > 0; };
@@ -108,7 +108,7 @@ function test(c, p) {
     case 'income': return band(INCOMES, p.income, '개인 소득 구간', c, '만원');
     case 'median': return band(MEDIANS, p.median, '기준 중위소득 구간', c, '%');
     case 'members': {
-      const n = p.members ?? (p.single === YES ? 1 : null);
+      const n = p.members;
       if (n == null) return blank('가구원 수');
       const ok = n >= (c.min ?? 0) && n <= (c.max ?? Infinity);
       return out(ok ? YES : NO, `입력한 가구원 수: ${n}명`, ok ? {} : { short: `${condName(c)} 대상이에요` });
@@ -125,10 +125,9 @@ function test(c, p) {
     default: {
       const y = YN[c.k];
       if (!y) return out(UNSURE, '앱이 확인할 수 없는 조건입니다', { short: '추가 신청 조건을 원문에서 확인하세요' });
-      // 1인 가구와 가구원 수가 서로 다르게 입력돼 있으면 확정하지 않는다
+      // 1인 가구인지는 가구원 수로 안다
       if (c.k === 'single' && p.members != null) {
         const by = p.members === 1 ? YES : NO;
-        if (p.single && p.single !== UNKNOWN && p.single !== by) return out(UNSURE, `1인 가구 여부와 가구원 수(${p.members}명)가 서로 다르게 입력되어 있습니다`, { short: '가구 정보를 다시 확인하세요' });
         return out(by, `입력한 가구원 수: ${p.members}명`, by === NO ? { short: '1인 가구 대상이에요' } : {});
       }
       const name = y[3] ?? `${y[0]} 여부`, v = p[c.k];
@@ -138,7 +137,7 @@ function test(c, p) {
     }
   }
 }
-const LABEL = { age: '나이', status: '현재 상태', school: '학력', work: '근로 형태', income: '소득', median: '소득', members: '가구', single: '가구', children: '자녀', multichild: '자녀', house: '주거', indep: '주거' };
+const LABEL = { age: '나이', status: '현재 상태', school: '학력', work: '근로 형태', income: '소득', median: '소득', members: '가구', single: '가구', house: '주거', indep: '주거' };
 
 // 거주지역: 이름이 아니라 코드로 견준다('중구'처럼 이름이 같은 다른 지역을 섞지 않는다)
 export function inRegion(codes, me, regions) {
@@ -158,17 +157,13 @@ export function inRegion(codes, me, regions) {
 function judgeRegion(n, p, add, regions) {
   const r = n.region ?? {}, me = p.region;
   const names = (r.names ?? []).slice(0, 3).join(', ') + ((r.names?.length ?? 0) > 3 ? ` 외 ${r.names.length - 3}곳` : '');
-  if (r.scope === '전국') return add('적합', r.note || '전국 대상 공고입니다', { label: '전국' });
+  if (r.scope === '전국') return add('적합', '전국 대상 공고입니다', { label: '전국' });
   if (r.scope !== '지역' || !r.codes?.length) return add('확인 필요', `지원 대상 지역을 확인하지 못했습니다${names ? `(공고 표시: ${names})` : ''}`, { short: '지원 대상 지역을 원문에서 확인하세요' });
   if (!me?.sido) return add('확인 필요', `${names} 대상 공고입니다. 거주지역이 입력되지 않았습니다`, { short: '거주지역을 넣으면 판단할 수 있어요' });
   const v = inRegion(r.codes, me, regions), basis = r.basis ?? '거주';
   if (basis === '근무' || basis === '학교') { // 사는 곳으로 대신 판단하지 않는다
     const w = basis === '근무' ? '근무지' : '학교 소재지';
     return add('확인 필요', `${names}에 ${iga(w)} 있어야 하는 공고입니다. ${iga(w)} 입력받지 않는 정보라 거주지역으로 대신 판단하지 않았습니다`, { short: `${iga(w)} ${names}인지 확인하세요` });
-  }
-  if (basis === '기관') { // 운영 기관의 지역만 알고 대상 지역은 적혀 있지 않음
-    if (v === YES) return add('적합', `${names}에서 운영하는 지원입니다. 대상 지역이 따로 적혀 있는지 원문에서 확인해 주세요`, { label: '지역' });
-    return add('확인 필요', `${names}에서 운영하는 지원입니다. 거주지 제한이 적혀 있지 않아 부적합으로 정하지 않았습니다`, { short: `${names} 주민만 신청할 수 있는지 확인하세요`, far: true });
   }
   if (v === YES) return add('적합', `지원 대상 지역(${names})에 거주지역(${me.name})이 들어갑니다`, { label: '거주지역' });
   if (basis !== '거주') return add('확인 필요', `${names}에 살거나 ${basis.endsWith('근무') ? '일하는' : '다니는 학교가 있는'} 사람 대상입니다. 거주지역(${me.name})은 다르지만 ${basis.endsWith('근무') ? '근무지' : '학교 소재지'}로 신청할 수 있는지 확인이 필요합니다`, { short: `${basis.endsWith('근무') ? '근무지' : '학교 소재지'}로 신청할 수 있는지 확인하세요` });
@@ -178,8 +173,8 @@ function judgeRegion(n, p, add, regions) {
 
 export function judgePerson(n, p, { today, regions } = {}) {
   const reasons = [];
-  let far = false, known = 0;
-  const add = (effect, text, { far: f, ...x } = {}) => { if (f) far = true; reasons.push({ effect, text, ...Object.fromEntries(Object.entries(x).filter(([, v]) => v != null)) }); };
+  let known = 0;
+  const add = (effect, text, x = {}) => { reasons.push({ effect, text, ...Object.fromEntries(Object.entries(x).filter(([, v]) => v != null)) }); };
   // 신청기간
   if (n.scheduleState === '마감' || (n.applyEnd && today && n.applyEnd < today)) add('부적합', `신청 마감이 지났습니다${n.applyEnd ? `(${n.applyEnd})` : ''}`, { short: '신청 마감이 지났어요', kind: '신청 마감이 지난 공고' });
   else if (n.applyStart && today && n.applyStart > today) add('참고', `아직 신청 전입니다(${n.applyStart}부터)`);
@@ -214,6 +209,6 @@ export function judgePerson(n, p, { today, regions } = {}) {
   if (reasons.some((x) => x.label === '거주지역')) score += 5;
   const has = (e) => reasons.some((x) => x.effect === e);
   const status = has('부적합') ? '부적합' : has('확인 필요') ? '확인 필요' : '적합 후보';
-  return { notice: n, status, score, reasons, ...(far && status !== '부적합' ? { far: true } : {}) };
+  return { notice: n, status, score, reasons };
 }
 export const judgePeople = (items, p, opt) => items.map((n) => judgePerson(n, p, opt));

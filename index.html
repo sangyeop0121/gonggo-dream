@@ -55,7 +55,6 @@
   .top-ctl select { min-width: 0; min-height: 44px; padding: 0 10px; border: 1.5px solid #C9D1DF; border-radius: 10px; background: #fff; color: var(--navy); font-weight: 600; text-overflow: ellipsis; }
   .top-ctl #companySel { flex: 0 1 260px; width: 260px; }
   .top-ctl #modeSel { flex: none; width: 92px; }
-  .top-ctl #modeSel.long { width: 112px; }
   .top-ctl .btn { flex: none; }
   .basis { font-size: var(--fs-s); color: var(--muted); display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 16px; }
   .basis .warn { color: var(--navy); font-weight: 700; }
@@ -98,7 +97,6 @@
     .tb-icons { padding-right: 6px; }
     .top-ctl { padding: 8px 16px; gap: 6px; }
     .top-ctl #modeSel { width: 78px; padding: 0 6px; }
-    .top-ctl #modeSel.long { width: 98px; }
     .top-ctl .btn { padding: 0 9px; font-size: var(--fs-s); }
   }
   @media (prefers-reduced-motion: reduce) { .side { transition: none; } }
@@ -416,7 +414,6 @@
     <select id="modeSel" autocomplete="off">
       <option value="기업" selected>기업</option>
       <option value="청년">청년</option>
-      <option value="지역주민">지역주민</option>
     </select>
     <label class="sr" for="companySel" id="companyLbl">어느 기업 프로필 기준으로 볼까요</label>
     <select id="companySel"></select>
@@ -640,7 +637,7 @@
     </form>
   </section>
 
-  <!-- 청년·지역주민 프로필 입력: 칸은 아래 PERSON_FORMS로 그린다 -->
+  <!-- 청년 프로필 입력: 칸은 아래 PERSON_FORMS로 그린다 -->
   <section class="box" id="personBox" aria-labelledby="h-person" hidden>
     <h2 id="h-person"></h2>
     <form class="my" id="personForm" novalidate></form>
@@ -777,7 +774,7 @@
 
 <script type="module">
 import { judgeAll } from './judge.js';
-import { judgePeople, STATUSES, SCHOOLS, WORKS, INCOMES, MEDIANS, UNKNOWN, condName } from './people.js'; // 청년·지역주민 판정(기업 판정과 따로)
+import { judgePeople, STATUSES, SCHOOLS, WORKS, INCOMES, MEDIANS, UNKNOWN, condName } from './people.js'; // 청년 판정(기업 판정과 따로)
 import { isDate, endTime, endMs, curDue, alertItems, alertOn, applyAlerts, readAlerts, dropAlert, setAlert } from './alerts.js'; // 스크랩한 공고의 마감 계산·알림
 
 // ───────── 기본 값
@@ -796,11 +793,10 @@ const OTHER_SIDO = ['서울', '부산', '대구', '인천', '광주', '대전', 
 const STAGES = ['예비창업', '초기', '도약', '성장', '재창업'];
 const REFRESH_MS = 10 * 60 * 1000;
 
-// 사용자 모드. 기업은 기존 방식 그대로이고, 청년·지역주민은 프로필·공고·판정을 따로 쓴다. src: 공고번호 앞에 붙는 출처
+// 사용자 모드. 기업은 기존 방식 그대로이고, 청년은 프로필·공고·판정을 따로 쓴다. src: 공고번호 앞에 붙는 출처
 const MODES = {
   기업: { noun: '기업', unnamed: '내 회사' },
   청년: { noun: '청년', unnamed: '청년 프로필', src: 'youth', file: 'youth', thing: '청년 정책', from: '온통청년(youthcenter.go.kr)' },
-  지역주민: { noun: '지역주민', unnamed: '지역주민 프로필', src: 'local', file: 'local', thing: '공공지원 혜택', from: '행정안전부 대한민국 공공서비스(혜택) 정보' },
 };
 const S = {
   mode: '기업', modeKeep: {}, regions: null, // modeKeep: 모드마다 읽어 둔 공고(다른 모드와 섞지 않는다)
@@ -869,10 +865,12 @@ function finger(text) {
 }
 // 기업마당 공고는 앱 안에서 번호만 쓰고, 다른 출처의 공고는 '출처:번호'를 통째로 쓴다(번호가 같아도 섞이지 않는다)
 const keyOf = (id) => (id.includes(':') ? id : `${/^PBLN_/.test(id) ? 'bizinfo' : 'unknown'}:${id}`);
-const idOf = (x) => (typeof x?.noticeKey !== 'string' ? '' : PEOPLE_ID.test(x.noticeKey) ? x.noticeKey : x.noticeKey.slice(x.noticeKey.indexOf(':') + 1));
-const PEOPLE_ID = /^(youth|local)(-sample)?:/;
+const idOf = (x) => (typeof x?.noticeKey !== 'string' ? '' : PEOPLE_ID.test(x.noticeKey) || OLD_ID.test(x.noticeKey) ? x.noticeKey : x.noticeKey.slice(x.noticeKey.indexOf(':') + 1));
+const PEOPLE_ID = /^youth(-sample)?:/;
+// 지금은 없는 출처의 기록(예전 저장본·백업에만 있다): 화면·건수·알림에서 빼고, 저장본에는 지우지 않고 그대로 둔다. 새로 만들지 않는다
+const OLD_ID = /^local(-sample)?:/;
 const isPeople = (m = S.mode) => m !== '기업';
-const modeOfId = (id) => (id.startsWith('youth') && PEOPLE_ID.test(id) ? '청년' : PEOPLE_ID.test(id) ? '지역주민' : '기업');
+const modeOfId = (id) => (PEOPLE_ID.test(id) ? '청년' : '기업');
 const emptyDoc = () => ({ version: DATA_VERSION, ownerId: newId('guest:'), rev: 0, savedAt: null, profiles: [], active: { type: 'demo', id: S.companies[0]?.id ?? null }, scraps: [], checks: [] });
 // 그 모드에서 등록한 프로필(표시 순서대로). 구분은 늘 고유번호(id)로 한다
 const profilesOf = (d, m = S.mode) => d.profiles.filter((p) => isObj(p) && p.mode === m && isObj(p.info) && typeof p.id === 'string' && p.id)
@@ -903,8 +901,9 @@ const isLoose = (d, owner) => owner == null || (!owner.startsWith('demo:') && !d
 const looseOf = (d) => ({ scraps: d.scraps.filter((x) => isScrap(x) && modeOfId(idOf(x)) === '기업' && x.saves.some((s) => isLoose(d, ownerOfSave(s)))), checks: d.checks.filter((x) => isDone(x) && isLoose(d, ownerOfCheck(x))) });
 const ownerName = (d, owner, m = S.mode) => (isLoose(d, owner) ? `${MODES[m].noun} 미지정` : owner.startsWith('demo:') ? `가상 회사 ${owner.slice(5)}` : nameOf(d, owner));
 const isMine = (id) => { const me = ownerNow(); return S.doc.scraps.some((x) => isScrap(x) && idOf(x) === id && x.saves.some((s) => ownerOfSave(s) === me)); };
-const isScrap = (x) => isObj(x) && ID_RE.test(idOf(x)) && Array.isArray(x.saves) && x.saves.length > 0;
-const isDone = (x) => isObj(x) && x.done === true && typeof x.text === 'string' && ID_RE.test(idOf(x));
+const okScrap = (x) => isObj(x) && ID_RE.test(idOf(x)) && Array.isArray(x.saves) && x.saves.length > 0; // 형식이 맞는 기록(백업 검사용)
+const isScrap = (x) => okScrap(x) && !OLD_ID.test(idOf(x));
+const isDone = (x) => isObj(x) && x.done === true && typeof x.text === 'string' && ID_RE.test(idOf(x)) && !OLD_ID.test(idOf(x));
 
 // ── 점검표 항목의 고정 번호. 왼쪽 번호는 바꾸지 않는다. 오른쪽은 형식 1에 저장된 문구(예전 기록을 옮길 때만 씀)
 const COMMON_CHECKS = [
@@ -1236,7 +1235,7 @@ function checkDoc(d) {
   if (!isObj(d.active)) return '고른 회사(active) 값을 알 수 없습니다.';
   if (!d.profiles.every((p) => typeof p.id === 'string' && isObj(p.info))) return '내 회사 정보(profiles)의 값이 올바르지 않습니다.';
   if (d.profiles.some((p) => !p.id) || new Set(d.profiles.map((p) => p.id)).size !== d.profiles.length) return '프로필의 고유번호가 비었거나 겹칩니다.';
-  if (!d.scraps.every(isScrap)) return '관심 공고(scraps)의 형식이 틀렸습니다.';
+  if (!d.scraps.every(okScrap)) return '관심 공고(scraps)의 형식이 틀렸습니다.';
   if (!d.checks.every((x) => ID_RE.test(idOf(x)) && typeof x.text === 'string' && typeof x.done === 'boolean')) return '점검표(checks)의 형식이 틀렸습니다.';
   return null;
 }
@@ -1252,9 +1251,10 @@ function syncUser() {
   S.sample = d.sample === true || myProfile(d)?.sample === true;
   S.savedAt = d.savedAt ?? null;
 }
+const modeOf = (d) => (Object.hasOwn(MODES, d.mode ?? '') ? d.mode : '기업'); // 마지막에 고른 모드. 지금 없는 모드면 기업
 function applyUser(d) {
   S.doc = d;
-  const m = isPeople(d.mode) && Object.hasOwn(MODES, d.mode ?? '') ? d.mode : '기업';
+  const m = modeOf(d);
   if (m !== S.mode) { setMode(m); if (S.companies.length) refresh(); }
   pickLast();
   syncUser();
@@ -1758,7 +1758,6 @@ function compute() {
   return res.sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status) || b.score - a.score); // 같은 판정 안에서는 점수순(안정 정렬)
 }
 function unfitKind(r) {
-  if (r.far) return '다른 지역에서 운영 · 대상 지역 확인 필요';
   if (isPeople()) return r.reasons.find((x) => x.effect === '부적합')?.kind ?? '대상 조건 불일치';
   const t = r.reasons.find((x) => x.effect === '부적합')?.text ?? '';
   if (t.includes('전용 사업')) return '다른 지역 사업';
@@ -1767,8 +1766,8 @@ function unfitKind(r) {
 }
 // 탭 2개: 살펴볼 공고(적합 후보·확인 필요, 맨 아래에 '안내') / 제외(부적합). 스크랩은 '스크랩한 공고' 화면에 모은다
 const TABS = [
-  { id: 'look', label: '살펴볼 공고', test: (r) => !r.far && (r.status === '적합 후보' || r.status === '확인 필요') },
-  { id: 'out', label: '제외', test: (r) => r.status === '부적합' || !!r.far }, // far: 다른 지역 기관이 운영하고 대상 지역이 적혀 있지 않은 지원(기업 공고에는 없음)
+  { id: 'look', label: '살펴볼 공고', test: (r) => r.status === '적합 후보' || r.status === '확인 필요' },
+  { id: 'out', label: '제외', test: (r) => r.status === '부적합' },
 ];
 // 오른쪽 '거르기' 선택 상자: 지금 탭 안에서 한 번 더 거른다
 const NARROW = [
@@ -1973,7 +1972,7 @@ function whyLine(r) {
 }
 
 function rowHtml(r) {
-  const n = r.notice, person = isPeople(); // 청년·지역주민 카드에는 기관·지역·대상·내용을 더 보여 준다
+  const n = r.notice, person = isPeople(); // 청년 카드에는 기관·지역·대상·내용을 더 보여 준다
   const fav = isMine(n.id); // ★는 지금 고른 기업이 담았는지
   const low = aiLow(r);
   const lowTip = r.aiLowered ? 'AI 확인 요청 · 규칙 판정: 적합 후보' : r.condLowered ? '추가 조건 확인 요청 · 규칙 판정: 적합 후보' : '';
@@ -2008,7 +2007,7 @@ function render() {
   if (!c) {
     if (isPeople()) {
       const had = profilesOf(S.doc).length > 0;
-      setResult('', `${S.mode} 프로필을 등록하면 ${MODES[S.mode].thing}을 나눠 드려요`, S.mode === '청년' ? '만 나이와 거주지역만 넣어도 볼 수 있어요.' : '거주지역만 넣어도 볼 수 있어요.');
+      setResult('', `${S.mode} 프로필을 등록하면 ${MODES[S.mode].thing}을 나눠 드려요`, '만 나이와 거주지역만 넣어도 볼 수 있어요.');
       return noList(emptyHtml(had ? '이 프로필의 정보를 읽을 수 없습니다' : `등록된 ${S.mode} 프로필이 없습니다.`, had ? ' [프로필 관리]에서 [수정]을 눌러 정보를 다시 저장하거나 다른 프로필을 골라 주세요.' : ` ${S.mode} 프로필을 추가하고 맞춤 공고를 확인해 보세요.`, had ? null : { go: 'profile:new', label: `+ ${S.mode} 프로필 추가` }));
     }
     if (S.companyId === 'my') setResult('', '기업 프로필을 등록하면 공고를 나눠 드려요', '기업 정보를 넣고 저장해 주세요. 가상 회사 A·B·C를 골라 볼 수도 있어요.');
@@ -2529,7 +2528,7 @@ async function init() {
   S.rules = rules.status === 'fulfilled' ? rules.value.data : FB.rules;
   S.companies = (comps.status === 'fulfilled' ? comps.value.data?.companies : FB.companies?.companies) ?? [];
   loadUser();
-  if (isPeople(S.doc.mode ?? '기업')) await regions; // 지역 목록이 있어야 입력 화면을 채운다
+  if (isPeople(modeOf(S.doc))) await regions; // 지역 목록이 있어야 입력 화면을 채운다
   applyUser(S.doc);
   S.sampleView = restore(LS.sampleView) === true;
   S.selectedId = typeof restore(LS.notice) === 'string' ? restore(LS.notice) : null;
@@ -2616,7 +2615,7 @@ $('modeSel').addEventListener('change', (e) => switchMode(e.target.value));
 // 준비 중인 기능: 안내만 하고 아무것도 바꾸지 않는다
 $('btnUser').addEventListener('click', () => toast('계정 기능 준비 중입니다.'));
 
-// ───────── 모드 바꾸기 · 청년·지역주민 모드
+// ───────── 모드 바꾸기 · 청년 모드
 const fromAny = (info) => (isPeople() ? personFrom(info) : fromStored(info));
 let footBiz = null; // 기업 모드의 출처 안내 원래 글
 function setMode(m) { // 보고 있는 모드만 바꾼다(저장은 switchMode가 한다)
@@ -2626,7 +2625,6 @@ function setMode(m) { // 보고 있는 모드만 바꾼다(저장은 switchMode�
   // 다른 모드의 탭·거르기·펼친 묶음·보던 위치를 가져오지 않는다
   delete scrollKeep.find;
   $('modeSel').value = m;
-  $('modeSel').classList.toggle('long', m.length > 2); // 이름이 긴 모드는 상자를 넓힌다
   $('companyLbl').textContent = `어느 ${MODES[m].noun} 프로필 기준으로 볼까요`;
   footBiz ??= $('foot').innerHTML;
   $('foot').innerHTML = isPeople(m) ? `<summary>출처: <span id="footFrom">${esc(MODES[m].from)}</span> · 판정은 참고용이며 최종 판단은 원문으로 <span class="arrow">▸</span></summary>
@@ -2654,31 +2652,25 @@ async function loadRegions() {
 const sidoOf = (code) => S.regions?.sido.find((x) => x.code === code) ?? null;
 
 // ── 공고 읽기: 실제 공고 파일이 있으면 그것만, 아직 없으면 가상 공고만 쓴다(둘을 섞지 않는다)
-async function readPeople(m, sidos = m === '지역주민' && S.my?.region?.sido ? [S.my.region.sido] : []) {
-  const { raw, data } = await fetchJson(`./data/people/${MODES[m].file}.json`);
-  if (!Array.isArray(data?.items)) throw new Error('형식 다름');
-  if (data.updatedAt && data.virtual !== true) {
-    // 지역주민: 전국 공고 + 프로필의 시·도 공고 파일만 읽는다
-    const more = await Promise.all(sidos.filter((x) => data.parts?.[x]).map((x) => fetchJson(`./data/people/local-${encodeURIComponent(x)}.json`)));
-    return more.length ? { raw: raw + more.map((x) => x.raw).join(''), data: { ...data, items: [...data.items, ...more.flatMap((x) => x.data.items)] } } : { raw, data };
-  }
+async function readPeople(m) {
+  const real = await fetchJson(`./data/people/${MODES[m].file}.json`);
+  if (!Array.isArray(real.data?.items)) throw new Error('형식 다름');
+  if (real.data.updatedAt && real.data.virtual !== true) return real;
   const sample = await fetchJson(`./data/people/sample-${MODES[m].file}.json`);
   if (!Array.isArray(sample.data?.items) || sample.data.virtual !== true) throw new Error('형식 다름');
   return sample;
 }
 async function refreshPeople() {
-  const m = S.mode, sido = S.my?.region?.sido;
+  const m = S.mode;
   try {
     const { raw, data } = await readPeople(m);
     if (S.mode !== m) return;
-    if (S.my?.region?.sido !== sido) return refreshPeople(); // 읽는 사이 다른 지역의 프로필로 바꿈
-    S.partOf = sido; S.loadFailed = false;
+    S.loadFailed = false;
     if (raw === S.lastRaw) return;
     S.lastRaw = raw; S.notices = data;
   } catch (e) {
     if (S.mode !== m) return;
     console.warn('공고 새로 읽기 실패:', e.message);
-    S.partOf = sido;
     if (S.notices?.items?.length) return; // 읽어 둔 공고를 그대로 쓴다
     S.loadFailed = true;
   }
@@ -2686,7 +2678,6 @@ async function refreshPeople() {
 }
 function computePeople() {
   if (!S.my || !S.notices) return null;
-  if (S.mode === '지역주민' && S.partOf !== S.my.region.sido) refreshPeople(); // 다른 시·도의 프로필로 바꿈
   return judgePeople(S.notices.items, S.my, { today: kstToday(), regions: S.regions })
     .sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status) || b.score - a.score);
 }
@@ -2696,14 +2687,14 @@ const YN_OPT = [['yes', '예'], ['no', '아니오'], [UNKNOWN, '잘 모르겠음
 const HOMES = ['자가', '전세', '월세', '공공임대', '기숙사', '가족·지인 집', '기타'].map((x) => [x, x]);
 const same2 = (list) => list.map((x) => [x, x]);
 const F_NAME = { k: 'name', t: 'text', label: '프로필 이름 또는 별칭', max: 30, hint: '실명 대신 별칭을 적어 주세요. 비워 두면 번호로 표시합니다.' };
-const F_AGE = { k: 'age', t: 'num', label: '만 나이', lo: 0, hi: 120, unit: '세' };
+const F_AGE = { k: 'age', t: 'num', label: '만 나이', lo: 0, hi: 120, unit: '세', need: true };
 const F_REGION = { k: 'region', t: 'region', label: '거주지역', need: true };
 const F_MEDIAN = { k: 'median', t: 'sel', label: '기준 중위소득 구간', opt: [...MEDIANS.map((x) => [x[0], x[1]]), [UNKNOWN, '잘 모르겠음']], hint: '아는 경우에만 고르세요. 구간은 비교용이며 금액 기준은 공고 원문을 따릅니다.' };
 const F_MEMBERS = { k: 'members', t: 'num', label: '가구원 수(본인 포함)', lo: 1, hi: 20, unit: '명' };
 const yn = (k, label) => ({ k, t: 'sel', label, opt: YN_OPT });
 const PERSON_FORMS = {
   청년: [
-    { h: '기본정보', f: [F_NAME, { ...F_AGE, need: true }, F_REGION] },
+    { h: '기본정보', f: [F_NAME, F_AGE, F_REGION] },
     { h: '학업 및 취업정보', f: [
       { k: 'status', t: 'many', label: '현재 상태', opt: STATUSES, etc: 'statusEtc', hint: '해당하는 것을 모두 고르세요. 예: 재학생이면서 구직자' },
       { k: 'school', t: 'sel', label: '최종 또는 현재 학력', opt: same2(SCHOOLS), etc: 'schoolEtc' },
@@ -2712,14 +2703,6 @@ const PERSON_FORMS = {
       { k: 'income', t: 'sel', label: '개인 소득 구간', opt: [...INCOMES.map((x) => [x[0], x[1]]), [UNKNOWN, '잘 모르겠음']], hint: '정확한 금액은 묻지 않습니다.' },
       F_MEMBERS, F_MEDIAN, { k: 'home', t: 'sel', label: '주거 형태', opt: HOMES, etc: 'homeEtc' }, yn('house', '무주택 여부'), yn('indep', '독립 거주 여부')] },
     { h: '관심 분야', f: [{ k: 'interests', t: 'many', label: '관심 분야', opt: ['취업', '창업', '교육', '주거', '금융 및 자산 형성', '복지', '문화 및 활동', '교통', '기타'], etc: 'interestEtc', hint: '관심 분야의 공고를 위로 올려 보여 줍니다. 고르지 않은 분야의 공고도 제외하지 않습니다.' }] },
-  ],
-  지역주민: [
-    { h: '기본정보', f: [F_NAME, F_REGION, F_AGE] },
-    { h: '가구 및 생활정보', f: [F_MEMBERS, yn('single', '1인 가구 여부'), { k: 'home', t: 'sel', label: '주거 형태', opt: HOMES, etc: 'homeEtc' }, yn('house', '무주택 여부'), yn('children', '자녀 유무'), yn('multichild', '다자녀 가구 여부'), yn('pregnancy', '임신 및 출산 관련 지원 관심 여부')] },
-    { h: '민감할 수 있는 정보', fold: true, note: '넣지 않아도 공고를 볼 수 있습니다. 필요한 것만 직접 고르세요. 고른 내용은 이 브라우저에만 저장되고 어디로도 보내지 않습니다. 지우려면 \'선택하지 않음\'으로 바꿔 저장하거나, [프로필 관리]에서 프로필을 삭제하거나, [설정 및 데이터 관리]에서 [전체 삭제]를 누르세요. 백업 파일을 만들면 그 파일에도 들어갑니다.', f: [
-      yn('singleParent', '한부모가정 여부'), yn('disabled', '장애인 관련 지원 해당 여부'), yn('basic', '기초생활수급자 여부'), yn('nearpoor', '차상위계층 여부'), F_MEDIAN,
-      { k: 'etc', t: 'text', label: '기타 조건', max: 100, hint: '메모용입니다. 앱이 판정에 쓰지 않습니다. 이름·주소·전화번호는 적지 마세요.' }] },
-    { h: '관심 분야', f: [{ k: 'interests', t: 'many', label: '관심 분야', opt: ['생활안정', '주거', '교육', '취업 및 일자리', '의료 및 건강', '출산 및 육아', '가족 및 돌봄', '노인', '장애인', '문화 및 여가', '교통', '에너지 및 공공요금', '기타'], etc: 'interestEtc', hint: '관심 분야의 공고를 위로 올려 보여 줍니다. 고르지 않은 분야의 공고도 제외하지 않습니다.' }] },
   ],
 };
 const fieldsOf = (m = S.mode) => PERSON_FORMS[m].flatMap((x) => x.f);
@@ -2796,8 +2779,6 @@ function readPerson() {
     } else data[f.k] = $(`p-${f.k}`).value.trim() || undefined;
     if (f.etc) data[f.etc] = (etcOn(f) && $(`p-${f.etc}`).value.trim()) || undefined;
   }
-  if (data.members === 1 && data.single === 'no') errors.single = '가구원 수는 1명인데 1인 가구가 아니라고 되어 있습니다.';
-  if (data.members > 1 && data.single === 'yes') errors.single = `가구원 수는 ${data.members}명인데 1인 가구라고 되어 있습니다.`;
   return { data, errors };
 }
 function showPersonErrors(errors) {
@@ -3228,7 +3209,7 @@ function toggleFav(id) {
 
 // ───────── 스크랩한 공고(전체 모드 통합)와 알림
 // 지금 고른 모드·프로필과 따로 움직인다. 여기서 거르거나 상세를 열어도 찾기 화면의 모드·프로필은 바뀌지 않는다
-const POOL = {}; // 모드 → { data, by: Map(공고 번호 → 공고), stale: 예시·예비 공고라 최신이 아님, failed, sidos }. 스크랩이 있는 모드의 공고 파일만 읽는다
+const POOL = {}; // 모드 → { data, by: Map(공고 번호 → 공고), stale: 예시·예비 공고라 최신이 아님, failed }. 스크랩이 있는 모드의 공고 파일만 읽는다
 let poolAt = 0, poolRun = Promise.resolve();
 const LEDGER = { at: null, by: null }; // 공고 장부(크다): 스크랩 화면에서 꼭 필요할 때만 읽는다
 const SF0 = { mode: 'all', pid: 'all', state: 'all', sort: 'due', q: '' };
@@ -3248,16 +3229,14 @@ async function readPools(force) {
   for (const m of Object.keys(MODES)) {
     const mine = scraps.filter((x) => modeOfId(idOf(x)) === m), old = POOL[m];
     if (!mine.length) continue;
-    const pids = new Set(mine.flatMap((x) => x.saves.map(ownerOfSave)));
-    const sidos = m === '지역주민' ? [...new Set(profilesOf(S.doc, m).filter((p) => pids.has(p.id)).map((p) => p.info.region?.sido).filter((x) => /^\d{2}$/.test(x)))].sort() : [];
     if (m === '기업' && S.sampleView) { set(m, FB.notices, { stale: true }); continue; }
     // 지금 찾기 화면에서 읽어 둔 공고가 있으면 다시 받지 않는다
-    if (S.mode === m && S.notices && !S.fallback && sidos.every((x) => x === S.partOf)) { set(m, S.notices, { sidos: sidos.join() }); continue; }
-    if (!force && old && !old.stale && !old.failed && old.sidos === sidos.join()) continue;
+    if (S.mode === m && S.notices && !S.fallback) { set(m, S.notices); continue; }
+    if (!force && old && !old.stale && !old.failed) continue;
     try {
-      const { data } = m === '기업' ? await fetchJson('./data/notices.json') : await readPeople(m, sidos);
+      const { data } = m === '기업' ? await fetchJson('./data/notices.json') : await readPeople(m);
       if (!Array.isArray(data?.items)) throw new Error('형식 다름');
-      set(m, data, { sidos: sidos.join() });
+      set(m, data);
     } catch (e) {
       console.warn(`${m} 스크랩 공고 읽기 실패:`, e.message);
       if (old && !old.stale) old.failed = true; else set(m, m === '기업' ? FB.notices : null, { stale: true, failed: true });
@@ -3287,7 +3266,7 @@ async function readLedger() {
 function factOf(x) {
   const id = idOf(x), m = modeOfId(id), p = POOL[m], n = p?.by.get(id);
   if (!n) return null;
-  // 비교에 쓰는 것은 확인이 끝난 내용만: 기업마당은 수집기가 버전을 확정한 공고, 청년·지역주민은 실제로 받아온 공고
+  // 비교에 쓰는 것은 확인이 끝난 내용만: 기업마당은 수집기가 버전을 확정한 공고, 청년은 실제로 받아온 공고
   const sure = !p.stale && !p.data.virtual && (m === '기업' ? p.data.sample !== true && Number.isInteger(n.version) && !n.unconfirmed && !n.carried : true);
   return { title: n.title, end: n.applyEnd ?? null, text: n.applyText ?? '', state: n.scheduleState ?? null, at: p.data.updatedAt ?? null, pending: !!p.stale || n.unconfirmed === true, sure };
 }
@@ -3380,7 +3359,7 @@ function renderScrap() {
   setHtml($('sSort'), opts(Object.entries(SCRAP_SORTS), SF.sort));
   $('sPid').value = SF.pid; $('sState').value = SF.state; $('sSort').value = SF.sort;
   if ($('sQ').value !== SF.q) $('sQ').value = SF.q;
-  if (!all.length) { setHtml($('scrapList'), emptyHtml('스크랩한 공고가 없습니다', " '맞춤 공고 찾기'에서 공고 오른쪽의 ☆를 누르면 여기에 모입니다. 기업·청년·지역주민 모드에서 담은 공고를 한곳에서 볼 수 있습니다.", { go: 'find', label: '공고 찾아보기' })); return; }
+  if (!all.length) { setHtml($('scrapList'), emptyHtml('스크랩한 공고가 없습니다', " '맞춤 공고 찾기'에서 공고 오른쪽의 ☆를 누르면 여기에 모입니다. 기업·청년 모드에서 담은 공고를 한곳에서 볼 수 있습니다.", { go: 'find', label: '공고 찾아보기' })); return; }
   const flat = (t) => String(t ?? '').toLowerCase().replace(/\s+/g, ''), words = SF.q.trim().split(/\s+/).filter(Boolean).map(flat);
   const shown = inMode.filter((v) => (SF.pid === 'all' || v.owners.some((o) => (o ?? '-') === SF.pid)) && (SF.state === 'all' || v.state === SF.state)
     && (!words.length || ((t) => words.every((w) => t.includes(w)))([v.title, v.agency, v.operator, v.field, ...v.names].map(flat).join('\n'))));
@@ -3435,7 +3414,7 @@ async function dropScrap(id) {
 }
 
 // ── 다른 모드의 상세: 그 스크랩을 담은 모드·프로필로 잠깐 바꿔 계산하고 바로 되돌린다. 고른 모드·프로필은 저장도 화면도 바뀌지 않는다
-const CTX = ['mode', 'companyId', 'profileId', 'my', 'notices', 'results', 'selectedId', 'fallback', 'partOf', 'sample'];
+const CTX = ['mode', 'companyId', 'profileId', 'my', 'notices', 'results', 'selectedId', 'fallback', 'sample'];
 const nowCtx = () => Object.fromEntries(CTX.map((k) => [k, S[k]]));
 function inCtx(fn) {
   const c = S.sheetCtx;
@@ -3450,12 +3429,12 @@ function inCtx(fn) {
   }
 }
 const ctxOf = (v, owner) => ({ id: v.id, owner, vals: { mode: v.mode, companyId: owner.startsWith('demo:') ? owner.slice(5) : 'my', profileId: owner.startsWith('demo:') ? null : owner, my: null,
-  notices: { ...POOL[v.mode].data, items: [v.n] }, results: [], selectedId: v.id, fallback: false, partOf: null, sample: false } });
+  notices: { ...POOL[v.mode].data, items: [v.n] }, results: [], selectedId: v.id, fallback: false, sample: false } });
 // 그 프로필 기준의 판정 한 건. 프로필 정보를 읽을 수 없으면 null
 function judgeAs(ctx) {
   const keep = S.sheetCtx;
   S.sheetCtx = ctx;
-  try { return inCtx(() => { syncUser(); if (!currentCompany()) return null; S.partOf = S.my?.region?.sido ?? null; S.results = compute() ?? []; return S.results[0] ?? null; }); } catch (e) { console.error(e); return null; } finally { S.sheetCtx = keep; }
+  try { return inCtx(() => { syncUser(); if (!currentCompany()) return null; S.results = compute() ?? []; return S.results[0] ?? null; }); } catch (e) { console.error(e); return null; } finally { S.sheetCtx = keep; }
 }
 async function openScrap(id, owner = null) {
   if (isPeople(modeOfId(id))) await loadRegions();
@@ -3507,6 +3486,7 @@ function checkAlerts() {
   if (run(copyOf(base))) saveUser(run, true); else drawBell(); // 날짜가 지나면 남은 기간 글도 바뀐다
 }
 const subj = (t) => { const c = String(t).trim().slice(-1).charCodeAt(0) - 0xAC00; return c >= 0 && c < 11172 ? (c % 28 ? '이' : '가') : '이(가)'; }; // 받침에 맞는 조사
+const bellItems = () => alertItems(S.doc).filter((a) => !OLD_ID.test(a.key));
 const bell = { open: false, only: 'all', max: 50 };
 function alertHtml(a, views) {
   const id = a.key.startsWith('bizinfo:') ? a.key.slice(8) : a.key, v = views.get(a.key), end = isDate(a.end) ? a.end : null, now = Date.now();
@@ -3527,7 +3507,7 @@ function alertHtml(a, views) {
     <div class="links">${v ? `<button type="button" class="lnk" data-al-open="${esc(id)}">${a.kind === 'd1' ? '공고 확인하기' : '변경된 공고 확인하기'}</button>` : ''}${a.readAt ? '' : '<button type="button" class="lnk" data-al-read>읽음</button>'}<button type="button" class="lnk" data-al-del>삭제</button></div></article>`;
 }
 function drawBell() {
-  const all = alertItems(S.doc), fresh = all.filter((a) => !a.readAt);
+  const all = bellItems(), fresh = all.filter((a) => !a.readAt);
   $('bellN').hidden = !fresh.length; $('bellN').textContent = fresh.length > 99 ? '99+' : String(fresh.length);
   $('btnBell').setAttribute('aria-label', fresh.length ? `알림, 읽지 않은 알림 ${fresh.length}개` : '알림, 읽지 않은 알림 없음');
   if (!bell.open) return;
@@ -3548,7 +3528,7 @@ function closeBell(back = false) {
 $('btnBell').addEventListener('click', () => (bell.open ? closeBell(true) : openBell()));
 $('bellClose').addEventListener('click', () => closeBell(true));
 document.addEventListener('click', (e) => { if (bell.open && !e.composedPath().some((x) => x === $('bell') || x === $('btnBell'))) closeBell(); });
-$('bellRead').addEventListener('click', () => { const now = new Date().toISOString(), ids = alertItems(S.doc).map((a) => a.id); saveUser((d) => readAlerts(d, ids, now)); });
+$('bellRead').addEventListener('click', () => { const now = new Date().toISOString(), ids = bellItems().map((a) => a.id); saveUser((d) => readAlerts(d, ids, now)); });
 $('bellSetBtn').addEventListener('click', () => { const on = $('bellSet').hidden; $('bellSet').hidden = !on; $('bellSetBtn').setAttribute('aria-expanded', String(on)); });
 $('bellSet').addEventListener('change', (e) => { const k = e.target.dataset.alert, on = e.target.checked; if (!k) return; saveUser((d) => setAlert(d, k, on)); checkAlerts(); });
 $('bell').addEventListener('click', (e) => {
@@ -3689,7 +3669,7 @@ $('restoreFile').addEventListener('change', async (e) => {
     if (!sameAsV1(obj, data)) return fail('파일 내용을 지금 형식으로 옮긴 결과가 원래와 달라 멈췄습니다.');
   }
   const t = Date.parse(data.savedAt);
-  const summary = `백업 시각: ${new Date(t).toLocaleString('ko-KR')}\n내용: 기업 프로필 ${profilesOf(data, '기업').length}개${Object.keys(MODES).filter((m) => isPeople(m) && profilesOf(data, m).length).map((m) => ` · ${m} 프로필 ${profilesOf(data, m).length}개`).join('')} · 관심 공고 ${data.scraps.length}개 · 점검표 체크 ${data.checks.filter(isDone).length}개`;
+  const summary = `백업 시각: ${new Date(t).toLocaleString('ko-KR')}\n내용: 기업 프로필 ${profilesOf(data, '기업').length}개${Object.keys(MODES).filter((m) => isPeople(m) && profilesOf(data, m).length).map((m) => ` · ${m} 프로필 ${profilesOf(data, m).length}개`).join('')} · 관심 공고 ${data.scraps.filter(isScrap).length}개 · 점검표 체크 ${data.checks.filter(isDone).length}개`;
   if (await ask('백업 파일로 복원할까요?', `지금 데이터가 덮어써집니다.\n\n파일: ${file.name}\n${summary}`, [{ id: 'ok', label: '덮어쓰고 복원', cls: 'primary' }, CANCEL]) !== 'ok') return;
   const saved = replaceUser(data);
   if (!saved) return fail('이 브라우저에 저장하지 못했습니다. 저장이 막혀 있거나 저장 공간이 가득 찼습니다.');
