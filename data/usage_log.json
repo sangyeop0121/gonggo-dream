@@ -270,6 +270,36 @@
         }
       ],
       "skipped": null
+    },
+    {
+      "at": "2026-12-23T08:23:54+09:00",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "targets": 303,
+      "analyzed": 10,
+      "failed": 0,
+      "busy": 0,
+      "leftForNextRun": 293,
+      "inputTokens": 17904,
+      "outputTokens": 10431,
+      "quotePass": 17,
+      "quoteTotal": 20,
+      "lowered": [
+        {
+          "id": "PBLN_000000000126930",
+          "company": "C",
+          "title": "2027년 한국표준과학연구원(KRISS) 기술홈닥터 지원사업 참여기업 모집 공고",
+          "reason": "규칙판정은 적합 후보이나, 농식품 가공·온라인 판매 업종이 공고에서 정한 제조중소기업 또는 전문, 과학 및 기술서비스업에 정확히 부합하는지 추가 확인이 필요합니다."
+        },
+        {
+          "id": "PBLN_000000000120474",
+          "company": "C",
+          "title": "2026년 판판셀러 지원사업 온라인쇼핑몰 통합관리시스템 모집 공고",
+          "reason": "규칙 판정은 적합 후보이나 원문에 농식품 가공 품목이 소비재 완제품에 정확히 부합하는지 확인이 필요합니다."
+        }
+      ],
+      "errors": [],
+      "skipped": null
     }
   ]
 }
