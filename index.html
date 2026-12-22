@@ -245,6 +245,49 @@
   .fav { flex: none; min-width: 44px; min-height: 44px; border: 0; background: none; font-size: var(--fs-l); line-height: 1; color: #A9B2C2; border-radius: 10px; margin-top: -6px; }
   .fav[aria-pressed="true"] { color: var(--navy); }
 
+  /* 스크랩한 공고(전체 모드) */
+  .md { font-size: var(--fs-s); font-weight: 800; line-height: 1.3; color: var(--info); background: var(--info-bg); border-radius: 4px; padding: 0 6px; white-space: nowrap; }
+  .md.v { color: var(--check); background: var(--check-bg); }
+  .due.now { color: #fff; background: var(--red); border-radius: 4px; padding: 0 6px; font-weight: 800; }
+  .s-ctl { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 0; }
+  .s-ctl input, .s-ctl select { min-width: 0; min-height: 44px; padding: 0 10px; border: 1.5px solid #C9D1DF; border-radius: 10px; background: #fff; color: var(--navy); font-size: var(--fs-s); font-weight: 600; text-overflow: ellipsis; }
+  .s-ctl input { flex: 1 1 220px; font-weight: 400; }
+  .s-ctl select { flex: 0 1 auto; max-width: 220px; }
+  .s-ctl .btn { font-size: var(--fs-s); }
+  .s-ctl + .list { border-top: 1px solid var(--line); border-radius: 14px; }
+  .row .why.warn { color: var(--check); }
+  .row .links { display: flex; flex-wrap: wrap; gap: 0 4px; margin: 2px 0 -8px -10px; }
+  .lnk { min-height: 44px; padding: 0 10px; border: 0; border-radius: 10px; background: none; color: var(--info); font-size: var(--fs-s); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; }
+  .lnk:hover { background: var(--bg); }
+  .by { margin: 12px 0 0; padding: 10px 12px; background: #F0F4FA; border-radius: 10px; font-size: var(--fs-s); color: var(--navy); }
+  .by p { margin: 0; }
+  .by .btn { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; margin-top: 6px; padding: 4px 12px; font-size: var(--fs-s); text-align: left; }
+  @media (max-width: 720px) {
+    .s-ctl { display: grid; grid-template-columns: 1fr 1fr; }
+    .s-ctl input { grid-column: 1 / -1; }
+    .s-ctl select { max-width: none; width: 100%; }
+  }
+  /* 알림: 종 모양 배지 · 알림함 */
+  #btnBell { position: relative; }
+  .badge { position: absolute; top: 3px; right: 1px; min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--red); color: #fff; font-size: .6875rem; font-weight: 800; line-height: 18px; text-align: center; }
+  .bell { position: fixed; z-index: 30; top: 60px; right: 16px; width: 400px; max-width: calc(100vw - 16px); max-height: calc(100vh - 76px); max-height: calc(100dvh - 76px); display: flex; flex-direction: column; background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 32px rgba(15,22,38,.18); }
+  .bell-head { flex: none; display: flex; align-items: center; gap: 4px; padding: 8px 8px 0 16px; }
+  .bell-head h2 { flex: 1; margin: 0; }
+  .bell-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 8px; padding: 0 6px; border-bottom: 1px solid var(--line); }
+  .bell-set { flex: none; padding: 8px 16px 12px; border-bottom: 1px solid var(--line); background: #F7F8FB; font-size: var(--fs-s); }
+  .bell-set label { display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 600; }
+  .bell-set input { width: 20px; height: 20px; }
+  .bell-set p { margin: 0; color: var(--muted); }
+  .bell-list { overflow-y: auto; overscroll-behavior: contain; }
+  .al { padding: 12px 8px 4px 16px; border-top: 1px solid var(--line); font-size: var(--fs-s); }
+  .al:first-child { border-top: 0; }
+  .al.new { background: #F1F5FB; }
+  .al p { margin: 0 8px 2px 0; }
+  .al b { color: var(--navy); }
+  .al .old { color: var(--check); font-weight: 600; }
+  .al .links { display: flex; flex-wrap: wrap; margin-left: -10px; }
+  @media (max-width: 720px) { .bell { left: 8px; right: 8px; width: auto; } }
+
   /* ⑤ 상세 · 뼈대 창 */
   .sheet-bg { position: fixed; inset: 0; background: rgba(15,22,38,.5); z-index: 40; display: flex; align-items: flex-end; justify-content: center; }
   .sheet-bg[hidden] { display: none; }
@@ -380,13 +423,13 @@
     <button type="button" class="btn ghost" id="btnMy" aria-haspopup="dialog">프로필 관리</button>
   </div>
   <div class="tb-icons">
-    <button type="button" class="icon-btn" id="btnBell" aria-label="알림 (준비 중)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z"/><path d="M10 20.5h4"/></svg></button>
+    <button type="button" class="icon-btn" id="btnBell" aria-label="알림" aria-haspopup="dialog" aria-expanded="false" aria-controls="bell"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z"/><path d="M10 20.5h4"/></svg><span class="badge" id="bellN" aria-hidden="true" hidden></span></button>
     <button type="button" class="icon-btn" id="btnUser" aria-label="계정 (준비 중)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c.8-4 3.8-6 7.5-6s6.700 2 7.500 6"/></svg></button>
   </div>
 </header>
 
 <main class="wrap">
-  <div class="basis" id="basis" data-pane="find scrap settings">공고를 불러오는 중…</div>
+  <div class="basis" id="basis" data-pane="find settings">공고를 불러오는 중…</div>
 
   <div data-pane="find">
   <!-- 기업 프로필 입력: 추가·수정할 때만 펼침 -->
@@ -612,10 +655,9 @@
 
   </div>
 
-  <div data-pane="find scrap">
+  <div data-pane="find">
   <!-- ③ 탭 · 거르기 -->
   <div class="bar">
-    <h2 class="scrap-head" id="scrapHead" hidden></h2>
     <div class="tabs" id="tabs" role="tablist" aria-label="공고 묶음"></div>
     <div class="narrow"><label for="narrowSel">거르기</label><select id="narrowSel"></select></div>
   </div>
@@ -629,6 +671,24 @@
     <p>판정은 공고명·지원대상·개요에 적힌 글만 보고 규칙으로 나눈 결과입니다. 첨부 파일(본문)은 읽지 않으므로 최종 판단은 반드시 기업마당 원문을 보고 하세요.</p>
     <p>회사 A·B·C는 시연용 가상 회사입니다. 공고 출처: 기업마당(bizinfo.go.kr).</p>
   </details>
+  </div>
+
+  <!-- 스크랩한 공고: 지금 고른 모드와 관계없이 세 모드의 스크랩을 모두 보여 준다 -->
+  <div data-pane="scrap" hidden>
+    <div class="basis" id="scrapBasis"></div>
+    <div class="bar">
+      <h2 class="scrap-head" id="scrapHead">스크랩한 공고</h2>
+      <div class="tabs" id="scrapModes" role="group" aria-label="어느 모드의 스크랩을 볼까요"></div>
+    </div>
+    <div class="s-ctl" id="scrapCtl">
+      <input type="search" id="sQ" maxlength="60" placeholder="공고명·기관·분야·프로필 이름 검색" aria-label="스크랩한 공고 검색" autocomplete="off">
+      <select id="sPid" aria-label="프로필로 거르기"></select>
+      <select id="sState" aria-label="접수 상태로 거르기"></select>
+      <select id="sSort" aria-label="정렬"></select>
+      <button type="button" class="btn ghost" id="sReset">필터 초기화</button>
+    </div>
+    <div class="list" id="scrapList"></div>
+    <p class="small muted">판정과 마감 정보는 참고용입니다. 신청 전에 반드시 원문에서 확인하세요. 스크랩은 이 브라우저에만 저장됩니다.</p>
   </div>
 
   <!-- 준비 중인 화면 -->
@@ -683,6 +743,20 @@
 
 <div class="saved" id="saved" hidden></div>
 <div class="toast" id="toast" role="status" hidden></div>
+<!-- 알림함: 이 앱을 열어 둔 동안에만 확인한다(문자·이메일·푸시 없음) -->
+<section class="bell" id="bell" role="dialog" aria-labelledby="bellTitle" hidden>
+  <div class="bell-head"><h2 id="bellTitle">알림</h2><button type="button" class="x" id="bellClose" aria-label="알림함 닫기">✕</button></div>
+  <div class="bell-bar">
+    <div class="tabs" role="group" aria-label="알림 거르기"><button type="button" data-bell="all"></button><button type="button" data-bell="new"></button></div>
+    <div><button type="button" class="lnk" id="bellRead">모두 읽음</button><button type="button" class="lnk" id="bellSetBtn" aria-expanded="false" aria-controls="bellSet">알림 설정</button></div>
+  </div>
+  <div class="bell-set" id="bellSet" hidden>
+    <label><input type="checkbox" data-alert="d1"> 마감 하루 전 알림</label>
+    <label><input type="checkbox" data-alert="change"> 마감일 변경 알림</label>
+    <p>공고드림을 열어 둔 동안에만 확인하며, 다시 열면 그때 확인합니다. 문자·이메일·푸시 알림은 보내지 않습니다. 꺼도 이미 받은 알림은 남습니다.</p>
+  </div>
+  <div class="bell-list" id="bellList"></div>
+</section>
 <dialog class="ask" id="ask" aria-labelledby="askTitle" aria-describedby="askMsg">
   <h2 id="askTitle"></h2>
   <p id="askMsg"></p>
@@ -704,6 +778,7 @@
 <script type="module">
 import { judgeAll } from './judge.js';
 import { judgePeople, STATUSES, SCHOOLS, WORKS, INCOMES, MEDIANS, UNKNOWN, condName } from './people.js'; // 청년·지역주민 판정(기업 판정과 따로)
+import { isDate, endTime, endMs, curDue, alertItems, alertOn, applyAlerts, readAlerts, dropAlert, setAlert } from './alerts.js'; // 스크랩한 공고의 마감 계산·알림
 
 // ───────── 기본 값
 // data: 사용자 데이터 저장함(백업·복원 대상). user는 v0.6.7까지, company·my는 v0.6까지 쓰던 이름(처음 열 때 data로 옮기고 원본은 그대로 둠)
@@ -734,7 +809,7 @@ const S = {
   industries: null, // 업종 고르기 목록(data/industries.json). 못 읽으면 직접 입력만 쓴다
   industriesFailed: false,
   view: 'find', // 지금 화면(왼쪽 메뉴). 저장하지 않는다
-  favorites: [], sample: false, sampleView: false, savedAt: null,
+  sample: false, sampleView: false, savedAt: null,
   // 저장함: doc 지금 내용 · persisted 저장된 적 있음 · unsaved 저장 못 한 변경 · sent 방금 저장한 변경(다른 창에 덮였는지 확인용) · lock 읽지 못한 저장본(덮어쓰지 않음) · formBase 입력 칸을 열 때의 내 회사
   // 회사: companyId 'my'면 등록한 기업, 어느 기업인지는 profileId(고유번호) · editId 입력 칸에서 고치는 프로필(null이면 새 프로필) · formMark 입력 칸을 열었을 때의 내용
   editId: null, formMark: '',
@@ -779,6 +854,7 @@ function showSaved() {
 // gonggo.data.v2  : 지금 쓰는 저장함
 //   { version, ownerId, rev, recent[], savedAt, profiles[], active{}, scraps[], checks[], sample?, legacy?{}, unknown?{} }
 //   noticeKey = '출처:공고번호'. profileId가 null이면 '미지정'. 모르는 항목은 지우지 않고 그대로 둔다
+//   scraps[].due · alerts{} : 마감일 변경과 알림. 모양은 alerts.js에 적어 둔다
 //   profiles[] { id(바뀌지 않음), mode, order(표시 순서), info, nameNo?(이름이 없을 때의 번호), sample? }
 //   scraps[].saves[] { mode, profileId, demoId?(가상 회사), savedAt, moved? } : 공고 하나에 기업마다 하나씩
 //   checks[] { noticeKey, profileId, itemId, text, done, ctx?, moved?[{ from, done, text, checkedAt, kept? }] } : moved는 다른 기업에서 옮겨 온 기록
@@ -825,7 +901,7 @@ const ownerOfSave = (s) => s?.profileId ?? (s?.demoId ? `demo:${s.demoId}` : nul
 const ownerOfCheck = (x) => x.profileId ?? /^demo:[^#]+/.exec(x.ctx ?? '')?.[0] ?? null;
 const isLoose = (d, owner) => owner == null || (!owner.startsWith('demo:') && !d.profiles.some((p) => p?.id === owner)); // 어느 기업 것인지 알 수 없음
 const looseOf = (d) => ({ scraps: d.scraps.filter((x) => isScrap(x) && modeOfId(idOf(x)) === '기업' && x.saves.some((s) => isLoose(d, ownerOfSave(s)))), checks: d.checks.filter((x) => isDone(x) && isLoose(d, ownerOfCheck(x))) });
-const ownerName = (d, owner) => (isLoose(d, owner) ? `${MODES[S.mode].noun} 미지정` : owner.startsWith('demo:') ? `가상 회사 ${owner.slice(5)}` : nameOf(d, owner));
+const ownerName = (d, owner, m = S.mode) => (isLoose(d, owner) ? `${MODES[m].noun} 미지정` : owner.startsWith('demo:') ? `가상 회사 ${owner.slice(5)}` : nameOf(d, owner));
 const isMine = (id) => { const me = ownerNow(); return S.doc.scraps.some((x) => isScrap(x) && idOf(x) === id && x.saves.some((s) => ownerOfSave(s) === me)); };
 const isScrap = (x) => isObj(x) && ID_RE.test(idOf(x)) && Array.isArray(x.saves) && x.saves.length > 0;
 const isDone = (x) => isObj(x) && x.done === true && typeof x.text === 'string' && ID_RE.test(idOf(x));
@@ -875,7 +951,7 @@ const isChecked = (nid, text) => { const ctx = checkCtx(); return S.doc.checks.s
 // ── 저장함 고치기(저장 직전에 읽은 최신 내용에 이 변경 하나만 적용한다)
 const known = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null && v !== undefined && v !== ''));
 // 공고에서 확인되는 정보만 담는다. asOf = 이 정보를 조회한 시각
-const noticeInfo = (n, asOf) => known({ ...(isPeople(modeOfId(n.id)) ? { field: n.field, region: regionName(n), virtual: S.notices?.virtual === true || undefined } : {}), title: n.title, agency: n.agency, operator: n.operator, start: n.applyStart, end: n.applyEnd, period: n.applyText, url: safeUrl(n.url), asOf });
+const noticeInfo = (n, asOf) => known({ field: n.field, state: n.scheduleState, ...(isPeople(modeOfId(n.id)) ? { region: regionName(n), virtual: S.notices?.virtual === true || undefined } : {}), title: n.title, agency: n.agency, operator: n.operator, start: n.applyStart, end: n.applyEnd, period: n.applyText, url: safeUrl(n.url), asOf });
 const noticeOf = (id) => S.notices?.items?.find((n) => n.id === id) ?? null;
 // 스크랩은 공고 하나에 기업마다 저장 기록을 따로 둔다. 빼면 그 기업의 기록만 지운다
 function putScrap(d, id, on, info, where) {
@@ -1081,9 +1157,15 @@ window.addEventListener('storage', (e) => {
     const list = (d) => JSON.stringify(profilesOf(d).map((p) => p.id));
     if (lost.length) saveUser(() => {}, true);
     else if (cur.state === 'ok' && !S.lock && !S.unsaved.length && list(cur.doc) !== list(S.doc)) { S.doc = cur.doc; syncUser(); } // 다른 창에서 프로필을 더하거나 지움
-    else return;
+    else {
+      if (cur.state !== 'ok' || S.lock || S.unsaved.length || cur.doc.recent?.at(-1) === S.doc.recent?.at(-1)) return;
+      S.doc = cur.doc; syncUser(); // 다른 창에서 바꾼 스크랩·알림을 이 화면에도 보여 준다
+      if (S.sheet) { S.redraw = true; drawBell(); } else render();
+      return;
+    }
+    checkAlerts();
     if (S.sheet === 'profiles') drawProfiles();
-    else if (S.sheet && ownerNow() !== who) closeSheet(); // 보던 기업이 지워짐: 그 기업의 상세·점검표를 닫는다
+    else if (S.sheet && (ownerNow() !== who || (S.sheetCtx && !profileOf(S.doc, S.sheetCtx.owner) && !S.sheetCtx.owner.startsWith('demo:')))) closeSheet(); // 보던 기업이 지워짐: 그 기업의 상세·점검표를 닫는다
     if (!S.sheet || S.sheet === 'profiles') render();
   }, 20 + Math.random() * 60);
 });
@@ -1167,7 +1249,6 @@ function syncUser() {
     if (had) toast(`보고 있던 ${MODES[S.mode].noun} 프로필이 다른 창에서 삭제되었습니다.`, true);
   }
   S.my = fromAny(myProfile(d)?.info);
-  S.favorites = [...new Set(d.scraps.filter(isScrap).map(idOf))].filter((id) => modeOfId(id) === S.mode);
   S.sample = d.sample === true || myProfile(d)?.sample === true;
   S.savedAt = d.savedAt ?? null;
 }
@@ -1684,10 +1765,9 @@ function unfitKind(r) {
   if (t.includes('마감이 지남')) return '신청 마감이 지난 사업';
   return '대상 조건 불일치';
 }
-// 탭 3개: 살펴볼 공고(적합 후보·확인 필요, 맨 아래에 '안내') / 관심 / 제외(부적합)
+// 탭 2개: 살펴볼 공고(적합 후보·확인 필요, 맨 아래에 '안내') / 제외(부적합). 스크랩은 '스크랩한 공고' 화면에 모은다
 const TABS = [
   { id: 'look', label: '살펴볼 공고', test: (r) => !r.far && (r.status === '적합 후보' || r.status === '확인 필요') },
-  { id: 'fav', label: '관심', test: (r) => S.favorites.includes(r.notice.id) },
   { id: 'out', label: '제외', test: (r) => r.status === '부적합' || !!r.far }, // far: 다른 지역 기관이 운영하고 대상 지역이 적혀 있지 않은 지원(기업 공고에는 없음)
 ];
 // 오른쪽 '거르기' 선택 상자: 지금 탭 안에서 한 번 더 거른다
@@ -1895,17 +1975,13 @@ function whyLine(r) {
 function rowHtml(r) {
   const n = r.notice, person = isPeople(); // 청년·지역주민 카드에는 기관·지역·대상·내용을 더 보여 준다
   const fav = isMine(n.id); // ★는 지금 고른 기업이 담았는지
-  // 스크랩 화면: 다른 기업이 담은 공고도 한 번만 보여 주고, 누가 담았는지 적는다
-  const owners = S.tab === 'fav' ? [...new Set(S.doc.scraps.filter((x) => isScrap(x) && idOf(x) === n.id).flatMap((x) => x.saves.map(ownerOfSave)))] : [];
-  const who = owners.some((o) => o !== ownerNow()) ? [...new Set(owners.map((o) => ownerName(S.doc, o)))].join(', ') : '';
   const low = aiLow(r);
   const lowTip = r.aiLowered ? 'AI 확인 요청 · 규칙 판정: 적합 후보' : r.condLowered ? '추가 조건 확인 요청 · 규칙 판정: 적합 후보' : '';
   return `<article class="row${r.status === '부적합' ? ' unfit' : ''}${S.selectedId === n.id ? ' selected' : ''}" role="button" tabindex="0" data-id="${esc(n.id)}" data-status="${esc(r.status)}" aria-label="${esc(r.status)}: ${esc(n.title)} — 눌러서 자세히 보기">
     <div class="main">
       <div class="top"><span class="st ${ST_CLASS[r.status]}">${esc(r.status)}</span>${dueHtml(n)}</div>
       <h3>${esc(person ? n.title : shortTitle(n))}</h3>${person ? cardLines(n) : ''}
-      <p class="why">${low ? `<span class="ai-mark" title="${esc(lowTip)}">AI</span>` : ''}${esc(whyLine(r))}</p>${who ? `
-      <p class="why who">담은 ${person ? '프로필' : '기업'}: ${esc(who)}</p>` : ''}
+      <p class="why">${low ? `<span class="ai-mark" title="${esc(lowTip)}">AI</span>` : ''}${esc(whyLine(r))}</p>
     </div>
     <button type="button" class="fav" data-fav="${esc(n.id)}" aria-pressed="${fav}" aria-label="${fav ? '관심 공고에서 빼기' : '관심 공고로 담기'}" title="${fav ? '관심 공고에서 빼기' : '관심 공고로 담기'}">${fav ? '★' : '☆'}</button>
   </article>`;
@@ -1918,12 +1994,13 @@ function setResult(r1, r2, r3) {
   $('rCompany').textContent = r1; $('rBig').textContent = r2; $('rSub').textContent = r3;
 }
 function noList(msg) {
-  $('tabs').innerHTML = ''; $('scrapHead').textContent = '스크랩한 공고'; $('narrowSel').innerHTML = ''; $('narrowSel').disabled = true;
+  $('tabs').innerHTML = ''; $('narrowSel').innerHTML = ''; $('narrowSel').disabled = true;
   $('list').innerHTML = msg;
   S.results = []; renderSettings();
 }
 
 function render() {
+  if (S.inCtx) { S.redraw = true; return; }
   renderHeader();
   renderCompany();
   const list = $('list');
@@ -1968,10 +2045,9 @@ function render() {
   if (!TABS.some((t) => t.id === S.tab)) S.tab = 'look';
   if (!NARROW.some((t) => t.id === S.narrow)) S.narrow = 'all';
   const tab = TABS.find((t) => t.id === S.tab);
-  $('tabs').innerHTML = TABS.filter((t) => t.id !== 'fav').map((t) => `<button type="button" role="tab" id="tab-${t.id}" data-tab="${t.id}" aria-selected="${S.tab === t.id}">${esc(t.label)}<span class="n">${res.filter(t.test).length}</span></button>`).join('');
-  list.setAttribute('aria-labelledby', S.tab === 'fav' ? 'scrapHead' : `tab-${S.tab}`);
+  $('tabs').innerHTML = TABS.map((t) => `<button type="button" role="tab" id="tab-${t.id}" data-tab="${t.id}" aria-selected="${S.tab === t.id}">${esc(t.label)}<span class="n">${res.filter(t.test).length}</span></button>`).join('');
+  list.setAttribute('aria-labelledby', `tab-${S.tab}`);
   const inTab = res.filter((r) => tab.test(r));
-  $('scrapHead').textContent = `스크랩한 공고 ${isPeople() ? S.favorites.length : res.filter(TABS.find((t) => t.id === 'fav').test).length}건`;
   const extra = S.tab === 'look' ? res.filter((r) => r.status === '안내') : []; // '안내'는 맨 아래, 건수에는 넣지 않음
   $('narrowSel').disabled = false;
   $('narrowSel').innerHTML = NARROW.map((f) => `<option value="${f.id}"${S.narrow === f.id ? ' selected' : ''}>${esc(f.label)}${f.id === 'all' ? '' : ` (${inTab.filter(f.test).length})`}</option>`).join('');
@@ -1990,17 +2066,6 @@ function render() {
       else html += emptyHtml('살펴볼 공고가 없습니다', isPeople() ? ' 입력한 정보에 맞는 공고가 지금은 없습니다. 제외된 공고에서 이유를 확인해 보세요.' : ' 이 회사 조건에 맞는 공고가 지금은 없습니다. 회사 정보를 바꿔 보거나, 2시간마다 새 공고를 받아오니 나중에 다시 확인해 주세요.', cnt['부적합'] ? { go: 'tab:out', label: '제외된 공고 보기' } : null);
     } else html += shown.map(rowHtml).join('');
     if (shownExtra.length) html += `<div class="sub-head">안내 공고 ${shownExtra.length}건 · 위 건수에 넣지 않았어요</div>` + shownExtra.map(rowHtml).join('');
-  } else if (S.tab === 'fav') {
-    const gone = isPeople() ? goneScraps() : ''; // 지금 목록에 없는 스크랩도 저장해 둔 정보로 보여 준다
-    if (!inTab.length && !gone) {
-      html += emptyHtml('관심 공고가 없습니다', S.favorites.length
-        ? ' 담아 둔 공고가 지금 받아온 공고 목록에 없습니다(마감돼 빠졌을 수 있음). 살펴볼 공고에서 다시 담아 주세요.'
-        : " 공고 오른쪽의 ☆를 누르면 관심 공고로 담깁니다. 담은 공고는 이 '스크랩한 공고' 화면에 모입니다.", { go: 'tab:look', label: '살펴볼 공고 보기' });
-    } else {
-      if (S.sample) html += '<div class="note-line">샘플로 담은 관심 공고입니다 · 가상 데이터</div>';
-      html += shown.length ? shown.map(rowHtml).join('') : gone && S.narrow === 'all' ? '' : emptyHtml('이 조건에 맞는 관심 공고가 없습니다', ' 거르기를 풀어 보세요.', { go: 'narrow:all', label: '거르기 풀기' });
-      if (S.narrow === 'all') html += gone;
-    }
   } else {
     if (!shown.length) html += emptyHtml(inTab.length ? '이 조건에 맞는 제외 공고가 없습니다' : '제외된 공고가 없습니다', inTab.length ? ' 거르기를 풀어 보세요.' : isPeople() ? ' 입력한 정보와 맞지 않는 공고가 없습니다.' : ' 이 회사 기준으로 맞지 않는 공고가 없습니다.', inTab.length ? { go: 'narrow:all', label: '거르기 풀기' } : null);
     else {
@@ -2020,6 +2085,9 @@ function render() {
 
 function selectedResult() { return S.results.find((r) => r.notice.id === S.selectedId) ?? null; }
 function renderSettings() {
+  if (S.inCtx) return; // 끝난 뒤 inCtx가 다시 그린다
+  drawBell();
+  if (S.view === 'scrap') renderScrap();
   const b = $('btnSampleView');
   b.setAttribute('aria-pressed', String(S.sampleView));
   b.textContent = S.sampleView ? '켜짐 · 눌러서 실시간 공고로 돌아가기' : '예시 공고로 보기';
@@ -2037,7 +2105,7 @@ function openSheet(kind, title, bodyHtml) {
   if (!S.sheet) lastFocus = document.activeElement; // 상세 → 뼈대처럼 창 안에서 넘어갈 때는 처음 자리를 유지
   S.sheet = kind;
   $('sheetTitle').textContent = title;
-  $('sheetBody').innerHTML = bodyHtml;
+  $('sheetBody').innerHTML = (kind === 'detail' && S.sheetCtx ? ownersHtml() : '') + bodyHtml;
   $('sheetBack').hidden = !(kind === 'plan' && S.planFrom);
   $('sheetBg').hidden = false;
   $('sheet').scrollTop = 0;
@@ -2049,7 +2117,7 @@ function backToDetail() {
   const from = S.planFrom;
   if (!from) return;
   S.planFrom = null;
-  openDetail(from.id);
+  inCtx(() => openDetail(from.id));
   $('sheetBody').querySelectorAll('details.more').forEach((d, i) => { d.open = !!from.open?.[i]; }); // 펼쳐 두었던 곳도 그대로
   $('sheet').scrollTop = from.scroll ?? 0;
   $('goPlan')?.focus({ preventScroll: true });
@@ -2060,8 +2128,10 @@ function closeSheet() {
   S.planFrom = null;
   $('sheetBg').hidden = true;
   document.body.style.overflow = '';
-  lastFocus?.focus?.();
-  if (S.pendingRefresh) { S.pendingRefresh = false; refresh(); }
+  S.sheetCtx = null;
+  lastFocus?.focus?.({ preventScroll: true }); // 보던 위치를 그대로 둔다
+  if (S.redraw && !S.inCtx) { S.redraw = false; render(); }
+  if (S.pendingRefresh) { S.pendingRefresh = false; setTimeout(tick); }
 }
 
 // ───────── AI 결과 (collect.mjs가 notices.json에 합쳐 둔 것). 모든 글은 esc()를 거친다
@@ -2218,8 +2288,7 @@ function openDetail(id) {
   const c = currentCompany();
   if (isPeople()) { openPersonDetail(r); return; }
   S.selectedId = id;
-  store(LS.notice, id);
-  for (const el of document.querySelectorAll('.row[data-id]')) el.classList.toggle('selected', el.dataset.id === id);
+  if (!S.inCtx) { store(LS.notice, id); for (const el of document.querySelectorAll('.row[data-id]')) el.classList.toggle('selected', el.dataset.id === id); }
   renderSettings();
   const sec = (title, text, emptyMsg) => `<h4>${esc(title)}</h4>${String(text ?? '').trim() ? `<div class="txt">${esc(String(text).replace(/\s*☞\s*/g, '\n☞ ').trim())}</div>` : `<p class="none">${esc(emptyMsg)}</p>`}`;
   const src = safeUrl(n.url);
@@ -2256,7 +2325,7 @@ function openDetail(id) {
   // [뼈대 만들기]: 상세를 닫지 않고 같은 창에서 뼈대 화면으로. [뒤로]로 돌아온다
   $('goPlan').addEventListener('click', () => {
     S.planFrom = { id, scroll: $('sheet').scrollTop, open: [...$('sheetBody').querySelectorAll('details.more')].map((d) => d.open) };
-    openPlan();
+    inCtx(openPlan);
   });
 }
 
@@ -2390,11 +2459,11 @@ function openPlan() {
     </div>
     <p class="none">복사한 글은 한글·워드 등에 붙여 넣어 쓰세요.</p>`;
   openSheet('plan', '사업계획서 뼈대', body);
-  $('copyPlan').addEventListener('click', () => copyText(planText(r, c, m)));
+  $('copyPlan').addEventListener('click', () => copyText(inCtx(() => planText(r, c, m))));
   // 점검표 체크는 공고별로 자동 저장 (항목의 고정 번호와 체크 당시 문구를 함께 저장)
   const countCheck = () => { $('pcCount').textContent = `(${m.checks.filter((q) => isChecked(nid, q)).length}/${m.checks.length} 체크 · 자동 저장)`; };
   countCheck();
-  $('sheetBody').querySelector('.check-list').addEventListener('change', (e) => {
+  $('sheetBody').querySelector('.check-list').addEventListener('change', (e) => inCtx(() => {
     const i = e.target.dataset?.ci;
     if (i == null || !m.checks[i]) return;
     const on = e.target.checked, ctx = checkCtx(), info = noticeInfo(r.notice, S.notices?.updatedAt), now = new Date().toISOString();
@@ -2403,7 +2472,7 @@ function openPlan() {
     e.target.closest('li').querySelector('.moved')?.remove();
     e.target.nextElementSibling.insertAdjacentHTML('beforeend', movedNote(nid, m.checks[i]));
     countCheck();
-  });
+  }));
 }
 async function copyText(text) {
   try {
@@ -2465,38 +2534,30 @@ async function init() {
   S.sampleView = restore(LS.sampleView) === true;
   S.selectedId = typeof restore(LS.notice) === 'string' ? restore(LS.notice) : null;
   await refresh();
-  setInterval(() => { if (S.sheet) { S.pendingRefresh = true; return; } refresh(); }, REFRESH_MS);
+  setInterval(() => { if (S.sheet) { S.pendingRefresh = true; return; } tick(); }, REFRESH_MS);
   await afterLoad();
+  await syncPools(true);
+  setInterval(checkAlerts, 60 * 1000); // 열어 둔 채 알림 시각이 지난 경우
+  document.addEventListener('visibilitychange', () => { if (document.hidden) return; checkAlerts(); if (Date.now() - poolAt > REFRESH_MS && !S.sheet) tick(); });
   if (!S.lock) await askLoose();
 }
 
 // ───────── 화면 바꾸기(왼쪽 메뉴). 보이고 숨기기만 하며 공고를 다시 받거나 저장하지 않는다
-// '맞춤 공고 찾기'와 '스크랩한 공고'는 같은 목록을 쓴다. 각 화면의 탭·거르기·펼친 묶음·보던 위치를 기억한다
-const listKeep = { find: { tab: 'look', narrow: 'all' }, scrap: { tab: 'fav', narrow: 'all' } };
+// '맞춤 공고 찾기'와 '스크랩한 공고'는 목록이 따로다. 서로 오가도 탭·거르기·펼친 묶음이 그대로이고, 보던 위치를 기억한다
 const scrollKeep = {};
-let listView = 'find';
 function showView(view, fresh = false) { // fresh: 샘플·복원·초기화 뒤 첫 상태로
   const btn = $('nav').querySelector(`[data-view="${view}"]`);
   if (!btn) return;
-  const groups = () => [...$('list').querySelectorAll('details.group[open]')].map((d) => d.dataset.group);
   if (fresh) {
-    listView = 'find'; listKeep.scrap.narrow = 'all';
     for (const k of Object.keys(scrollKeep)) delete scrollKeep[k];
+    Object.assign(SF, SF0);
   } else if (view !== S.view) scrollKeep[S.view] = window.scrollY;
   const same = view === S.view;
   S.view = view;
-  if (view in listKeep && view !== listView) {
-    listKeep[listView] = { tab: S.tab, narrow: S.narrow, open: groups() };
-    listView = view;
-    ({ tab: S.tab, narrow: S.narrow } = listKeep[view]);
-    render();
-    for (const d of $('list').querySelectorAll('details.group')) if (listKeep[view].open?.includes(d.dataset.group)) d.open = true;
-  }
   for (const el of document.querySelectorAll('[data-pane]')) el.hidden = !el.dataset.pane.split(' ').includes(view);
-  $('tabs').hidden = view === 'scrap';
-  $('scrapHead').hidden = view !== 'scrap';
   for (const b of $('nav').querySelectorAll('[data-view]')) { if (b === btn) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
   $('viewTitle').textContent = btn.textContent.trim();
+  if (view === 'scrap' && !same) { renderScrap(); readLedger(); }
   if (!same && !fresh) window.scrollTo({ top: scrollKeep[view] ?? 0 });
 }
 $('nav').addEventListener('click', (e) => {
@@ -2553,7 +2614,6 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(
 phone.addEventListener('change', () => closeMenu(false));
 $('modeSel').addEventListener('change', (e) => switchMode(e.target.value));
 // 준비 중인 기능: 안내만 하고 아무것도 바꾸지 않는다
-$('btnBell').addEventListener('click', () => toast('알림 기능 준비 중입니다.'));
 $('btnUser').addEventListener('click', () => toast('계정 기능 준비 중입니다.'));
 
 // ───────── 모드 바꾸기 · 청년·지역주민 모드
@@ -2562,10 +2622,9 @@ let footBiz = null; // 기업 모드의 출처 안내 원래 글
 function setMode(m) { // 보고 있는 모드만 바꾼다(저장은 switchMode가 한다)
   S.modeKeep[S.mode] = { notices: S.notices, lastRaw: S.lastRaw, fallback: S.fallback };
   S.mode = m;
-  Object.assign(S, { notices: null, lastRaw: null, fallback: false, ...S.modeKeep[m] }, { results: [], tab: listView === 'scrap' ? 'fav' : 'look', narrow: 'all', loadFailed: false });
+  Object.assign(S, { notices: null, lastRaw: null, fallback: false, ...S.modeKeep[m] }, { results: [], tab: 'look', narrow: 'all', loadFailed: false });
   // 다른 모드의 탭·거르기·펼친 묶음·보던 위치를 가져오지 않는다
-  Object.assign(listKeep, { find: { tab: 'look', narrow: 'all' }, scrap: { tab: 'fav', narrow: 'all' } });
-  for (const k of Object.keys(scrollKeep)) delete scrollKeep[k];
+  delete scrollKeep.find;
   $('modeSel').value = m;
   $('modeSel').classList.toggle('long', m.length > 2); // 이름이 긴 모드는 상자를 넓힌다
   $('companyLbl').textContent = `어느 ${MODES[m].noun} 프로필 기준으로 볼까요`;
@@ -2584,7 +2643,7 @@ async function switchMode(m) {
   saveUser((d) => { d.mode = m; });
   S.formOpen = false; fillForm(S.profileId);
   render();
-  window.scrollTo({ top: 0 });
+  if (S.view !== 'scrap') window.scrollTo({ top: 0 }); // 스크랩 화면은 모드와 관계없으므로 보던 위치를 둔다
   await refresh();
 }
 
@@ -2595,15 +2654,13 @@ async function loadRegions() {
 const sidoOf = (code) => S.regions?.sido.find((x) => x.code === code) ?? null;
 
 // ── 공고 읽기: 실제 공고 파일이 있으면 그것만, 아직 없으면 가상 공고만 쓴다(둘을 섞지 않는다)
-async function readPeople(m) {
+async function readPeople(m, sidos = m === '지역주민' && S.my?.region?.sido ? [S.my.region.sido] : []) {
   const { raw, data } = await fetchJson(`./data/people/${MODES[m].file}.json`);
   if (!Array.isArray(data?.items)) throw new Error('형식 다름');
   if (data.updatedAt && data.virtual !== true) {
-    // 지역주민: 전국 공고 + 내 시·도 공고 파일만 읽는다
-    const part = m === '지역주민' && S.my?.region?.sido;
-    if (!part || !data.parts?.[part]) return { raw, data };
-    const more = await fetchJson(`./data/people/local-${encodeURIComponent(part)}.json`);
-    return { raw: raw + more.raw, data: { ...data, items: [...data.items, ...more.data.items] } };
+    // 지역주민: 전국 공고 + 프로필의 시·도 공고 파일만 읽는다
+    const more = await Promise.all(sidos.filter((x) => data.parts?.[x]).map((x) => fetchJson(`./data/people/local-${encodeURIComponent(x)}.json`)));
+    return more.length ? { raw: raw + more.map((x) => x.raw).join(''), data: { ...data, items: [...data.items, ...more.flatMap((x) => x.data.items)] } } : { raw, data };
   }
   const sample = await fetchJson(`./data/people/sample-${MODES[m].file}.json`);
   if (!Array.isArray(sample.data?.items) || sample.data.virtual !== true) throw new Error('형식 다름');
@@ -2790,22 +2847,10 @@ function renderPeopleHeader() {
 function cardLines(n) {
   return `<p class="why">${esc([n.agency, regionName(n), n.field].filter(Boolean).join(' · '))}</p>${n.target ? `<p class="why">대상: ${esc(clip(n.target, 60))}</p>` : ''}${n.support ? `<p class="why">내용: ${esc(clip(n.support, 60))}</p>` : ''}`;
 }
-// 담아 두었지만 지금 목록에 없는 공고(마감돼 빠졌거나, 가상 공고 때 담은 것): 저장해 둔 정보로 보여 준다
-function goneScraps() {
-  const here = new Set((S.notices?.items ?? []).map((n) => n.id));
-  const xs = S.doc.scraps.filter((x) => isScrap(x) && modeOfId(idOf(x)) === S.mode && !here.has(idOf(x)));
-  if (!xs.length) return '';
-  return `<div class="sub-head">지금 목록에 없는 스크랩 ${xs.length}건 · 담을 때 저장한 정보입니다</div>${xs.map((x) => {
-    const id = idOf(x), n = x.notice ?? {}, fav = isMine(id), who = [...new Set(x.saves.map((s) => ownerName(S.doc, ownerOfSave(s))))].join(', ');
-    return `<article class="row"><div class="main"><h3>${esc(n.title ?? `공고번호 ${id}`)}</h3><p class="why">${esc([n.agency, n.region, n.period].filter(Boolean).join(' · '))}</p><p class="why who">담은 프로필: ${esc(who)}</p></div>
-      <button type="button" class="fav" data-fav="${esc(id)}" aria-pressed="${fav}" aria-label="${fav ? '관심 공고에서 빼기' : '관심 공고로 담기'}">${fav ? '★' : '☆'}</button></article>`;
-  }).join('')}`;
-}
 function openPersonDetail(r) {
   const n = r.notice, virtual = S.notices.virtual === true;
   S.selectedId = n.id;
-  store(LS.notice, n.id);
-  for (const el of document.querySelectorAll('.row[data-id]')) el.classList.toggle('selected', el.dataset.id === n.id);
+  if (!S.inCtx) { store(LS.notice, n.id); for (const el of document.querySelectorAll('.row[data-id]')) el.classList.toggle('selected', el.dataset.id === n.id); }
   const none = virtual ? '미제공 (가상 공고)' : '미제공 · 원문 확인 필요';
   const sec = (title, text) => `<h4>${esc(title)}</h4>${String(text ?? '').trim() ? `<div class="txt">${esc(String(text).trim())}</div>` : `<p class="none">${none}</p>`}`;
   const src = safeUrl(n.url), apply = safeUrl(n.applyUrl);
@@ -3111,6 +3156,7 @@ async function deleteProfile(pid) {
     toast(to ? `'${name}'의 자료를 '${nameOf(S.doc, to)}'(으)로 옮기고 삭제했습니다.` : `'${name}' 프로필을 삭제했습니다.`);
   }
   render();
+  syncPools();
   if (S.sheet === 'profiles') { drawProfiles(); $('sheetClose').focus(); }
 }
 
@@ -3148,7 +3194,6 @@ $('list').addEventListener('click', (e) => {
   if (go) {
     const [kind, val] = go.dataset.go.split(':');
     if (kind === 'profile') { openForm(null); return; }
-    if (S.view === 'scrap' && kind === 'tab') showView('find');
     if (kind === 'tab') { S.tab = val; S.narrow = 'all'; } else S.narrow = val;
     render(); return;
   }
@@ -3163,7 +3208,7 @@ $('list').addEventListener('keydown', (e) => {
 $('sheetBack').addEventListener('click', backToDetail);
 $('sheetClose').addEventListener('click', closeSheet);
 $('sheetBg').addEventListener('click', (e) => { if (e.target === $('sheetBg')) closeSheet(); });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('ask').open) closeSheet(); });
+document.addEventListener('keydown', (e) => { if (e.key !== 'Escape' || $('ask').open) return; if (S.sheet) closeSheet(); else closeBell(true); });
 
 // ───────── 관심 공고
 function toggleFav(id) {
@@ -3175,15 +3220,353 @@ function toggleFav(id) {
   const me = ownerNow();
   const saved = saveUser((d) => putScrap(d, id, on, info, where));
   render();
+  if (on) syncPools();
   document.querySelector(`[data-fav="${CSS.escape(id)}"]`)?.focus();
   if (me !== ownerNow()) return; // 다른 창에서 이 기업을 지움
   if (saved) toast(on ? "관심 공고로 담았습니다. '스크랩한 공고' 메뉴에서 모아 볼 수 있습니다." : '관심 공고에서 뺐습니다.');
 }
 
+// ───────── 스크랩한 공고(전체 모드 통합)와 알림
+// 지금 고른 모드·프로필과 따로 움직인다. 여기서 거르거나 상세를 열어도 찾기 화면의 모드·프로필은 바뀌지 않는다
+const POOL = {}; // 모드 → { data, by: Map(공고 번호 → 공고), stale: 예시·예비 공고라 최신이 아님, failed, sidos }. 스크랩이 있는 모드의 공고 파일만 읽는다
+let poolAt = 0, poolRun = Promise.resolve();
+const LEDGER = { at: null, by: null }; // 공고 장부(크다): 스크랩 화면에서 꼭 필요할 때만 읽는다
+const SF0 = { mode: 'all', pid: 'all', state: 'all', sort: 'due', q: '' };
+const SF = { ...SF0 };
+const SCRAP_STATES = ['접수 중', '접수 예정', '마감', '상시 모집', '일정 미정'];
+const SCRAP_SORTS = { due: '마감 임박순', saved: '최근 스크랩순', mod: '최근 수정순', mode: '모드순', title: '공고명순' };
+const isVirtual = (id) => /-sample:/.test(id);
+const longDay = (d) => (isDate(d) ? `${+d.slice(0, 4)}년 ${+d.slice(5, 7)}월 ${+d.slice(8, 10)}일` : '날짜 없음');
+const timeOf = (end, text) => { const t = endTime(end, text); return t ? ` ${String(t.h).padStart(2, '0')}:${String(t.mi).padStart(2, '0')}` : ''; };
+const setHtml = (el, html) => { if (el.innerHTML0 !== html) { el.innerHTML = html; el.innerHTML0 = html; } }; // 그대로면 다시 그리지 않는다(누르던 자리 유지)
+
+async function tick() { await refresh(); await syncPools(true); }
+function syncPools(force = false) { poolRun = poolRun.then(() => readPools(force)).catch((e) => console.warn('스크랩 공고 읽기 실패:', e.message)); return poolRun; }
+async function readPools(force) {
+  const scraps = S.doc.scraps.filter(isScrap);
+  const set = (m, data, x = {}) => { POOL[m] = { data, by: new Map((data?.items ?? []).map((n) => [n.id, n])), ...x }; };
+  for (const m of Object.keys(MODES)) {
+    const mine = scraps.filter((x) => modeOfId(idOf(x)) === m), old = POOL[m];
+    if (!mine.length) continue;
+    const pids = new Set(mine.flatMap((x) => x.saves.map(ownerOfSave)));
+    const sidos = m === '지역주민' ? [...new Set(profilesOf(S.doc, m).filter((p) => pids.has(p.id)).map((p) => p.info.region?.sido).filter((x) => /^\d{2}$/.test(x)))].sort() : [];
+    if (m === '기업' && S.sampleView) { set(m, FB.notices, { stale: true }); continue; }
+    // 지금 찾기 화면에서 읽어 둔 공고가 있으면 다시 받지 않는다
+    if (S.mode === m && S.notices && !S.fallback && sidos.every((x) => x === S.partOf)) { set(m, S.notices, { sidos: sidos.join() }); continue; }
+    if (!force && old && !old.stale && !old.failed && old.sidos === sidos.join()) continue;
+    try {
+      const { data } = m === '기업' ? await fetchJson('./data/notices.json') : await readPeople(m, sidos);
+      if (!Array.isArray(data?.items)) throw new Error('형식 다름');
+      set(m, data, { sidos: sidos.join() });
+    } catch (e) {
+      console.warn(`${m} 스크랩 공고 읽기 실패:`, e.message);
+      if (old && !old.stale) old.failed = true; else set(m, m === '기업' ? FB.notices : null, { stale: true, failed: true });
+    }
+  }
+  poolAt = Date.now();
+  checkAlerts();
+  drawBell();
+  if (S.view === 'scrap') { renderScrap(); readLedger(); }
+}
+// 장부가 필요한 때: 담은 기업 공고가 지금 목록에 없거나, 수정순으로 볼 때. 장부가 아직 없는 자료(예전 형식)면 읽지 않는다
+async function readLedger() {
+  const p = POOL['기업'], at = p?.data?.updatedAt;
+  if (!p || p.stale || !Array.isArray(p.data.fieldStatus) || LEDGER.at === at) return;
+  const mine = S.doc.scraps.filter((x) => isScrap(x) && modeOfId(idOf(x)) === '기업');
+  if (!mine.length || (SF.sort !== 'mod' && mine.every((x) => p.by.has(idOf(x))))) return;
+  LEDGER.at = at;
+  try {
+    const { data } = await fetchJson('./data/notice_ledger.json');
+    const keys = new Set(mine.map((x) => x.noticeKey));
+    LEDGER.by = new Map(Object.entries(isObj(data?.entries) ? data.entries : {}).filter(([k]) => keys.has(k)));
+  } catch (e) { console.warn('공고 장부 읽기 실패:', e.message); }
+  if (S.view === 'scrap') renderScrap();
+}
+
+// ── 스크랩 하나를 화면에 보여 줄 모양으로. 최신 공고 → 장부 → 담을 때 저장한 정보 순서로 쓴다
+function factOf(x) {
+  const id = idOf(x), m = modeOfId(id), p = POOL[m], n = p?.by.get(id);
+  if (!n) return null;
+  // 비교에 쓰는 것은 확인이 끝난 내용만: 기업마당은 수집기가 버전을 확정한 공고, 청년·지역주민은 실제로 받아온 공고
+  const sure = !p.stale && !p.data.virtual && (m === '기업' ? p.data.sample !== true && Number.isInteger(n.version) && !n.unconfirmed && !n.carried : true);
+  return { title: n.title, end: n.applyEnd ?? null, text: n.applyText ?? '', state: n.scheduleState ?? null, at: p.data.updatedAt ?? null, pending: !!p.stale || n.unconfirmed === true, sure };
+}
+function timeMs(v) { // '2026-12-21 10:00:00' 같은 글도 한국시간으로 읽는다
+  const s = String(v ?? '').trim().replace(/^(\d{4})[./]?(\d{2})[./]?(\d{2})(?!\d)/, '$1-$2-$3');
+  const t = Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(s) ? `${s}T00:00:00+09:00` : /(Z|[+-]\d{2}:?\d{2})$/.test(s) ? s : `${s.replace(' ', 'T')}+09:00`);
+  return Number.isFinite(t) ? t : null;
+}
+const kstDay = (t) => new Date(t + 9 * 3600 * 1000).toISOString().slice(0, 10);
+function scrapState(due, start) {
+  const now = Date.now();
+  if ((due?.end && now >= endMs(due.end, due.text)) || due?.state === '마감') return '마감';
+  if (isDate(start) && now < Date.parse(`${start}T00:00:00+09:00`)) return '접수 예정';
+  if (due?.end) return '접수 중';
+  return due?.state === '상시' || (!due?.state && /상시|수시|연중|선착순/.test(due?.text ?? '')) ? '상시 모집' : '일정 미정';
+}
+function scrapView(xs) { // xs: 같은 공고번호의 스크랩 기록(보통 하나)
+  const x = xs[0], id = idOf(x), mode = modeOfId(id), p = POOL[mode], n = p?.by.get(id) ?? null;
+  const e = !n && mode === '기업' ? LEDGER.by?.get(x.noticeKey) ?? null : null, saved = isObj(x.notice) ? x.notice : {};
+  const src = n ?? (isObj(e?.notice) ? e.notice : null), virtual = isVirtual(id);
+  const due = src && !n ? curDue(x, { end: src.applyEnd ?? null, text: src.applyText ?? '', state: src.scheduleState ?? null, at: e.lastSeenAt, pending: false }) : curDue(x, factOf(x));
+  const start = src ? src.applyStart ?? null : saved.start ?? null, state = scrapState(due, start);
+  const saves = xs.flatMap((y) => y.saves), owners = [...new Set(saves.map((s) => { const o = ownerOfSave(s); return isLoose(S.doc, o) ? null : o; }))];
+  const names = owners.map((o) => ownerName(S.doc, o, mode));
+  const mod = [timeMs(n?.srcUpdatedAt), ...[LEDGER.by?.get(x.noticeKey)].flatMap((y) => (y ? [timeMs(y.sourceUpdatedAt), y.versions?.length > 1 ? timeMs(y.versions.at(-1).detectedAt) : null] : []))].filter(Boolean);
+  const notes = [], asOf = (t) => (kstLabel(t) ? `${kstLabel(t)} 기준` : '저장한 때의');
+  if (x.due?.kind) notes.push(`마감일 ${x.due.kind === '없어짐' ? '변경·취소' : x.due.kind}: ${longDay(x.due.prev)} → ${x.due.end ? longDay(x.due.end) : clip(x.due.text || '날짜 없음', 30)}`);
+  if (n?.unconfirmed) notes.push('공고 내용이 바뀌었는지 확인하는 중입니다. 마지막으로 확인된 마감일로 보여 줍니다.');
+  else if (n?.carried) notes.push('이번 수집에서 확인하지 못해 마지막으로 확인한 내용을 보여 줍니다.');
+  if (p?.stale && !n?.unconfirmed) notes.push(S.sampleView && mode === '기업' ? '예시 공고로 보는 중이라 최신 내용인지 확인할 수 없습니다.' : '최신 공고를 읽지 못했습니다. 최신 내용인지 확인할 수 없습니다.');
+  else if (p?.failed) notes.push('공고를 새로 읽지 못해 앞서 읽은 내용을 보여 줍니다.');
+  if (p && !n && !p.stale) {
+    if (virtual && !p.data.virtual) notes.push('가상 공고였습니다. 실제 공고가 연결되어 목록에서 빠졌고, 담을 때 저장한 정보만 보여 줍니다.');
+    else if (state === '마감') notes.push(e ? '신청이 끝난 공고입니다. 마지막으로 확인한 내용입니다.' : `신청이 끝난 공고입니다. ${asOf(saved.asOf)} 정보입니다.`);
+    else if (e?.missing) notes.push(`기업마당 목록에서 보이지 않습니다(마지막 확인 ${kstLabel(e.lastSeenAt) ?? '시각 모름'}). 마감됐다는 뜻은 아니니 원문에서 확인해 주세요.`);
+    else if (mode === '기업' && p.data.fieldStatus?.some((f) => !String(f.status).startsWith('정상'))) notes.push(`일부 분야의 공고를 받지 못해 지금 상태를 확인할 수 없습니다. ${asOf(saved.asOf)} 정보입니다.`);
+    else notes.push(`지금 목록에 없습니다. 마감됐는지는 확인되지 않았습니다. ${saved.title ? `${asOf(saved.asOf)} 정보입니다.` : '저장된 정보가 없습니다.'}`);
+  }
+  return { x, id, key: x.noticeKey, mode, n, virtual, due, start, state, owners, names, notes, known: !!(src || saved.title),
+    title: src?.title ?? saved.title ?? `공고번호 ${id}`, agency: src?.agency ?? saved.agency, operator: src?.operator ?? saved.operator, field: src?.field ?? saved.field, src,
+    region: n ? regionName(n) : saved.region, url: safeUrl(src?.url ?? saved.url), asOf: n ? p.data.updatedAt : e?.lastSeenAt ?? saved.asOf,
+    savedAt: Math.max(0, ...saves.map((s) => timeMs(s.savedAt) ?? 0)), modAt: mod.length ? Math.max(...mod) : null };
+}
+function scrapViews() {
+  const by = new Map();
+  for (const x of S.doc.scraps) if (isScrap(x)) by.set(x.noticeKey, [...(by.get(x.noticeKey) ?? []), x]);
+  return [...by.values()].map(scrapView);
+}
+function dueLabel(v) {
+  if (v.state === '마감') return `<span class="due">마감${v.due?.end ? ` · ${esc(longDay(v.due.end))}` : ''}</span>`;
+  const bits = v.state === '접수 예정' ? [`<span class="due">접수 예정 · ${+v.start.slice(5, 7)}/${+v.start.slice(8, 10)} 시작</span>`] : v.state === '접수 중' ? [`<span class="due">${POOL[v.mode] && !v.n ? '마지막 확인 때 접수 중' : '접수 중'}</span>`] : [];
+  if (!v.due?.end) return bits.join('') + (v.state === '접수 예정' ? '' : `<span class="due">${esc(v.state)}</span>`);
+  const d = daysLeft({ applyEnd: v.due.end });
+  return `${bits.join('')}<span class="due${d <= 1 ? ' now' : d <= 3 ? ' urgent' : ''}">${d === 0 ? '오늘 마감' : `D-${d}`}</span>`;
+}
+function scrapCard(v) {
+  const period = v.due?.text || [v.start, v.due?.end].filter(Boolean).join(' ~ ') || '적혀 있지 않음';
+  return `<article class="row" role="button" tabindex="0" data-scrap="${esc(v.id)}" aria-label="${esc(v.title)} — 눌러서 자세히 보기">
+    <div class="main">
+      <div class="top"><span class="md">${esc(v.mode)}</span>${v.virtual ? '<span class="md v">가상 공고</span>' : ''}${dueLabel(v)}</div>
+      <h3>${esc(v.title)}</h3>
+      <p class="why">${esc([v.agency || '기관 정보 없음', v.region, v.field || '분야 정보 없음'].filter(Boolean).join(' · '))}</p>
+      <p class="why">신청기간: ${esc(clip(period, 80))}</p>
+      <p class="why who">저장 프로필: ${esc(v.names.join(', '))}</p>${SF.sort === 'mod' && v.modAt ? `
+      <p class="why">수정 확인: ${esc(longDay(kstDay(v.modAt)))}</p>` : ''}${v.notes.map((t) => `
+      <p class="why warn">${esc(t)}</p>`).join('')}
+      <div class="links"><button type="button" class="lnk" data-scrap-open>상세보기</button>${v.url ? `<a class="lnk" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">원문 바로가기 ↗</a>` : ''}</div>
+    </div>
+    <button type="button" class="fav" data-scrap-off aria-pressed="true" aria-label="스크랩 해제" title="스크랩 해제">★</button>
+  </article>`;
+}
+function renderScrap() {
+  const all = scrapViews(), modes = Object.keys(MODES);
+  setHtml($('scrapBasis'), modes.filter((m) => all.some((v) => v.mode === m)).map((m) => {
+    const p = POOL[m], when = kstLabel(p?.data?.updatedAt);
+    return `<span${p?.stale ? ' class="warn"' : ''}>${esc(m)}: ${esc(!p ? '공고 확인 중…' : p.stale ? (S.sampleView && m === '기업' ? '예시 공고로 보는 중' : '최신 공고를 읽지 못함') : p.data.virtual ? '가상 공고' : `${when ? `${when} 기준 · ` : ''}${m === '기업' ? p.data.source || '기업마당' : p.data.source || MODES[m].from}`)}</span>`;
+  }).join(''));
+  $('scrapHead').textContent = `스크랩한 공고 ${all.length}건`;
+  if (SF.mode !== 'all' && !modes.includes(SF.mode)) SF.mode = 'all';
+  setHtml($('scrapModes'), [['all', '전체'], ...modes.map((m) => [m, m])].map(([k, t]) => `<button type="button" data-smode="${esc(k)}" aria-pressed="${SF.mode === k}" aria-selected="${SF.mode === k}">${esc(t)}<span class="n">${k === 'all' ? all.length : all.filter((v) => v.mode === k).length}</span></button>`).join(''));
+  const inMode = all.filter((v) => SF.mode === 'all' || v.mode === SF.mode);
+  // 프로필은 고유번호로 구분한다. 이름이 같아도 섞이지 않고, 이름 옆에 모드를 적는다
+  const who = new Map();
+  for (const m of modes) for (const p of profilesOf(S.doc, m)) if (inMode.some((v) => v.owners.includes(p.id))) who.set(p.id, `${nameOf(S.doc, p.id)} (${m})`);
+  for (const v of inMode) v.owners.forEach((o, i) => { if (!who.has(o ?? '-')) who.set(o ?? '-', o ? `${v.names[i]} (${v.mode})` : v.names[i]); });
+  if (SF.pid !== 'all' && !who.has(SF.pid)) SF.pid = 'all';
+  const opts = (list, on) => list.map(([k, t]) => `<option value="${esc(k)}"${on === k ? ' selected' : ''}>${esc(t)}</option>`).join('');
+  setHtml($('sPid'), opts([['all', '모든 프로필'], ...who], SF.pid));
+  setHtml($('sState'), opts([['all', '모든 접수 상태'], ...SCRAP_STATES.map((x) => [x, x])], SF.state));
+  setHtml($('sSort'), opts(Object.entries(SCRAP_SORTS), SF.sort));
+  $('sPid').value = SF.pid; $('sState').value = SF.state; $('sSort').value = SF.sort;
+  if ($('sQ').value !== SF.q) $('sQ').value = SF.q;
+  if (!all.length) { setHtml($('scrapList'), emptyHtml('스크랩한 공고가 없습니다', " '맞춤 공고 찾기'에서 공고 오른쪽의 ☆를 누르면 여기에 모입니다. 기업·청년·지역주민 모드에서 담은 공고를 한곳에서 볼 수 있습니다.", { go: 'find', label: '공고 찾아보기' })); return; }
+  const flat = (t) => String(t ?? '').toLowerCase().replace(/\s+/g, ''), words = SF.q.trim().split(/\s+/).filter(Boolean).map(flat);
+  const shown = inMode.filter((v) => (SF.pid === 'all' || v.owners.some((o) => (o ?? '-') === SF.pid)) && (SF.state === 'all' || v.state === SF.state)
+    && (!words.length || ((t) => words.every((w) => t.includes(w)))([v.title, v.agency, v.operator, v.field, ...v.names].map(flat).join('\n'))));
+  if (!shown.length) { setHtml($('scrapList'), emptyHtml('이 조건에 맞는 스크랩이 없습니다', ' 검색어나 필터를 바꿔 보세요.', { go: 'reset', label: '필터 초기화' })); return; }
+  // 정렬: [묶음 순서, 묶음 이름, 견줄 값]. 알 수 없는 것은 뒤 묶음으로 따로 모은다
+  const end = (v) => (v.due?.end ? endMs(v.due.end, v.due.text) : Infinity);
+  const byDue = (v) => (v.state === '접수 중' ? [0, '마감일이 남은 공고', end(v)] : v.state === '접수 예정' ? [1, '접수 예정', end(v)] : v.state === '마감' ? [3, '마감된 공고', -(v.due?.end ? end(v) : 0)] : [2, '마감일이 정해지지 않은 공고', 0]);
+  const rank = {
+    due: byDue, saved: (v) => (v.savedAt ? [0, '', -v.savedAt] : [1, '저장한 시각을 알 수 없는 공고', 0]), title: () => [0, '', 0],
+    mod: (v) => (v.modAt ? [0, '', -v.modAt] : [1, '수정 시각을 알 수 없는 공고', 0]), mode: (v) => [modes.indexOf(v.mode), v.mode, byDue(v)[0] * 1e15 + Math.min(byDue(v)[2], 9e14)],
+  }[SF.sort];
+  const rows = shown.map((v) => ({ v, r: rank(v) })).sort((a, b) => a.r[0] - b.r[0] || (a.r[2] === b.r[2] ? 0 : a.r[2] - b.r[2]) || a.v.title.localeCompare(b.v.title, 'ko') || a.v.id.localeCompare(b.v.id));
+  setHtml($('scrapList'), rows.map(({ v, r }, i) => (r[1] && r[1] !== rows[i - 1]?.r[1] ? `<div class="sub-head">${esc(r[1])} ${rows.filter((y) => y.r[1] === r[1]).length}건</div>` : '') + scrapCard(v)).join(''));
+}
+$('scrapModes').addEventListener('click', (e) => { const b = e.target.closest('[data-smode]'); if (!b) return; SF.mode = b.dataset.smode; renderScrap(); document.querySelector(`[data-smode="${SF.mode}"]`)?.focus(); });
+$('sQ').addEventListener('input', (e) => { SF.q = e.target.value; renderScrap(); });
+for (const [id, k] of [['sPid', 'pid'], ['sState', 'state'], ['sSort', 'sort']]) $(id).addEventListener('change', (e) => { SF[k] = e.target.value; renderScrap(); readLedger(); });
+const resetScrap = () => { Object.assign(SF, SF0); $('sQ').value = ''; renderScrap(); };
+$('sReset').addEventListener('click', resetScrap);
+$('scrapList').addEventListener('click', (e) => {
+  const go = e.target.closest('[data-go]')?.dataset.go;
+  if (go === 'reset') { resetScrap(); return; }
+  if (go === 'find') { showView('find'); return; }
+  const id = e.target.closest('[data-scrap]')?.dataset.scrap;
+  if (!id || e.target.closest('a')) return;
+  if (e.target.closest('[data-scrap-off]')) dropScrap(id); else openScrap(id);
+});
+$('scrapList').addEventListener('keydown', (e) => { if (e.target.matches('[data-scrap]') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openScrap(e.target.dataset.scrap); } });
+
+// ── 스크랩 해제: 어느 프로필의 기록을 뺄지 고른다. 모두 빼면 목록에서 사라지므로 먼저 확인한다. 점검표 기록은 지우지 않는다
+async function dropScrap(id) {
+  const v = scrapViews().find((y) => y.id === id);
+  if (!v) return;
+  let who = v.owners;
+  if (v.owners.length > 1) {
+    const how = await ask('어느 프로필의 스크랩을 해제할까요?', `'${clip(v.title, 80)}'\n\n고른 프로필의 스크랩만 해제하고, 다른 프로필의 스크랩은 그대로 둡니다.`, [{ id: 'go', label: '해제', cls: 'primary' }, CANCEL],
+      { label: `저장 프로필 (${v.mode})`, options: [...v.owners.map((o, i) => ({ id: o ?? '-', label: v.names[i] })), { id: 'all', label: '모든 프로필에서 해제' }] });
+    if (how !== 'go') return;
+    const pick = $('askPick').value;
+    if (pick !== 'all') who = v.owners.filter((o) => (o ?? '-') === pick);
+  }
+  if (who.length === v.owners.length && await ask('스크랩을 완전히 해제할까요?', `'${clip(v.title, 80)}'\n저장 프로필: ${v.names.join(', ')}\n\n스크랩한 공고 목록에서 사라지고 마감 알림도 새로 만들지 않습니다.${v.n ? '' : '\n지금 공고 목록에 없는 공고라 다시 담을 수 없습니다.'}${v.mode === '기업' ? '\n점검표 기록은 지우지 않습니다.' : ''}`,
+    [{ id: 'go', label: '해제', cls: 'danger' }, CANCEL]) !== 'go') return;
+  const ok = saveSafe((d) => {
+    const of = d.scraps.filter((x) => isScrap(x) && idOf(x) === id);
+    for (const x of of) x.saves = x.saves.filter((s) => { const o = ownerOfSave(s); return !who.includes(isLoose(d, o) ? null : o); });
+    d.scraps = d.scraps.filter((x) => !(of.includes(x) && !x.saves.length));
+  });
+  render();
+  $('viewTitle').focus({ preventScroll: true });
+  toast(ok ? (who.length === v.owners.length ? '스크랩을 해제했습니다.' : `'${who.map((o) => ownerName(S.doc, o, v.mode)).join(', ')}'의 스크랩만 해제했습니다.`) : FAIL_MSG, !ok);
+}
+
+// ── 다른 모드의 상세: 그 스크랩을 담은 모드·프로필로 잠깐 바꿔 계산하고 바로 되돌린다. 고른 모드·프로필은 저장도 화면도 바뀌지 않는다
+const CTX = ['mode', 'companyId', 'profileId', 'my', 'notices', 'results', 'selectedId', 'fallback', 'partOf', 'sample'];
+const nowCtx = () => Object.fromEntries(CTX.map((k) => [k, S[k]]));
+function inCtx(fn) {
+  const c = S.sheetCtx;
+  if (!c || S.inCtx) return fn();
+  const was = nowCtx();
+  Object.assign(S, c.vals); S.inCtx = true;
+  try { return fn(); } finally {
+    c.vals = nowCtx();
+    Object.assign(S, was); S.inCtx = false;
+    syncUser();
+    if (S.redraw && !S.sheet) { S.redraw = false; render(); } else renderSettings();
+  }
+}
+const ctxOf = (v, owner) => ({ id: v.id, owner, vals: { mode: v.mode, companyId: owner.startsWith('demo:') ? owner.slice(5) : 'my', profileId: owner.startsWith('demo:') ? null : owner, my: null,
+  notices: { ...POOL[v.mode].data, items: [v.n] }, results: [], selectedId: v.id, fallback: false, partOf: null, sample: false } });
+// 그 프로필 기준의 판정 한 건. 프로필 정보를 읽을 수 없으면 null
+function judgeAs(ctx) {
+  const keep = S.sheetCtx;
+  S.sheetCtx = ctx;
+  try { return inCtx(() => { syncUser(); if (!currentCompany()) return null; S.partOf = S.my?.region?.sido ?? null; S.results = compute() ?? []; return S.results[0] ?? null; }); } catch (e) { console.error(e); return null; } finally { S.sheetCtx = keep; }
+}
+async function openScrap(id, owner = null) {
+  if (isPeople(modeOfId(id))) await loadRegions();
+  const v = scrapViews().find((y) => y.id === id);
+  if (!v) { toast('스크랩이 해제된 공고입니다.', true); return; }
+  const can = v.n && (isPeople(v.mode) || S.rules) ? v.owners.filter((o) => o && (!o.startsWith('demo:') || S.companies.some((c) => c.id === o.slice(5)))) : [];
+  const list = can.map((o) => { const ctx = ctxOf(v, o), r = judgeAs(ctx); return { o, ctx, r, name: ownerName(S.doc, o, v.mode) }; }).filter((y) => y.r);
+  const pick = list.find((y) => y.o === owner) ?? list.find((y) => y.o === ownerNow()) ?? list[0];
+  if (!pick) { S.sheetCtx = null; infoSheet(v); return; }
+  S.sheetCtx = Object.assign(pick.ctx, { list: list.map((y) => ({ o: y.o, name: y.name, status: y.r.status })), mode: v.mode, notes: v.notes, virtual: v.virtual });
+  inCtx(() => openDetail(id));
+}
+// 상세 맨 위: 누구 기준의 판정인지. 여러 프로필이 담았으면 프로필마다 판정을 나눠 보여 주고 골라 볼 수 있다
+function ownersHtml() {
+  const { list, owner, mode, notes } = S.sheetCtx;
+  return `<div class="by">${list.length > 1 ? `<p>${esc(mode)} 공고 · 이 공고를 담은 프로필마다 판정이 다를 수 있습니다. 아래는 고른 프로필 기준입니다.</p>${list.map((y) => `<button type="button" class="btn ghost" data-by="${esc(y.o)}" aria-pressed="${y.o === owner}"><span>${esc(y.name)}</span><span class="st ${ST_CLASS[y.status]}">${esc(y.status)}</span></button>`).join('')}`
+    : `<p>${esc(mode)} 공고 · 저장 프로필 <b>${esc(list[0].name)}</b> 기준의 판정입니다.</p>`}${notes.map((t) => `<p>${esc(t)}</p>`).join('')}</div>`;
+}
+$('sheetBody').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-by]');
+  if (b && S.sheetCtx) openScrap(S.sheetCtx.id, b.dataset.by).then(() => [...document.querySelectorAll('[data-by]')].find((y) => y.dataset.by === b.dataset.by)?.focus());
+});
+// 지금 목록에 없는 공고 등 판정할 수 없는 스크랩: 남아 있는 정보만 보여 준다(없는 내용은 지어내지 않는다)
+function infoSheet(v) {
+  const n = v.src ?? {}, none = '저장된 정보 없음', checks = S.doc.checks.filter((x) => isDone(x) && idOf(x) === v.id).length;
+  const sec = (h, t) => (String(t ?? '').trim() ? `<h4>${esc(h)}</h4><div class="txt">${esc(String(t).trim())}</div>` : '');
+  openSheet('detail', '공고 자세히 보기', `<h3 class="t">${esc(v.title)}</h3>
+    <div class="st-line"><span class="md">${esc(v.mode)}</span>${v.virtual ? '<span class="md v">가상 공고</span>' : ''}${dueLabel(v)}</div>
+    <div class="by">${[...v.notes, v.n ? '이 공고를 담은 프로필의 정보를 확인할 수 없어 맞춤 판정을 하지 않았습니다.' : '지금 목록에 없어 맞춤 판정을 하지 않았습니다.'].map((t) => `<p>${esc(t)}</p>`).join('')}</div>
+    <dl class="facts">
+      <dt>신청기간</dt><dd>${esc(v.due?.text || [v.start, v.due?.end].filter(Boolean).join(' ~ ') || none)}</dd>
+      <dt>기관</dt><dd>${esc([v.agency, v.operator !== v.agency ? v.operator : null].filter(Boolean).join(' · ') || none)}</dd>
+      <dt>분야</dt><dd>${esc(v.field || none)}</dd>
+      <dt>저장 프로필</dt><dd>${esc(v.names.join(', '))}</dd>
+      <dt>마지막 확인</dt><dd>${esc(kstLabel(v.asOf) ?? '시각 정보 없음')}</dd>
+      ${checks ? `<dt>점검표</dt><dd>체크 ${checks}개가 그대로 저장되어 있습니다</dd>` : ''}
+    </dl>
+    <div class="actions">${v.url ? `<a class="btn ghost" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">원문 바로가기 ↗</a>` : `<p class="none">${v.virtual ? '가상 공고라 원문이 없습니다.' : '저장된 원문 주소가 없습니다.'}</p>`}</div>
+    ${sec('지원 대상', n.target)}${sec('개요', n.summary)}${sec('신청 방법', n.howToApply)}${sec('문의처', n.contact)}`);
+}
+
+// ── 알림: 앱이 열려 있을 때만 확인한다. 알림 번호가 공고·마감일로 정해져 여러 번 확인해도 겹치지 않는다(만드는 규칙은 alerts.js)
+function checkAlerts() {
+  const cur = readDoc();
+  if (cur.state === 'none' && S.persisted) return; // 다른 창에서 전체 삭제함
+  const base = cur.state === 'ok' && !S.unsaved.length && !S.lock ? cur.doc : S.doc;
+  const facts = new Map(base.scraps.filter(isScrap).map((x) => [x.noticeKey, factOf(x)]).filter(([, f]) => f));
+  const now = Date.now(), run = (d) => applyAlerts(d, d.scraps.filter(isScrap), facts, now);
+  if (run(copyOf(base))) saveUser(run, true); else drawBell(); // 날짜가 지나면 남은 기간 글도 바뀐다
+}
+const subj = (t) => { const c = String(t).trim().slice(-1).charCodeAt(0) - 0xAC00; return c >= 0 && c < 11172 ? (c % 28 ? '이' : '가') : '이(가)'; }; // 받침에 맞는 조사
+const bell = { open: false, only: 'all', max: 50 };
+function alertHtml(a, views) {
+  const id = a.key.startsWith('bizinfo:') ? a.key.slice(8) : a.key, v = views.get(a.key), end = isDate(a.end) ? a.end : null, now = Date.now();
+  const over = end && now >= endMs(end, a.text), d = end ? daysLeft({ applyEnd: end }) : null, t = end ? timeOf(end, a.text) : '';
+  const left = !end ? '' : over ? '신청이 마감되었습니다.' : d === 0 ? `오늘${t} 마감됩니다.` : d === 1 ? `내일${t} 마감됩니다.` : `마감까지 ${d}일 남았습니다.`;
+  const moved = v && (v.due?.end ?? null) !== end, title = `'${esc(clip(v?.title ?? a.title ?? id, 80))}'`;
+  const day = (x) => esc(longDay(x)), was = a.from ? day(a.from) : '정해지지 않음';
+  const body = a.kind === 'd1'
+    ? [moved ? '이전 마감일 알림' : over ? '마감됨' : d === 0 ? '오늘 마감' : '마감 임박', `스크랩한 ${title}${moved ? '의 이전 마감일 알림입니다.' : over ? '의 신청이 마감되었습니다.' : `${subj(v?.title ?? a.title ?? id)} ${left}`}`, `신청 마감일 ${day(end)}${t}`]
+    : [{ 연장: '마감일 연장', 단축: '마감일 단축', 확정: '마감일 확정' }[a.what] ?? '마감일 변경·취소',
+      `스크랩한 ${title}의 ${{ 연장: '신청 마감일이 연장되었습니다.', 단축: '신청 마감일이 앞당겨졌습니다. 신청 준비 일정을 다시 확인해 주세요.', 확정: '신청 마감일이 정해졌습니다.' }[a.what] ?? '신청 마감일이 없어졌습니다. 변경 또는 취소됐을 수 있으니 원문에서 확인해 주세요.'}`,
+      `변경 전 ${was} → 변경 후 ${end ? `${day(end)}${t}` : esc(clip(a.text || '날짜 없음', 30))}`, ...(moved || !left ? [] : [left])];
+  const [head, ...lines] = body;
+  return `<article class="al${a.readAt ? '' : ' new'}" data-al="${esc(a.id)}"><p><b>${a.readAt ? '' : '● '}${esc(head)}</b> <span class="md">${esc(modeOfId(id))}</span>${isVirtual(id) ? ' <span class="md v">가상 공고</span>' : ''}<span class="sr">${a.readAt ? '읽은 알림' : '읽지 않은 알림'}</span></p>
+    ${lines.map((x) => `<p>${x}</p>`).join('')}
+    ${moved ? `<p class="old">그 뒤 마감일이 바뀌었습니다. 지금 마감일: ${v.due?.end ? day(v.due.end) : '정해지지 않음'}</p>` : ''}
+    <p class="muted">${v ? `저장 프로필 ${esc(v.names.join(', '))}` : '스크랩을 해제한 공고입니다'} · ${esc(kstLabel(a.at) ?? '')} 알림</p>
+    <div class="links">${v ? `<button type="button" class="lnk" data-al-open="${esc(id)}">${a.kind === 'd1' ? '공고 확인하기' : '변경된 공고 확인하기'}</button>` : ''}${a.readAt ? '' : '<button type="button" class="lnk" data-al-read>읽음</button>'}<button type="button" class="lnk" data-al-del>삭제</button></div></article>`;
+}
+function drawBell() {
+  const all = alertItems(S.doc), fresh = all.filter((a) => !a.readAt);
+  $('bellN').hidden = !fresh.length; $('bellN').textContent = fresh.length > 99 ? '99+' : String(fresh.length);
+  $('btnBell').setAttribute('aria-label', fresh.length ? `알림, 읽지 않은 알림 ${fresh.length}개` : '알림, 읽지 않은 알림 없음');
+  if (!bell.open) return;
+  for (const b of document.querySelectorAll('[data-bell]')) { const k = b.dataset.bell; b.textContent = `${k === 'all' ? '전체' : '읽지 않음'} ${(k === 'all' ? all : fresh).length}`; b.setAttribute('aria-selected', String(bell.only === k)); b.setAttribute('aria-pressed', String(bell.only === k)); }
+  $('bellRead').disabled = !fresh.length;
+  for (const c of document.querySelectorAll('[data-alert]')) c.checked = alertOn(S.doc, c.dataset.alert);
+  const list = bell.only === 'all' ? all : fresh, views = new Map(scrapViews().map((v) => [v.key, v]));
+  setHtml($('bellList'), list.length ? list.slice(0, bell.max).map((a) => alertHtml(a, views)).join('') + (list.length > bell.max ? '<div class="empty"><button type="button" class="btn ghost" id="bellMore">이전 알림 더 보기</button></div>' : '')
+    : emptyHtml(bell.only === 'all' ? '받은 알림이 없습니다' : '읽지 않은 알림이 없습니다', ' 스크랩한 공고의 마감이 하루 앞으로 다가오거나 마감일이 바뀌면 알려 드립니다.'));
+}
+function openBell() { Object.assign(bell, { open: true, max: 50 }); $('bell').hidden = false; $('btnBell').setAttribute('aria-expanded', 'true'); checkAlerts(); $('bellList').scrollTop = 0; $('bellClose').focus({ preventScroll: true }); }
+function closeBell(back = false) {
+  if (!bell.open) return;
+  bell.open = false; $('bell').hidden = true; $('bellSet').hidden = true;
+  $('bellSetBtn').setAttribute('aria-expanded', 'false'); $('btnBell').setAttribute('aria-expanded', 'false');
+  if (back) $('btnBell').focus({ preventScroll: true });
+}
+$('btnBell').addEventListener('click', () => (bell.open ? closeBell(true) : openBell()));
+$('bellClose').addEventListener('click', () => closeBell(true));
+document.addEventListener('click', (e) => { if (bell.open && !e.composedPath().some((x) => x === $('bell') || x === $('btnBell'))) closeBell(); });
+$('bellRead').addEventListener('click', () => { const now = new Date().toISOString(), ids = alertItems(S.doc).map((a) => a.id); saveUser((d) => readAlerts(d, ids, now)); });
+$('bellSetBtn').addEventListener('click', () => { const on = $('bellSet').hidden; $('bellSet').hidden = !on; $('bellSetBtn').setAttribute('aria-expanded', String(on)); });
+$('bellSet').addEventListener('change', (e) => { const k = e.target.dataset.alert, on = e.target.checked; if (!k) return; saveUser((d) => setAlert(d, k, on)); checkAlerts(); });
+$('bell').addEventListener('click', (e) => {
+  const tab = e.target.closest('[data-bell]');
+  if (tab) { bell.only = tab.dataset.bell; bell.max = 50; drawBell(); return; }
+  if (e.target.closest('#bellMore')) { bell.max += 50; drawBell(); return; }
+  const id = e.target.closest('[data-al]')?.dataset.al, now = new Date().toISOString(), open = e.target.closest('[data-al-open]')?.dataset.alOpen;
+  if (!id) return;
+  if (e.target.closest('[data-al-del]')) { saveUser((d) => dropAlert(d, id, now)); $('bellClose').focus({ preventScroll: true }); return; } // 알림만 지운다. 스크랩·점검표는 그대로다
+  if (!open && !e.target.closest('[data-al-read]')) return;
+  saveUser((d) => readAlerts(d, [id], now));
+  if (open) { closeBell(true); openScrap(open); }
+});
+
 // ───────── 확인 창: 고른 버튼의 id를 돌려준다 (Esc·바깥 닫기는 'cancel'). 글은 textContent로만 넣는다
 function ask(title, msg, buttons, pick) { // pick: { options, note(id) } 기업을 고르는 상자. 고른 값은 $('askPick').value
   const d = $('ask');
-  $('askPickLbl').textContent = `${MODES[S.mode].noun} 프로필`;
+  $('askPickLbl').textContent = pick?.label ?? `${MODES[S.mode].noun} 프로필`;
   $('askTitle').textContent = title;
   $('askMsg').textContent = msg;
   $('askBtns').replaceChildren(...buttons.map((b) => {
@@ -3251,6 +3634,7 @@ $('btnSample').addEventListener('click', async () => {
 $('btnSampleView').addEventListener('click', async () => {
   S.sampleView = !S.sampleView;
   S.lastRaw = null;
+  setTimeout(() => syncPools(true), 0);
   if (S.sampleView) {
     store(LS.sampleView, true);
     S.notices = FB.notices ?? null; S.fallback = false;
@@ -3313,6 +3697,7 @@ $('restoreFile').addEventListener('change', async (e) => {
   showView('find', true);
   render();
   window.scrollTo({ top: 0, behavior: 'smooth' });
+  syncPools(true);
   if (S.persisted) { toast('백업 파일로 복원했습니다.'); await askLoose(); }
 });
 
