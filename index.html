@@ -125,6 +125,44 @@
   .inline { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; min-height: 44px; }
   .inline label { display: flex; align-items: center; gap: 6px; font-weight: 400; margin: 0; min-height: 44px; }
   .inline input { width: 20px; height: 20px; }
+  /* 내 회사 입력: 영역 구분 · 업종 고르기 · 인증정보 */
+  .opt { margin-left: 6px; font-size: var(--fs-s); font-weight: 400; color: var(--muted); }
+  .form-key { margin: 0; font-size: var(--fs-s); color: var(--muted); }
+  .form-key .req { color: var(--red); }
+  .fs { display: grid; gap: 14px; min-width: 0; border-top: 1px solid var(--line); padding-top: 14px; }
+  .fs > *, .fs-in > *, .row2 > * { min-width: 0; }
+  .fs h3 { margin: 0; font-size: var(--fs-m); font-weight: 800; color: var(--navy); }
+  .fs-in { display: grid; gap: 14px; }
+  .fs-in > .hint { font-size: var(--fs-s); color: var(--muted); }
+  details.fs { display: block; padding-top: 0; }
+  details.fs > summary { list-style: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; min-height: 52px; padding: 8px 0; cursor: pointer; }
+  details.fs > summary::-webkit-details-marker { display: none; }
+  .cert-sum { flex: 1 0 100%; font-size: var(--fs-s); color: var(--muted); }
+  .cert-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; align-items: start; }
+  .field input[type=date] { width: 100%; min-height: 44px; padding: 8px 10px; border: 1.5px solid #C9D1DF; border-radius: 10px; background: #fff; }
+  .field input[type=date][aria-invalid=true] { border-color: var(--red); background: #FFF6F6; }
+  .until { margin-top: 8px; }
+  .field .hint.expired { color: var(--check); font-weight: 700; }
+  .field select:disabled { background: #F0F2F6; color: var(--muted); }
+  .pick { display: grid; gap: 8px; min-width: 0; }
+  .pick .now { padding: 8px 12px; border-radius: 10px; background: #F0F4FA; color: var(--navy); font-weight: 700; }
+  .pick .now small { display: block; font-size: var(--fs-s); font-weight: 400; color: var(--muted); }
+  .pick .row2 { gap: 8px 14px; }
+  .pick .field label { font-weight: 400; font-size: var(--fs-s); }
+  .found { max-height: 264px; overflow-y: auto; border: 1.5px solid #C9D1DF; border-radius: 10px; background: #fff; }
+  .found button { display: block; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; border-top: 1px solid var(--line); background: none; color: #1d2433; text-align: left; }
+  .found button:first-child { border-top: 0; }
+  .found button:hover { background: #F8FAFD; }
+  .found button:focus-visible { outline-offset: -3px; }
+  .found p { margin: 0; padding: 8px 12px; font-size: var(--fs-s); color: var(--muted); }
+  .subs { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+  .subs:empty { display: none; }
+  .subs li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 4px 6px 4px 12px; border: 1px solid var(--line); border-radius: 10px; }
+  .subs li > span { flex: 1 1 180px; min-width: 0; }
+  .subs li.editing { background: #F1F5FB; }
+  .subs .btn { padding: 0 12px; font-size: var(--fs-s); border: 0; background: none; }
+  .subs .btn:hover { background: var(--bg); }
+  .sub-edit { display: grid; gap: 8px; margin-bottom: 8px; padding: 12px; border: 1.5px solid #C9D1DF; border-radius: 10px; }
   .privacy { font-size: var(--fs-s); background: #F0F4FA; border-radius: 10px; padding: 10px 12px; color: var(--navy); margin: 0; }
 
   /* ② 결과 상자 */
@@ -321,81 +359,202 @@
   <section class="box" id="formBox" aria-labelledby="h-form" hidden>
     <h2 id="h-form">내 회사 정보 <span class="small muted" style="font-weight:400">가상 데이터로 넣어 주세요</span></h2>
     <form class="my" id="myForm" novalidate>
-      <div class="field">
-        <label for="f-name">회사 이름</label>
-        <input type="text" id="f-name" maxlength="30" placeholder="예: 우리 회사 (비워 두면 '내 회사')">
-        <div class="err" id="e-name" hidden></div>
-      </div>
-      <div class="field">
-        <label for="f-region">소재지(시·군)<span class="req">*</span></label>
-        <select id="f-region"></select>
-        <div class="hint">경기도는 시·군까지, 다른 시·도는 시·도만 고릅니다.</div>
-        <div class="err" id="e-region" hidden></div>
-      </div>
-      <div class="row2">
+      <p class="hint form-key"><span class="req">*</span> 표시는 꼭 입력해야 합니다. 나머지는 비워 두어도 저장됩니다.</p>
+      <section class="fs" aria-labelledby="h-fs1">
+        <h3 id="h-fs1">기업 기본정보</h3>
         <div class="field">
-          <label for="f-founded">설립연도</label>
-          <input type="text" id="f-founded" inputmode="numeric" maxlength="4" placeholder="예: 2024">
-          <div class="inline" style="min-height:36px"><label><input type="checkbox" id="f-prestart"> 아직 설립 전(예비창업)</label></div>
-          <div class="err" id="e-founded" hidden></div>
+          <label for="f-name">회사 이름<span class="opt">선택</span></label>
+          <input type="text" id="f-name" maxlength="30" placeholder="예: 우리 회사 (비워 두면 '내 회사')">
+          <div class="err" id="e-name" hidden></div>
         </div>
         <div class="field">
-          <label for="f-stage">창업 단계<span class="req">*</span></label>
-          <select id="f-stage">
-            <option value="">고르세요</option>
-            <option value="예비창업">예비창업(설립 전)</option>
-            <option value="초기">초기(대략 3년 이내)</option>
-            <option value="도약">도약(대략 3~7년)</option>
-            <option value="성장">성장(7년 넘음)</option>
-            <option value="재창업">재창업</option>
-          </select>
-          <div class="err" id="e-stage" hidden></div>
+          <label for="f-region">소재지(시·군)<span class="req">*</span></label>
+          <select id="f-region"></select>
+          <div class="hint">경기도는 시·군까지, 다른 시·도는 시·도만 고릅니다.</div>
+          <div class="err" id="e-region" hidden></div>
         </div>
-      </div>
-      <div class="field">
-        <label for="f-industry">업종<span class="req">*</span></label>
-        <input type="text" id="f-industry" maxlength="40" placeholder="예: 소프트웨어 개발, 외식업, 농식품 가공">
-        <div class="err" id="e-industry" hidden></div>
-      </div>
-      <div class="field">
-        <label for="f-keywords">키워드</label>
-        <input type="text" id="f-keywords" maxlength="200" placeholder="쉼표로 나눠 적기. 예: 앱, 플랫폼, 인공지능">
-        <div class="hint">공고 글에 이 낱말이 있으면 위로 올려 보여 줍니다(최대 10개).</div>
-        <div class="err" id="e-keywords" hidden></div>
-      </div>
-      <div class="row2">
-        <div class="field">
-          <label for="f-revenue">매출(억 원)</label>
-          <input type="text" id="f-revenue" inputmode="decimal" maxlength="8" placeholder="예: 2 또는 0.8">
-          <div class="err" id="e-revenue" hidden></div>
-        </div>
-        <div class="field">
-          <label for="f-employees">직원 수(명)</label>
-          <input type="text" id="f-employees" inputmode="numeric" maxlength="6" placeholder="예: 5">
-          <div class="err" id="e-employees" hidden></div>
-        </div>
-      </div>
-      <div class="field">
-        <label for="f-age">대표 나이(만)<span class="req">*</span></label>
-        <input type="text" id="f-age" inputmode="numeric" maxlength="3" placeholder="예: 35">
-        <div class="err" id="e-age" hidden></div>
-      </div>
-      <div class="row2">
-        <div class="field">
-          <span class="lbl" id="l-disabled">장애인 기업인가요?</span>
-          <div class="inline" role="radiogroup" aria-labelledby="l-disabled">
-            <label><input type="radio" name="disabled" value="yes"> 예</label>
-            <label><input type="radio" name="disabled" value="no" checked> 아니오</label>
+        <div class="row2">
+          <div class="field">
+            <label for="f-founded">설립연도<span class="opt">선택</span></label>
+            <input type="text" id="f-founded" inputmode="numeric" maxlength="4" placeholder="예: 2024">
+            <div class="inline" style="min-height:36px"><label><input type="checkbox" id="f-prestart"> 아직 설립 전(예비창업)</label></div>
+            <div class="err" id="e-founded" hidden></div>
+          </div>
+          <div class="field">
+            <label for="f-stage">창업 단계<span class="req">*</span></label>
+            <select id="f-stage">
+              <option value="">고르세요</option>
+              <option value="예비창업">예비창업(설립 전)</option>
+              <option value="초기">초기(대략 3년 이내)</option>
+              <option value="도약">도약(대략 3~7년)</option>
+              <option value="성장">성장(7년 넘음)</option>
+              <option value="재창업">재창업</option>
+            </select>
+            <div class="err" id="e-stage" hidden></div>
           </div>
         </div>
-        <div class="field">
-          <span class="lbl" id="l-restart">재창업인가요?</span>
-          <div class="inline" role="radiogroup" aria-labelledby="l-restart">
-            <label><input type="radio" name="restart" value="yes"> 예</label>
-            <label><input type="radio" name="restart" value="no" checked> 아니오</label>
+        <div class="row2">
+          <div class="field">
+            <label for="f-age">대표 나이(만)<span class="req">*</span></label>
+            <input type="text" id="f-age" inputmode="numeric" maxlength="3" placeholder="예: 35">
+            <div class="err" id="e-age" hidden></div>
+          </div>
+          <div class="field">
+            <label for="f-size">기업 규모<span class="opt">선택</span></label>
+            <select id="f-size">
+              <option value="">선택하지 않음</option>
+              <option>소기업</option>
+              <option>중기업</option>
+              <option>중견기업</option>
+              <option>대기업</option>
+              <option>기타</option>
+              <option>잘 모르겠음</option>
+            </select>
+            <div class="hint">소상공인 여부는 아래 '기업 특성'에서 따로 고릅니다.</div>
           </div>
         </div>
-      </div>
+      </section>
+      <section class="fs" aria-labelledby="h-fs2">
+        <h3 id="h-fs2">사업 및 업종정보</h3>
+        <div class="field" id="indMain" role="group" aria-labelledby="l-industry">
+          <span class="lbl" id="l-industry">주업종<span class="req">*</span></span>
+          <div data-pick></div>
+          <div class="err" id="e-industry" hidden></div>
+        </div>
+        <div class="field" id="indSub" role="group" aria-labelledby="l-subs">
+          <span class="lbl" id="l-subs">부업종<span class="opt">선택</span></span>
+          <ul class="subs" id="subList"></ul>
+          <div class="sub-edit" id="subEdit" hidden>
+            <div data-pick></div>
+            <div class="err" id="e-subs" hidden></div>
+            <div class="btn-row">
+              <button type="button" class="btn ghost" id="subOk">부업종 등록</button>
+              <button type="button" class="btn ghost" id="subCancel">취소</button>
+            </div>
+          </div>
+          <button type="button" class="btn ghost" id="subAdd">+ 부업종 추가</button>
+          <div class="hint">부업종은 저장만 하며 아직 공고 판정에는 쓰지 않습니다.</div>
+        </div>
+        <div class="field">
+          <label for="f-keywords">키워드<span class="opt">선택</span></label>
+          <input type="text" id="f-keywords" maxlength="200" placeholder="쉼표로 나눠 적기. 예: 앱, 플랫폼, 인공지능">
+          <div class="hint">공고 글에 이 낱말이 있으면 위로 올려 보여 줍니다(최대 10개).</div>
+          <div class="err" id="e-keywords" hidden></div>
+        </div>
+      </section>
+      <section class="fs" aria-labelledby="h-fs3">
+        <h3 id="h-fs3">기업 현황</h3>
+        <div class="row2">
+          <div class="field">
+            <label for="f-revenue">매출(억 원)<span class="opt">선택</span></label>
+            <input type="text" id="f-revenue" inputmode="decimal" maxlength="8" placeholder="예: 2 또는 0.8">
+            <div class="err" id="e-revenue" hidden></div>
+          </div>
+          <div class="field">
+            <label for="f-employees">직원 수(명)<span class="opt">선택</span></label>
+            <input type="text" id="f-employees" inputmode="numeric" maxlength="6" placeholder="예: 5">
+            <div class="err" id="e-employees" hidden></div>
+          </div>
+        </div>
+      </section>
+      <details class="fs" id="fsCert">
+        <summary><h3>기업 특성 및 인증정보<span class="opt">선택</span></h3><span class="arrow">▸</span><span class="cert-sum" id="certSum"></span></summary>
+        <div class="fs-in">
+          <div class="cert-grid">
+            <div class="field">
+              <label for="f-certWoman">여성기업 확인 여부</label>
+              <select id="f-certWoman" data-cert="certWoman">
+                <option value="">미입력</option>
+                <option value="yes">보유</option>
+                <option value="no">미보유</option>
+                <option value="pending">확인 중</option>
+                <option value="unknown">잘 모르겠음</option>
+              </select>
+              <div class="until" id="u-certWoman" hidden>
+                <label for="f-certWomanUntil">유효기간 만료일<span class="opt">알 때만</span></label>
+                <input type="date" id="f-certWomanUntil" min="1990-01-01" max="2099-12-31" data-until="certWoman">
+                <div class="hint expired" id="x-certWoman" hidden></div>
+                <div class="err" id="e-certWomanUntil" hidden></div>
+              </div>
+            </div>
+            <div class="field">
+              <label for="f-certSocial">사회적기업 인증 여부</label>
+              <select id="f-certSocial" data-cert="certSocial">
+                <option value="">미입력</option>
+                <option value="yes">보유</option>
+                <option value="no">미보유</option>
+                <option value="pending">확인 중</option>
+                <option value="unknown">잘 모르겠음</option>
+              </select>
+              <div class="until" id="u-certSocial" hidden>
+                <label for="f-certSocialUntil">유효기간 만료일<span class="opt">알 때만</span></label>
+                <input type="date" id="f-certSocialUntil" min="1990-01-01" max="2099-12-31" data-until="certSocial">
+                <div class="hint expired" id="x-certSocial" hidden></div>
+                <div class="err" id="e-certSocialUntil" hidden></div>
+              </div>
+            </div>
+            <div class="field">
+              <label for="f-certPreSocial">예비사회적기업 지정 여부</label>
+              <select id="f-certPreSocial" data-cert="certPreSocial">
+                <option value="">미입력</option>
+                <option value="yes">보유</option>
+                <option value="no">미보유</option>
+                <option value="pending">확인 중</option>
+                <option value="unknown">잘 모르겠음</option>
+              </select>
+              <div class="until" id="u-certPreSocial" hidden>
+                <label for="f-certPreSocialUntil">유효기간 만료일<span class="opt">알 때만</span></label>
+                <input type="date" id="f-certPreSocialUntil" min="1990-01-01" max="2099-12-31" data-until="certPreSocial">
+                <div class="hint expired" id="x-certPreSocial" hidden></div>
+                <div class="err" id="e-certPreSocialUntil" hidden></div>
+              </div>
+            </div>
+            <div class="field">
+              <label for="f-certVenture">벤처기업 확인 여부</label>
+              <select id="f-certVenture" data-cert="certVenture">
+                <option value="">미입력</option>
+                <option value="yes">보유</option>
+                <option value="no">미보유</option>
+                <option value="pending">확인 중</option>
+                <option value="unknown">잘 모르겠음</option>
+              </select>
+              <div class="until" id="u-certVenture" hidden>
+                <label for="f-certVentureUntil">유효기간 만료일<span class="opt">알 때만</span></label>
+                <input type="date" id="f-certVentureUntil" min="1990-01-01" max="2099-12-31" data-until="certVenture">
+                <div class="hint expired" id="x-certVenture" hidden></div>
+                <div class="err" id="e-certVentureUntil" hidden></div>
+              </div>
+            </div>
+            <div class="field">
+              <label for="f-microBusiness">소상공인 해당 여부</label>
+              <select id="f-microBusiness" data-cert="microBusiness">
+                <option value="">미입력</option>
+                <option value="yes">해당</option>
+                <option value="no">미해당</option>
+                <option value="pending">확인 중</option>
+                <option value="unknown">잘 모르겠음</option>
+              </select>
+            </div>
+          </div>
+          <div class="row2 yn">
+            <div class="field">
+              <span class="lbl" id="l-disabled">장애인 기업인가요?</span>
+              <div class="inline" role="radiogroup" aria-labelledby="l-disabled">
+                <label><input type="radio" name="disabled" value="yes"> 예</label>
+                <label><input type="radio" name="disabled" value="no" checked> 아니오</label>
+              </div>
+            </div>
+            <div class="field">
+              <span class="lbl" id="l-restart">재창업인가요?</span>
+              <div class="inline" role="radiogroup" aria-labelledby="l-restart">
+                <label><input type="radio" name="restart" value="yes"> 예</label>
+                <label><input type="radio" name="restart" value="no" checked> 아니오</label>
+              </div>
+            </div>
+          </div>
+          <div class="hint">장애인 기업·재창업은 공고 판정에 쓰고, 나머지 항목과 기업 규모는 아직 저장만 합니다.</div>
+        </div>
+      </details>
       <div class="btn-row">
         <button type="submit" class="btn primary">저장하고 결과 보기</button>
         <button type="button" class="btn ghost" id="formCancel">닫기</button>
@@ -523,6 +682,8 @@ const REFRESH_MS = 10 * 60 * 1000;
 const S = {
   notices: null, rules: null, companies: [], my: null, companyId: 'A', tab: 'look', narrow: 'all', selectedId: null, planFrom: null,
   fallback: false, lastRaw: null, sheet: null, pendingRefresh: false, results: [], formOpen: false,
+  industries: null, // 업종 고르기 목록(data/industries.json). 못 읽으면 직접 입력만 쓴다
+  industriesFailed: false,
   view: 'find', // 지금 화면(왼쪽 메뉴). 저장하지 않는다
   favorites: [], sample: false, sampleView: false, savedAt: null,
   // 저장함: doc 지금 내용 · persisted 저장된 적 있음 · unsaved 저장 못 한 변경 · sent 방금 저장한 변경(다른 창에 덮였는지 확인용) · lock 읽지 못한 저장본(덮어쓰지 않음) · formBase 입력 칸을 열 때의 내 회사
@@ -966,21 +1127,251 @@ function fillRegionSelect() {
 function radio(name) { return document.querySelector(`input[name="${name}"]:checked`)?.value === 'yes'; }
 function setRadio(name, yes) { document.querySelector(`input[name="${name}"][value="${yes ? 'yes' : 'no'}"]`).checked = true; }
 
+// ── 추가 기업정보: 판정에는 넘기지 않고 저장만 하는 항목. 고르지 않은 항목은 저장하지 않는다('미입력'과 '미보유'는 다름)
+//   companySize '소기업'… · certWoman 등 { status: yes|no|pending|unknown, until?: '만료일' }
+//   industryMain { groupId, group, itemId, item, custom, before? } : 주업종을 어떻게 골랐는지. 판정에는 예전처럼 industry 글자를 쓴다
+//   industrySubs [ 같은 모양 ] : 부업종
+const SIZES = ['소기업', '중기업', '중견기업', '대기업', '기타', '잘 모르겠음'];
+const CERTS = { certWoman: '여성기업', certSocial: '사회적기업', certPreSocial: '예비사회적기업', certVenture: '벤처기업', microBusiness: '소상공인' };
+const CERT_STATUS = { yes: '보유', no: '미보유', pending: '확인 중', unknown: '잘 모르겠음' };
+const ETC = 'etc'; // '기타 직접 입력'
+const isDay = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(Date.parse(s));
+const squash = (s) => String(s ?? '').replace(/[\s·,/()>]/g, '').toLowerCase();
+const indGroup = (id) => S.industries?.find((g) => g.id === id) ?? null;
+const indItem = (gid, id) => indGroup(gid)?.items.find((x) => x.id === id) ?? null;
+// 업종 이름: 화면에는 전체 경로, 판정에는 고른 하위 업종 이름(이름만으로 분야가 안 드러나는 항목은 '상위 > 하위')
+const indPath = (v) => (v.groupId === ETC ? v.custom : `${v.group} > ${v.itemId === ETC ? v.custom : v.item}`);
+const indText = (v) => (v.groupId === ETC || v.itemId === ETC ? v.custom : v.withGroup ? `${v.group} > ${v.item}` : v.item);
+const indKey = (v) => squash(v.groupId === ETC || v.itemId === ETC ? v.custom : v.item); // 같은 업종인지 견줄 때
+function indOf(v) { // 저장된 업종 선택을 읽는다. 모양이 다르면 null
+  const str = (x, n) => typeof x === 'string' && x.trim() !== '' && x.length <= n;
+  if (!isObj(v) || !str(v.groupId, 40) || !str(v.group, 60)) return null;
+  const etc = v.groupId === ETC || v.itemId === ETC;
+  if (etc ? !str(v.custom, 40) : !(str(v.itemId, 60) && str(v.item, 60))) return null;
+  return copyOf(v);
+}
+// 저장된 회사 정보에서 추가 항목 읽기. 알아볼 수 없는 값은 빼고 읽되, 저장본의 원래 값은 건드리지 않는다
+function extraOf(info) {
+  const x = {};
+  if (!isObj(info)) return x;
+  if (SIZES.includes(info.companySize)) x.companySize = info.companySize;
+  for (const k of Object.keys(CERTS)) {
+    const v = info[k];
+    if (isObj(v) && Object.hasOwn(CERT_STATUS, v.status)) x[k] = { status: v.status, ...(v.status === 'yes' && isDay(v.until) ? { until: v.until } : {}) };
+  }
+  const main = indOf(info.industryMain);
+  if (main && indText(main) === info.industry) x.industryMain = main; // 업종 글자가 따로 바뀌었으면 그 글자를 믿는다
+  if (Array.isArray(info.industrySubs)) { const subs = info.industrySubs.map(indOf); if (subs.length && subs.every(Boolean)) x.industrySubs = subs; }
+  return x;
+}
+const EXTRA_KEYS = ['companySize', ...Object.keys(CERTS), 'industryMain', 'industrySubs'];
+
+// ── 업종 고르기 칸(주업종·부업종이 같이 씀): 검색 · 상위 · 하위 · 기타 직접 입력
+function indPicker(root, id, onChange = () => {}) {
+  let st = {}, old = ''; // st: 고른 값 · old: 예전에 글로 적은 업종(상위를 고르기 전까지 그대로 씀)
+  root.className = 'pick';
+  root.innerHTML = `<div class="now" id="${id}-now" hidden></div>
+    <div class="field"><label for="${id}-find">업종 검색</label><input type="text" id="${id}-find" maxlength="30" autocomplete="off" placeholder="예: 소프트웨어, 음식점"></div>
+    <div class="found" id="${id}-found" role="group" aria-label="검색 결과" hidden></div>
+    <div class="row2">
+      <div class="field"><label for="${id}-group">상위 업종</label><select id="${id}-group"></select></div>
+      <div class="field" id="${id}-itemBox"><label for="${id}-item">하위 업종</label><select id="${id}-item"></select></div>
+    </div>
+    <div class="field" id="${id}-customBox" hidden><label for="${id}-custom">업종 직접 입력</label><input type="text" id="${id}-custom" maxlength="40" autocomplete="off" placeholder="예: 농식품 가공"></div>
+    <div class="hint" id="${id}-fail" hidden>업종 목록을 불러오지 못했습니다. '기타 직접 입력'으로 적을 수 있고, 저장된 업종은 그대로 있습니다.</div>`;
+  const el = (k) => $(`${id}-${k}`);
+  const isEtc = () => st.groupId === ETC || st.itemId === ETC;
+  const done = () => !!st.groupId && (isEtc() ? !!st.custom?.trim() : !!st.itemId);
+  const option = (v, label, now) => `<option value="${esc(v)}"${v === now ? ' selected' : ''}>${esc(label)}</option>`;
+  function value() {
+    if (!done()) return null;
+    if (st.groupId === ETC) return { groupId: ETC, group: '기타', custom: st.custom.trim() };
+    if (st.itemId === ETC) return { groupId: st.groupId, group: st.group, itemId: ETC, item: '기타', custom: st.custom.trim() };
+    return { groupId: st.groupId, group: st.group, itemId: st.itemId, item: st.item, ...(st.withGroup ? { withGroup: true } : {}) };
+  }
+  function showNow() {
+    const v = value();
+    el('now').hidden = !v && !(old && !st.groupId);
+    el('now').innerHTML = v ? `<small>고른 업종</small>${esc(indPath(v))}` : `<small>기존에 직접 적은 업종 · 바꾸지 않으면 그대로 씁니다</small>${esc(old)}`;
+  }
+  function draw() {
+    const gs = S.industries ?? [], g = indGroup(st.groupId);
+    // 목록에 없는 저장값(목록을 못 읽었거나 바뀐 경우)도 고른 채로 보여 준다
+    el('group').innerHTML = option('', old ? '기존 업종 그대로' : '고르세요', st.groupId ?? '')
+      + (st.groupId && st.groupId !== ETC && !g ? option(st.groupId, st.group, st.groupId) : '')
+      + gs.map((x) => option(x.id, x.name, st.groupId)).join('') + option(ETC, '기타 직접 입력', st.groupId);
+    const its = g?.items ?? [];
+    el('item').disabled = !st.groupId || st.groupId === ETC;
+    el('itemBox').hidden = st.groupId === ETC;
+    el('item').innerHTML = option('', st.groupId ? '고르세요' : '상위 업종을 먼저 선택해 주세요', st.itemId ?? '')
+      + (st.itemId && st.itemId !== ETC && !its.some((x) => x.id === st.itemId) ? option(st.itemId, st.item, st.itemId) : '')
+      + its.map((x) => option(x.id, x.name, st.itemId)).join('') + (st.groupId ? option(ETC, '기타 직접 입력', st.itemId) : '');
+    el('customBox').hidden = !isEtc();
+    el('custom').value = st.custom ?? '';
+    el('fail').hidden = !S.industriesFailed;
+    el('find').disabled = !S.industries;
+    showNow();
+  }
+  function pick(gid, iid, custom) {
+    const g = indGroup(gid), x = indItem(gid, iid);
+    st = gid ? { groupId: gid, group: gid === ETC ? '기타' : g?.name ?? st.group } : {};
+    if (iid) Object.assign(st, { itemId: iid, item: iid === ETC ? '기타' : x?.name, withGroup: x?.withGroup === true });
+    if (custom != null) st.custom = custom;
+    draw(); onChange();
+  }
+  function search() {
+    const q = squash(el('find').value), box = el('found');
+    box.hidden = !q;
+    if (!q) { box.innerHTML = ''; return; }
+    const hits = [];
+    for (const g of S.industries ?? []) {
+      if (squash(g.name).includes(q)) hits.push({ g, rank: 1, label: `${g.name} (상위 업종)` });
+      for (const x of g.items) {
+        const byName = squash(x.name).includes(q);
+        if (byName || (x.find ?? []).some((w) => squash(w).includes(q))) hits.push({ g, x, rank: byName ? 0 : 2, label: `${g.name} > ${x.name}` });
+      }
+    }
+    hits.sort((a, b) => a.rank - b.rank);
+    const typed = el('find').value.trim();
+    box.innerHTML = (hits.length ? hits.map((h) => `<button type="button" data-g="${esc(h.g.id)}" data-i="${esc(h.x?.id ?? '')}">${esc(h.label)}</button>`).join('') : `<p role="status">'${esc(typed)}'에 맞는 업종이 목록에 없습니다.</p>`)
+      + `<button type="button" data-custom="${esc(typed)}">'${esc(typed)}' 직접 입력하기</button>`;
+  }
+  el('find').addEventListener('input', search);
+  el('find').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); el('found').querySelector('button')?.focus(); } }); // 저장 단추가 눌리지 않게
+  el('found').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    el('find').value = ''; search();
+    if (b.dataset.custom != null) { pick(ETC, null, b.dataset.custom); el('custom').focus(); return; }
+    pick(b.dataset.g, b.dataset.i || null);
+    el('item').focus();
+  });
+  el('group').addEventListener('change', (e) => { pick(e.target.value, null); if (e.target.value === ETC) el('custom').focus(); }); // 상위를 바꾸면 하위는 비운다
+  el('item').addEventListener('change', (e) => { pick(st.groupId, e.target.value || null); if (e.target.value === ETC) el('custom').focus(); });
+  el('custom').addEventListener('input', (e) => { st.custom = e.target.value; showNow(); onChange(); });
+  el('custom').addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
+  return {
+    draw, value,
+    set(v, legacy = '') { st = v ? { ...v } : {}; old = legacy; el('find').value = ''; search(); draw(); },
+    legacy: () => (st.groupId ? '' : old),
+    touched: () => !!st.groupId,
+    // 빠진 곳 → { msg, id }. 다 골랐으면 null
+    problem() {
+      if (done()) return null;
+      if (!st.groupId) return { msg: '업종을 골라 주세요. 목록에 없으면 \'기타 직접 입력\'을 고르세요.', id: `${id}-group` };
+      if (isEtc()) return { msg: '업종 이름을 직접 적어 주세요. 예: 농식품 가공', id: `${id}-custom` };
+      return { msg: `'${st.group}'의 하위 업종을 골라 주세요. 목록에 없으면 '기타 직접 입력'을 고르세요.`, id: `${id}-item` };
+    },
+  };
+}
+const mainPick = indPicker($('indMain').querySelector('[data-pick]'), 'f-ind');
+const subPick = indPicker($('subEdit').querySelector('[data-pick]'), 'f-sub', () => subError(null));
+// ── 부업종 목록: 추가·수정·삭제
+let subs = [], subAt = -1; // subAt: 고치는 중인 차례(-1이면 새로 추가)
+function subError(p) {
+  $('e-subs').hidden = !p; $('e-subs').textContent = p?.msg ?? '';
+  for (const x of $('subEdit').querySelectorAll('[aria-invalid]')) { x.removeAttribute('aria-invalid'); x.removeAttribute('aria-describedby'); }
+  if (p) { $(p.id).setAttribute('aria-invalid', 'true'); $(p.id).setAttribute('aria-describedby', 'e-subs'); }
+}
+function drawSubs() {
+  const editing = !$('subEdit').hidden;
+  $('subList').innerHTML = subs.map((v, i) => `<li${editing && i === subAt ? ' class="editing"' : ''}><span>${esc(indPath(v))}</span>
+    <button type="button" class="btn ghost" data-sub-edit="${i}" aria-label="부업종 ${esc(indPath(v))} 수정">수정</button><button type="button" class="btn ghost danger-line" data-sub-del="${i}" aria-label="부업종 ${esc(indPath(v))} 삭제">삭제</button></li>`).join('');
+  $('subAdd').hidden = editing;
+  $('subOk').textContent = subAt < 0 ? '부업종 등록' : '수정 완료';
+}
+function editSub(i) {
+  subAt = i; $('subEdit').hidden = false;
+  subPick.set(subs[i] ?? null); subError(null); drawSubs();
+  $('f-sub-find').focus();
+}
+function closeSub() { $('subEdit').hidden = true; subAt = -1; subError(null); drawSubs(); }
+const mainKey = () => { const v = mainPick.value(); return v ? indKey(v) : squash(mainPick.legacy()); };
+function commitSub() { // 등록하면 true
+  const v = subPick.value();
+  let p = subPick.problem();
+  if (!p && indKey(v) === mainKey()) p = { msg: '주업종과 같은 업종입니다. 다른 업종을 골라 주세요.', id: 'f-sub-group' };
+  if (!p && subs.some((x, i) => i !== subAt && indKey(x) === indKey(v))) p = { msg: '이미 등록한 부업종입니다.', id: 'f-sub-group' };
+  if (p) { subError(p); $(p.id).focus(); return false; }
+  if (subAt < 0) subs.push(v); else subs[subAt] = v;
+  closeSub(); $('subAdd').focus();
+  return true;
+}
+$('subAdd').addEventListener('click', () => editSub(-1));
+$('subOk').addEventListener('click', commitSub);
+$('subCancel').addEventListener('click', () => { closeSub(); $('subAdd').focus(); });
+$('subList').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.subEdit != null) { editSub(+b.dataset.subEdit); return; }
+  const i = +b.dataset.subDel;
+  subs.splice(i, 1);
+  if (i === subAt) closeSub(); else { if (i < subAt) subAt--; drawSubs(); }
+  ($('subAdd').hidden ? $('f-sub-find') : $('subAdd')).focus();
+});
+// ── 인증정보: 만료일은 '보유'일 때만 보인다. 지난 날짜는 알리기만 하고 값은 그대로 둔다
+function drawCerts() {
+  const bits = [];
+  for (const [k, label] of Object.entries(CERTS)) {
+    const s = $(`f-${k}`).value, box = $(`u-${k}`);
+    if (box) {
+      box.hidden = s !== 'yes';
+      const day = $(`f-${k}Until`).value, past = isDay(day) && day < kstToday();
+      $(`x-${k}`).hidden = !past;
+      $(`x-${k}`).textContent = past ? '만료일이 지났습니다. 적은 날짜는 그대로 저장합니다.' : '';
+      if (s === 'yes' && past) { bits.push(`${label} 보유(만료일 지남)`); continue; }
+    }
+    if (s) bits.push(`${label} ${$(`f-${k}`).selectedOptions[0].textContent}`);
+  }
+  bits.push(`장애인 기업 ${radio('disabled') ? '예' : '아니오'}`, `재창업 ${radio('restart') ? '예' : '아니오'}`);
+  $('certSum').textContent = bits.join(' · ');
+}
+$('fsCert').addEventListener('change', drawCerts);
+$('fsCert').addEventListener('input', drawCerts);
+function readExtra() { // 입력 칸 → 추가 항목. 비어 있으면 undefined
+  const x = { companySize: $('f-size').value || undefined };
+  for (const k of Object.keys(CERTS)) {
+    const status = $(`f-${k}`).value, until = status === 'yes' ? $(`f-${k}Until`)?.value : '';
+    x[k] = status ? { status, ...(until ? { until } : {}) } : undefined;
+  }
+  const main = mainPick.value();
+  if (main) {
+    const was = S.formBase?.industryMain, before = was ? was.before : S.formBase?.industry; // 예전에 글로 적은 업종 원문은 계속 남긴다
+    x.industryMain = { ...main, ...(before ? { before } : {}) };
+  }
+  x.industrySubs = subs.length ? copyOf(subs) : undefined;
+  return x;
+}
+async function loadIndustries() { // 앱이 뜨는 것을 막지 않는다. 실패해도 나머지는 그대로 작동
+  try {
+    const { data } = await fetchJson('./data/industries.json');
+    const good = (x) => typeof x?.id === 'string' && typeof x.name === 'string';
+    if (!data?.groups?.length || !data.groups.every((g) => good(g) && Array.isArray(g.items) && g.items.every(good))) throw new Error('형식 다름');
+    S.industries = data.groups;
+  } catch (e) { S.industriesFailed = true; console.warn('업종 목록 읽기 실패:', e.message); }
+  mainPick.draw(); subPick.draw();
+}
+
 function fillForm(c) {
-  S.formBase = copyOf(c ?? null); // 다른 창에서 같은 칸을 바꿨는지 견줄 때 쓴다
+  const x = c ? extraOf(myProfile(S.doc)?.info) : {};
+  S.formBase = c ? copyOf({ ...c, ...x }) : null; // 다른 창에서 같은 칸을 바꿨는지 견줄 때 쓴다
   $('f-name').value = c?.name && c.name !== '(가상) 내 회사' ? c.name.replace(/^\(가상\)\s*/, '') : '';
   $('f-region').value = c?.sido ? `${c.sido}|${c.sido === '경기' ? c.sigungu ?? '' : ''}` : '';
   $('f-prestart').checked = !!c && !c.foundedYear && c.stage === '예비창업';
   $('f-founded').value = c?.foundedYear ?? '';
   $('f-founded').disabled = $('f-prestart').checked;
   $('f-stage').value = c?.stage ?? '';
-  $('f-industry').value = c?.industry ?? '';
+  mainPick.set(x.industryMain ?? null, x.industryMain ? '' : c?.industry ?? '');
+  subs = copyOf(x.industrySubs ?? []); closeSub();
+  $('f-size').value = x.companySize ?? '';
+  for (const k of Object.keys(CERTS)) { $(`f-${k}`).value = x[k]?.status ?? ''; if ($(`f-${k}Until`)) $(`f-${k}Until`).value = x[k]?.until ?? ''; }
   $('f-keywords').value = (c?.keywords ?? []).join(', ');
   $('f-revenue').value = c?.revenue ?? '';
   $('f-employees').value = c?.employees ?? '';
   $('f-age').value = c?.ceoAge ?? '';
   setRadio('disabled', !!c?.disabledOwned);
   setRadio('restart', !!c?.restart);
+  drawCerts();
   clearErrors();
 }
 
@@ -1008,7 +1399,7 @@ function validate(raw) {
   else if (stage === '예비창업' && foundedYear) errors.founded = "예비창업(설립 전)이면 설립연도를 비우고 '아직 설립 전'을 체크해 주세요.";
 
   const industry = String(raw.industry ?? '').trim();
-  if (!industry) errors.industry = '업종을 적어 주세요. 예: 소프트웨어 개발';
+  if (!industry) errors.industry = '업종을 골라 주세요.';
   else if (industry.length > 40) errors.industry = '업종은 40자 이내로 적어 주세요.';
 
   const keywords = [...new Set(String(raw.keywords ?? '').split(/[,，、]/).map((s) => s.trim()).filter(Boolean))];
@@ -1041,11 +1432,24 @@ function validate(raw) {
   return { data, errors };
 }
 function readForm() {
-  return validate({
+  const main = mainPick.value();
+  const { data, errors } = validate({
     name: $('f-name').value, region: $('f-region').value, founded: $('f-founded').value, prestart: $('f-prestart').checked,
-    stage: $('f-stage').value, industry: $('f-industry').value, keywords: $('f-keywords').value, revenue: $('f-revenue').value,
+    stage: $('f-stage').value, industry: main ? indText(main) : mainPick.legacy(), keywords: $('f-keywords').value, revenue: $('f-revenue').value,
     employees: $('f-employees').value, age: $('f-age').value, disabled: radio('disabled'), restart: radio('restart'),
   });
+  const p = !main && !mainPick.legacy() ? mainPick.problem() : null;
+  if (p) errors.industry = p.msg;
+  ERR_FIELDS.industry = p?.id ?? 'f-ind-group';
+  if (main && subs.some((v) => indKey(v) === indKey(main))) { errors.industry = '부업종에 같은 업종이 있습니다. 주업종을 바꾸거나 그 부업종을 삭제해 주세요.'; }
+  for (const k of Object.keys(CERTS)) {
+    const d = $(`f-${k}Until`);
+    if (d && $(`f-${k}`).value === 'yes' && (d.validity.badInput || (d.value && !d.validity.valid))) errors[`${k}Until`] = '만료일을 연·월·일까지 바르게 적거나 비워 주세요.';
+  }
+  // 추가 항목은 바꾼 것만 저장 대상에 넣는다(손대지 않은 값과 알아볼 수 없는 값은 저장본 그대로 남는다)
+  const x = readExtra();
+  for (const k of EXTRA_KEYS) if (JSON.stringify(x[k]) !== JSON.stringify(S.formBase?.[k])) data[k] = x[k];
+  return { data, errors };
 }
 // 저장된 내 회사를 다시 읽을 때 (형식이 깨졌으면 버림)
 function fromStored(c) {
@@ -1058,9 +1462,11 @@ function fromStored(c) {
   });
   return Object.keys(errors).length ? null : data;
 }
-const ERR_FIELDS = { name: 'f-name', region: 'f-region', founded: 'f-founded', stage: 'f-stage', industry: 'f-industry', keywords: 'f-keywords', revenue: 'f-revenue', employees: 'f-employees', age: 'f-age' };
+const ERR_FIELDS = { name: 'f-name', region: 'f-region', founded: 'f-founded', stage: 'f-stage', industry: 'f-ind-group', keywords: 'f-keywords', revenue: 'f-revenue', employees: 'f-employees', age: 'f-age',
+  certWomanUntil: 'f-certWomanUntil', certSocialUntil: 'f-certSocialUntil', certPreSocialUntil: 'f-certPreSocialUntil', certVentureUntil: 'f-certVentureUntil' };
 function clearErrors() {
   for (const [k, id] of Object.entries(ERR_FIELDS)) { $(`e-${k}`).hidden = true; $(id).removeAttribute('aria-invalid'); $(id).removeAttribute('aria-describedby'); }
+  for (const x of $('indMain').querySelectorAll('[aria-invalid]')) { x.removeAttribute('aria-invalid'); x.removeAttribute('aria-describedby'); }
 }
 function showErrors(errors) {
   clearErrors();
@@ -1069,6 +1475,7 @@ function showErrors(errors) {
     const e = $(`e-${k}`), f = $(ERR_FIELDS[k]);
     e.textContent = msg; e.hidden = false;
     f.setAttribute('aria-invalid', 'true'); f.setAttribute('aria-describedby', `e-${k}`);
+    if (k.endsWith('Until')) $('fsCert').open = true;
     first ??= f;
   }
   first?.focus();
@@ -1811,6 +2218,7 @@ async function refresh() {
 
 async function init() {
   fillRegionSelect();
+  loadIndustries();
   const [rules, comps] = await Promise.allSettled([fetchJson('./data/rules.json'), fetchJson('./data/companies.json')]);
   S.rules = rules.status === 'fulfilled' ? rules.value.data : FB.rules;
   S.companies = (comps.status === 'fulfilled' ? comps.value.data?.companies : FB.companies?.companies) ?? [];
@@ -1943,7 +2351,8 @@ $('f-prestart').addEventListener('change', (e) => {
 async function saveMyCompany(data) {
   const base = S.formBase ?? {};
   const cur = readDoc();
-  const latest = fromStored(myProfile(cur.state === 'ok' ? cur.doc : S.doc)?.info);
+  const info = myProfile(cur.state === 'ok' ? cur.doc : S.doc)?.info;
+  const latest = fromStored(info) && { ...fromStored(info), ...extraOf(info) };
   const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
   const merged = { ...data }, clash = [];
   if (latest && !(cur.state === 'none' && S.persisted)) {
@@ -1971,6 +2380,9 @@ async function saveMyCompany(data) {
 }
 $('myForm').addEventListener('submit', async (e) => {
   e.preventDefault();
+  if (!$('subEdit').hidden) { // 고르던 부업종이 있으면 먼저 마무리한다
+    if (!subPick.touched()) closeSub(); else if (!commitSub()) { toast('부업종을 마저 고르거나 [취소]를 눌러 주세요. 저장하지 않았습니다.', true); return; }
+  }
   const { data, errors } = readForm();
   if (Object.keys(errors).length) { showErrors(errors); toast('빨간 안내를 확인해 주세요. 저장하지 않았습니다.', true); return; }
   clearErrors();

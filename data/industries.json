@@ -1,0 +1,258 @@
+{
+ "_설명": "내 회사 입력 화면의 업종 고르기 목록. 화면에서 고르기 쉽게 간추린 공고드림 자체 분류이며 공식 한국표준산업분류와 똑같지 않다. id는 저장된 회사 정보와 이어지므로 바꾸지 않는다.",
+ "_항목": "find: 검색할 때만 쓰는 낱말(저장·판정에 쓰지 않음). withGroup: 하위 이름만으로 분야가 드러나지 않아 '상위 > 하위'로 업종을 적는 항목",
+ "version": 1,
+ "groups": [
+  {
+   "id": "agri",
+   "name": "농업, 임업 및 어업",
+   "items": [
+    { "id": "agri-crop", "name": "작물 재배 농업", "find": ["농사", "과수", "채소", "벼", "스마트팜", "원예"] },
+    { "id": "agri-livestock", "name": "축산 농업", "find": ["한우", "양돈", "양계", "목장"] },
+    { "id": "agri-service", "name": "농업 관련 서비스", "find": ["농작업", "대행"] },
+    { "id": "agri-forestry", "name": "임업", "find": ["산림", "벌목", "임산물"] },
+    { "id": "agri-fishing", "name": "어업", "find": ["수산", "어선", "연근해"] },
+    { "id": "agri-aqua", "name": "양식 어업", "find": ["수산", "양식장"] }
+   ]
+  },
+  {
+   "id": "mining",
+   "name": "광업",
+   "items": [
+    { "id": "mining-coal", "name": "석탄·원유·천연가스 채굴" },
+    { "id": "mining-metal", "name": "금속 광물 채굴" },
+    { "id": "mining-nonmetal", "name": "비금속 광물 채굴", "find": ["석재", "모래", "자갈", "채석"] },
+    { "id": "mining-support", "name": "광업 지원 서비스" }
+   ]
+  },
+  {
+   "id": "manu",
+   "name": "제조업",
+   "items": [
+    { "id": "manu-food", "name": "식품 제조", "find": ["식료품", "농식품", "가공식품", "제과", "제빵", "반찬"] },
+    { "id": "manu-drink", "name": "음료 제조", "find": ["주류", "생수", "양조"] },
+    { "id": "manu-textile", "name": "섬유 제조", "find": ["직물", "원단"] },
+    { "id": "manu-apparel", "name": "의류 제조", "find": ["옷", "패션", "봉제"] },
+    { "id": "manu-leather", "name": "가죽·가방·신발 제조" },
+    { "id": "manu-wood", "name": "목재 제품 제조" },
+    { "id": "manu-paper", "name": "종이 제품 제조", "find": ["포장", "박스"] },
+    { "id": "manu-print", "name": "인쇄 및 기록매체 복제" },
+    { "id": "manu-petro", "name": "석유 정제품 제조" },
+    { "id": "manu-chem", "name": "화학제품 제조", "find": ["비료", "도료", "세제"] },
+    { "id": "manu-cosmetic", "name": "화장품 제조" },
+    { "id": "manu-pharma", "name": "의약품 제조", "find": ["제약", "바이오"] },
+    { "id": "manu-rubber", "name": "고무·플라스틱 제품 제조" },
+    { "id": "manu-mineral", "name": "비금속 광물제품 제조", "find": ["유리", "시멘트", "도자기"] },
+    { "id": "manu-metal", "name": "1차 금속 제조", "find": ["철강", "주물"] },
+    { "id": "manu-fabmetal", "name": "금속 가공제품 제조", "find": ["금형", "절삭", "부품"] },
+    { "id": "manu-elecpart", "name": "전자부품 제조", "find": ["반도체", "디스플레이", "회로"] },
+    { "id": "manu-computer", "name": "컴퓨터·통신·영상기기 제조" },
+    { "id": "manu-medical", "name": "의료기기 제조" },
+    { "id": "manu-precision", "name": "정밀·광학기기 제조", "find": ["측정", "센서", "시계"] },
+    { "id": "manu-elecequip", "name": "전기장비 제조", "find": ["배터리", "이차전지", "조명", "가전", "모터"] },
+    { "id": "manu-machine", "name": "기계 및 장비 제조", "find": ["로봇", "설비"] },
+    { "id": "manu-auto", "name": "자동차 관련 제조", "find": ["차량", "부품"] },
+    { "id": "manu-transport", "name": "선박·항공 등 운송장비 제조", "find": ["드론", "조선"] },
+    { "id": "manu-furniture", "name": "가구 제조" },
+    { "id": "manu-misc", "name": "기타 제품 제조", "find": ["장난감", "악기", "귀금속", "문구", "공예"] },
+    { "id": "manu-repair", "name": "산업용 기계 수리" }
+   ]
+  },
+  {
+   "id": "energy",
+   "name": "전기, 가스 및 관련 공급업",
+   "items": [
+    { "id": "energy-power", "name": "발전 및 전기 공급", "find": ["태양광", "풍력", "신재생"] },
+    { "id": "energy-gas", "name": "가스 공급", "find": ["도시가스"] },
+    { "id": "energy-steam", "name": "증기·냉온수·공기조절 공급" }
+   ]
+  },
+  {
+   "id": "water",
+   "name": "수도, 하수 및 폐기물 처리업",
+   "items": [
+    { "id": "water-supply", "name": "수도 공급" },
+    { "id": "water-sewage", "name": "하수·폐수 처리" },
+    { "id": "water-waste", "name": "폐기물 수집·처리", "find": ["쓰레기", "청소"] },
+    { "id": "water-recycle", "name": "재활용 원료 재생", "find": ["리사이클"] },
+    { "id": "water-remedy", "name": "환경 정화 및 복원", "find": ["토양"] }
+   ]
+  },
+  {
+   "id": "const",
+   "name": "건설업",
+   "items": [
+    { "id": "const-build", "name": "건물 건설", "find": ["주택", "건축"], "withGroup": true },
+    { "id": "const-civil", "name": "토목 건설", "find": ["도로", "교량"], "withGroup": true },
+    { "id": "const-site", "name": "기반 조성·구조물 공사", "withGroup": true },
+    { "id": "const-facility", "name": "건물 설비 설치 공사", "find": ["배관", "냉난방"], "withGroup": true },
+    { "id": "const-electric", "name": "전기·통신 공사", "withGroup": true },
+    { "id": "const-interior", "name": "실내건축 및 마무리 공사", "find": ["인테리어", "도배", "타일"], "withGroup": true }
+   ]
+  },
+  {
+   "id": "trade",
+   "name": "도매 및 소매업",
+   "items": [
+    { "id": "trade-car", "name": "자동차 및 부품 판매", "find": ["중고차"] },
+    { "id": "trade-agency", "name": "상품 중개", "find": ["무역", "대리점"] },
+    { "id": "trade-w-food", "name": "식품·음료 도매", "find": ["식자재"] },
+    { "id": "trade-w-agri", "name": "농산물·축산물 도매", "find": ["곡물"] },
+    { "id": "trade-w-goods", "name": "생활용품 도매", "find": ["의류", "화장품"] },
+    { "id": "trade-w-machine", "name": "기계장비 및 관련 물품 도매" },
+    { "id": "trade-w-material", "name": "건축자재·원자재 도매" },
+    { "id": "trade-r-general", "name": "종합 소매", "find": ["편의점", "마트", "슈퍼"] },
+    { "id": "trade-r-food", "name": "식품·음료 소매", "find": ["정육", "과일", "반찬가게"] },
+    { "id": "trade-r-cloth", "name": "의류·패션 소매", "find": ["옷가게", "신발"] },
+    { "id": "trade-r-elec", "name": "가전·휴대폰·컴퓨터 소매", "find": ["노트북"] },
+    { "id": "trade-r-goods", "name": "생활용품 및 기타 상품 소매", "find": ["화장품", "서점", "꽃", "약국"] },
+    { "id": "trade-online", "name": "온라인 판매(통신판매)", "find": ["쇼핑몰", "전자상거래", "이커머스", "스마트스토어"] },
+    { "id": "trade-direct", "name": "방문·무점포 판매" }
+   ]
+  },
+  {
+   "id": "logis",
+   "name": "운수 및 창고업",
+   "items": [
+    { "id": "logis-road-p", "name": "육상 여객 운수", "find": ["버스", "택시"] },
+    { "id": "logis-road-c", "name": "육상 화물 운수", "find": ["트럭", "용달"] },
+    { "id": "logis-delivery", "name": "택배·배달·퀵서비스", "find": ["소화물"] },
+    { "id": "logis-water", "name": "수상 운수", "find": ["해운", "선박"] },
+    { "id": "logis-air", "name": "항공 운수" },
+    { "id": "logis-storage", "name": "창고 및 보관", "find": ["물류센터"] },
+    { "id": "logis-support", "name": "화물 취급 및 운송 지원 서비스", "find": ["물류", "포워딩", "주차장"] }
+   ]
+  },
+  {
+   "id": "hosp",
+   "name": "숙박 및 음식점업",
+   "items": [
+    { "id": "hosp-stay", "name": "숙박업", "find": ["호텔", "펜션", "게스트하우스", "민박"] },
+    { "id": "hosp-food", "name": "음식점업", "find": ["외식", "식당", "한식", "분식", "치킨", "배달음식"] },
+    { "id": "hosp-cafe", "name": "카페 및 비알코올 음료점업", "find": ["커피", "디저트"] },
+    { "id": "hosp-bar", "name": "주점업", "find": ["술집", "호프"] },
+    { "id": "hosp-cater", "name": "출장·단체 급식", "find": ["케이터링", "구내식당"] }
+   ]
+  },
+  {
+   "id": "info",
+   "name": "정보통신업",
+   "items": [
+    { "id": "info-sw", "name": "소프트웨어 개발 및 공급", "find": ["앱", "애플리케이션", "플랫폼", "게임", "인공지능", "AI", "SaaS"] },
+    { "id": "info-prog", "name": "컴퓨터 프로그래밍", "find": ["개발", "외주", "코딩", "웹"], "withGroup": true },
+    { "id": "info-si", "name": "시스템 통합 및 관리", "find": ["SI", "서버", "유지보수", "보안"], "withGroup": true },
+    { "id": "info-infosvc", "name": "정보서비스", "find": ["데이터", "포털", "호스팅", "클라우드"], "withGroup": true },
+    { "id": "info-telecom", "name": "통신업", "find": ["인터넷", "알뜰폰"], "withGroup": true },
+    { "id": "info-publish", "name": "출판업", "find": ["책", "잡지", "웹툰"] },
+    { "id": "info-video", "name": "영상 및 콘텐츠 제작", "find": ["영화", "방송프로그램", "유튜브", "애니메이션"] },
+    { "id": "info-music", "name": "음악·오디오물 제작", "find": ["녹음"] },
+    { "id": "info-broadcast", "name": "방송업", "find": ["라디오"] }
+   ]
+  },
+  {
+   "id": "fin",
+   "name": "금융 및 보험업",
+   "items": [
+    { "id": "fin-bank", "name": "은행 및 저축기관" },
+    { "id": "fin-invest", "name": "투자 및 자산운용", "find": ["벤처캐피탈"] },
+    { "id": "fin-credit", "name": "여신·대출 등 금융", "find": ["캐피탈", "카드"] },
+    { "id": "fin-insurance", "name": "보험 및 연금" },
+    { "id": "fin-support", "name": "금융·보험 관련 서비스", "find": ["핀테크", "보험대리점", "결제"] }
+   ]
+  },
+  {
+   "id": "estate",
+   "name": "부동산업",
+   "items": [
+    { "id": "estate-rent", "name": "부동산 임대", "find": ["공유오피스"] },
+    { "id": "estate-dev", "name": "부동산 개발 및 공급", "find": ["분양"] },
+    { "id": "estate-manage", "name": "부동산 관리", "find": ["건물관리"] },
+    { "id": "estate-broker", "name": "부동산 중개·자문·감정평가", "find": ["공인중개사"] }
+   ]
+  },
+  {
+   "id": "prof",
+   "name": "전문, 과학 및 기술 서비스업",
+   "items": [
+    { "id": "prof-rnd", "name": "연구개발", "find": ["R&D", "연구소"] },
+    { "id": "prof-legal", "name": "법무·특허 서비스", "find": ["변호사", "변리사"] },
+    { "id": "prof-account", "name": "회계·세무 서비스", "find": ["세무사"] },
+    { "id": "prof-ad", "name": "광고 및 마케팅", "find": ["홍보", "대행"] },
+    { "id": "prof-survey", "name": "시장조사 및 여론조사", "find": ["리서치"] },
+    { "id": "prof-consult", "name": "경영 컨설팅", "find": ["자문"] },
+    { "id": "prof-arch", "name": "건축·엔지니어링 서비스", "find": ["설계", "측량"] },
+    { "id": "prof-test", "name": "기술 시험·검사·분석", "find": ["인증"] },
+    { "id": "prof-design", "name": "전문 디자인", "find": ["제품", "시각", "패션"] },
+    { "id": "prof-photo", "name": "사진 촬영 및 처리", "find": ["스튜디오"] },
+    { "id": "prof-vet", "name": "수의업", "find": ["동물병원"] },
+    { "id": "prof-etc", "name": "번역·통역 및 기타 전문 서비스" }
+   ]
+  },
+  {
+   "id": "bizsup",
+   "name": "사업시설 관리 및 사업지원 서비스업",
+   "items": [
+    { "id": "bizsup-facility", "name": "사업시설 유지·관리" },
+    { "id": "bizsup-clean", "name": "건물·산업설비 청소 및 방제", "find": ["소독"] },
+    { "id": "bizsup-landscape", "name": "조경 관리" },
+    { "id": "bizsup-hr", "name": "고용 알선 및 인력 공급", "find": ["채용", "파견", "헤드헌팅"] },
+    { "id": "bizsup-travel", "name": "여행사 및 여행 보조 서비스", "find": ["관광", "투어"] },
+    { "id": "bizsup-security", "name": "경비·보안 서비스" },
+    { "id": "bizsup-office", "name": "사무 지원 및 콜센터" },
+    { "id": "bizsup-event", "name": "전시·컨벤션·행사 대행", "find": ["이벤트", "마이스"] },
+    { "id": "bizsup-rental", "name": "장비·용품 임대", "find": ["렌탈", "렌터카", "대여"] }
+   ]
+  },
+  {
+   "id": "edu",
+   "name": "교육서비스업",
+   "items": [
+    { "id": "edu-school", "name": "유아·초중고 교육기관", "find": ["유치원"] },
+    { "id": "edu-higher", "name": "대학 등 고등 교육기관" },
+    { "id": "edu-subject", "name": "교과 학원", "find": ["입시", "보습"] },
+    { "id": "edu-art", "name": "예술·체육 학원", "find": ["음악", "미술", "태권도"] },
+    { "id": "edu-language", "name": "외국어 학원", "find": ["영어"] },
+    { "id": "edu-job", "name": "직업훈련 및 기술 학원", "find": ["자격증", "코딩교육"] },
+    { "id": "edu-online", "name": "온라인 교육", "find": ["이러닝", "에듀테크", "강의"] },
+    { "id": "edu-support", "name": "교육 지원 서비스", "find": ["유학", "상담"] }
+   ]
+  },
+  {
+   "id": "health",
+   "name": "보건업 및 사회복지 서비스업",
+   "items": [
+    { "id": "health-hospital", "name": "병원 및 의원", "find": ["의료", "치과", "한의원"] },
+    { "id": "health-public", "name": "공중 보건 의료" },
+    { "id": "health-other", "name": "기타 보건 서비스" },
+    { "id": "health-elder", "name": "노인 돌봄 및 요양 시설", "find": ["실버", "요양원"] },
+    { "id": "health-child", "name": "보육 시설", "find": ["어린이집"] },
+    { "id": "health-welfare", "name": "사회복지 서비스", "find": ["장애인", "방문요양", "상담"] }
+   ]
+  },
+  {
+   "id": "arts",
+   "name": "예술, 스포츠 및 여가 관련 서비스업",
+   "items": [
+    { "id": "arts-perform", "name": "공연 및 창작 예술", "find": ["연극", "작가", "공연기획"] },
+    { "id": "arts-museum", "name": "도서관·박물관·문화시설 운영", "find": ["미술관", "전시"] },
+    { "id": "arts-sports", "name": "스포츠 시설 운영 및 서비스", "find": ["헬스장", "필라테스", "골프"] },
+    { "id": "arts-leisure", "name": "오락·유원시설 운영", "find": ["노래방", "PC방", "키즈카페", "캠핑"] }
+   ]
+  },
+  {
+   "id": "svc",
+   "name": "기타 서비스업",
+   "items": [
+    { "id": "svc-org", "name": "협회 및 단체" },
+    { "id": "svc-repair-it", "name": "컴퓨터·통신장비 수리", "find": ["휴대폰수리"] },
+    { "id": "svc-repair-car", "name": "자동차·이륜차 수리", "find": ["정비", "카센터", "세차"] },
+    { "id": "svc-repair-home", "name": "생활용품 수리", "find": ["가전", "수선"] },
+    { "id": "svc-beauty", "name": "이용 및 미용", "find": ["미용실", "네일", "피부관리"] },
+    { "id": "svc-laundry", "name": "세탁", "find": ["빨래방"] },
+    { "id": "svc-wedding", "name": "결혼·장례 관련 서비스", "find": ["웨딩", "예식장", "상조"] },
+    { "id": "svc-pet", "name": "반려동물 관련 서비스", "find": ["애견", "펫", "미용", "호텔"] },
+    { "id": "svc-care", "name": "기타 개인 서비스", "find": ["마사지", "심부름"] }
+   ]
+  }
+ ]
+}
