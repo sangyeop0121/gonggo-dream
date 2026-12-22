@@ -6,207 +6,227 @@
 <title>공고드림 · 우리 회사에 맞는 지원사업 찾기</title>
 <meta name="description" content="기업마당 실제 공고 중 우리 회사에 맞는 것을 이유와 함께 찾고 사업계획서 뼈대까지 잡아 주는 웹앱">
 <style>
+  /* 글꼴: 메이플스토리 서체(넥슨, 상업적 이용·웹사이트 탑재 무료, 파일 수정·재배포·판매 금지) — 원본 파일 그대로 사용 */
+  @font-face { font-family: "Maplestory"; src: url("fonts/Maplestory%20OTF%20Light.otf") format("opentype"); font-weight: 100 500; font-display: swap; }
+  @font-face { font-family: "Maplestory"; src: url("fonts/Maplestory%20OTF%20Bold.otf") format("opentype"); font-weight: 600 900; font-display: swap; }
   :root {
-    --navy: #1B2A4A; --orange: #E85D04; --bg: #F4F6FA; --card: #fff; --line: #DDE2EC; --muted: #5B6678;
-    --fit: #1A7F4B; --fit-bg: #E3F5EB; --check: #9A5B00; --check-bg: #FFF1D6; --bad: #6B7280; --bad-bg: #EEF0F3;
-    --info: #2B4C8C; --info-bg: #E5ECF8; --red: #C62828;
+    --navy: #1B2A4A; --orange: #E85D04; --bg: #F4F6FA; --card: #fff; --line: #E2E6EE; --muted: #5B6678; --focus: #2B4C8C;
+    --fit: #1A7F4B; --fit-bg: #E3F5EB; --check: #8A5300; --check-bg: #FFF1D6; --bad: #5F6673; --bad-bg: #EEF0F3;
+    --info: #2B4C8C; --info-bg: #E8EEF8; --red: #C62828;
+    /* 글자 크기 3단계: 큰 제목 · 본문 · 보조 글 */
+    --fs-l: 1.375rem; --fs-m: 1rem; --fs-s: .8125rem;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
-    background: var(--bg); color: #1d2433; line-height: 1.5; padding-bottom: 96px; word-break: keep-all; overflow-wrap: anywhere; }
-  .wrap { max-width: 720px; margin: 0 auto; padding: 0 14px; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; font-family: "Maplestory", system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    font-size: var(--fs-m); background: var(--bg); color: #1d2433; line-height: 1.55; padding-bottom: 48px; word-break: keep-all; overflow-wrap: anywhere; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 0 16px; }
   button, input, select { font: inherit; }
   button { cursor: pointer; }
-  :focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .muted { color: var(--muted); }
+  .small { font-size: var(--fs-s); }
 
-  /* ① 상단 */
-  header.top { background: var(--navy); color: #fff; padding: 14px 0 12px; }
-  header.top h1 { margin: 0; font-size: 1.4rem; letter-spacing: -0.02em; }
-  header.top h1 small { font-size: .8rem; font-weight: 400; opacity: .8; margin-left: 6px; }
-  .basis { margin-top: 4px; font-size: .88rem; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-  .badge { display: inline-block; font-size: .78rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
-  .badge.warn { background: var(--orange); color: #fff; }
-  .badge.soft { background: rgba(255,255,255,.18); color: #fff; }
-  .badge.virtual { background: #FFE8D6; color: #8A3400; }
+  /* ① 상단 바 */
+  header.top { background: #fff; border-bottom: 1px solid var(--line); }
+  .top-in { max-width: 760px; margin: 0 auto; padding: 12px 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+  .brand { min-width: 0; }
+  .brand b { display: block; font-size: var(--fs-l); color: var(--navy); line-height: 1.25; letter-spacing: -0.02em; }
+  .basis { font-size: var(--fs-s); color: var(--muted); display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 2px; }
+  .basis .warn { color: var(--navy); font-weight: 700; }
+  .top-ctl { display: flex; gap: 8px; align-items: center; justify-content: flex-end; flex: 1 1 300px; min-width: 0; }
+  .top-ctl select { flex: 1 1 auto; min-width: 0; max-width: 280px; min-height: 44px; padding: 0 10px; border: 1.5px solid #C9D1DF; border-radius: 10px; background: #fff; color: var(--navy); font-weight: 600; }
+  .top-ctl .btn { flex: none; }
 
-  section.box { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-top: 12px; }
-  h2 { font-size: 1rem; margin: 0 0 10px; color: var(--navy); }
-
-  /* ② 회사 고르기 */
-  .seg { display: flex; flex-wrap: wrap; gap: 8px; }
-  .seg button { min-height: 44px; padding: 0 14px; border: 1.5px solid var(--line); background: #fff; border-radius: 10px; color: var(--navy); font-weight: 600; }
-  .seg button[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
-  .company-line { margin-top: 10px; font-size: .9rem; color: var(--muted); }
-  .company-line b { color: #1d2433; }
-  .linkish { background: none; border: 0; color: var(--orange); text-decoration: underline; padding: 0 2px; min-height: 0; font-weight: 600; }
-
-  form.my { margin-top: 12px; border-top: 1px dashed var(--line); padding-top: 12px; display: grid; gap: 12px; }
-  form.my[hidden] { display: none; }
-  .field label, .field .lbl { display: block; font-weight: 600; font-size: .92rem; margin-bottom: 4px; }
-  .field .req { color: var(--red); margin-left: 2px; }
-  .field input[type=text], .field select { width: 100%; min-height: 44px; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; }
-  .field input[aria-invalid=true], .field select[aria-invalid=true] { border-color: var(--red); background: #FFF6F6; }
-  .field .hint { font-size: .8rem; color: var(--muted); margin-top: 3px; }
-  .field .err { color: var(--red); font-size: .85rem; margin-top: 4px; font-weight: 600; }
-  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .inline { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; min-height: 44px; }
-  .inline label { display: flex; align-items: center; gap: 6px; font-weight: 400; margin: 0; }
-  .inline input { width: 20px; height: 20px; }
-  .privacy { font-size: .85rem; background: #F0F4FA; border-radius: 10px; padding: 10px 12px; color: var(--navy); }
-  .btn { min-height: 44px; padding: 0 18px; border-radius: 10px; border: 0; font-weight: 700; }
+  /* 버튼 */
+  .btn { min-height: 44px; padding: 0 16px; border-radius: 10px; border: 0; font-weight: 700; font-size: var(--fs-m); }
   .btn.primary { background: var(--orange); color: #fff; }
-  .btn.ghost { background: #fff; color: var(--navy); border: 1.5px solid var(--line); }
+  .btn.ghost { background: #fff; color: var(--navy); border: 1.5px solid #C9D1DF; }
+  .btn.ghost[aria-pressed="true"] { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .btn.danger { background: var(--red); color: #fff; }
+  .btn.ghost.danger-line { color: var(--red); border-color: #E8B4B4; }
   .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
 
-  /* ③ 요약 ④ 빠른 버튼 */
-  .summary { font-size: 1.02rem; }
-  .summary strong.big { color: var(--orange); font-size: 1.25rem; }
-  .summary .sub { display: block; font-size: .85rem; color: var(--muted); margin-top: 4px; }
-  .chips-filter { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 4px; margin-top: 12px; }
-  .chips-filter button { flex: none; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--line); background: #fff; color: var(--navy); font-weight: 600; }
-  .chips-filter button[aria-pressed="true"] { background: var(--orange); color: #fff; border-color: var(--orange); }
-  .chips-filter .n { font-weight: 400; opacity: .85; margin-left: 4px; }
+  /* 상자 · 내 회사 입력 폼 */
+  .box { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-top: 16px; }
+  .box[hidden] { display: none; }
+  h2 { font-size: var(--fs-m); margin: 0 0 12px; color: var(--navy); }
+  form.my { display: grid; gap: 14px; }
+  .field label, .field .lbl { display: block; font-weight: 600; margin-bottom: 4px; }
+  .field .req { color: var(--red); margin-left: 2px; }
+  .field input[type=text], .field select { width: 100%; min-height: 44px; padding: 8px 10px; border: 1.5px solid #C9D1DF; border-radius: 10px; background: #fff; }
+  .field input[aria-invalid=true], .field select[aria-invalid=true] { border-color: var(--red); background: #FFF6F6; }
+  .field .hint { font-size: var(--fs-s); color: var(--muted); margin-top: 4px; }
+  .field .err { color: var(--red); font-size: var(--fs-s); margin-top: 4px; font-weight: 600; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .inline { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; min-height: 44px; }
+  .inline label { display: flex; align-items: center; gap: 6px; font-weight: 400; margin: 0; min-height: 44px; }
+  .inline input { width: 20px; height: 20px; }
+  .privacy { font-size: var(--fs-s); background: #F0F4FA; border-radius: 10px; padding: 10px 12px; color: var(--navy); margin: 0; }
 
-  /* ⑤ 카드 */
-  .list { display: grid; gap: 10px; margin-top: 12px; }
-  .card { background: var(--card); border: 1.5px solid var(--line); border-radius: 14px; padding: 13px 14px; cursor: pointer; }
-  .card:hover { border-color: #9FB0CC; }
-  .card.selected { border-color: var(--orange); box-shadow: 0 0 0 2px rgba(232,93,4,.18); }
-  .card .head { display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; }
-  .card h3 { margin: 0; font-size: 1rem; line-height: 1.4; }
-  .card .meta { font-size: .85rem; color: var(--muted); margin-top: 4px; }
-  .card .meta small { font-size: .76rem; opacity: .85; }
-  .card .foot { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
-  .st { flex: none; font-size: .78rem; font-weight: 700; border-radius: 6px; padding: 3px 8px; white-space: nowrap; }
-  .st.fit { background: var(--fit-bg); color: var(--fit); }
-  .st.check { background: var(--check-bg); color: var(--check); }
-  .st.bad { background: var(--bad-bg); color: var(--bad); }
-  .st.info { background: var(--info-bg); color: var(--info); }
-  .dday { font-size: .8rem; font-weight: 700; border-radius: 6px; padding: 2px 8px; background: #EEF2F8; color: var(--navy); white-space: nowrap; }
-  .dday.urgent { background: #FDE7E7; color: var(--red); }
-  .dday.gray { background: #EEF0F3; color: #6B7280; font-weight: 600; }
-  .rc { font-size: .78rem; border-radius: 999px; padding: 2px 9px; border: 1px solid var(--line); background: #fff; color: #334; }
-  .rc.e-fit { border-color: #BFE3CD; color: var(--fit); }
-  .rc.e-check { border-color: #F2D38E; color: var(--check); }
-  .rc.e-bad { border-color: #D7DAE0; color: var(--bad); }
-  .card.unfit { opacity: .62; background: #FAFAFB; }
-  .card.unfit .rc { text-decoration: line-through; }
-  details.group { background: #fff; border: 1px solid var(--line); border-radius: 12px; }
-  details.group > summary { list-style: none; min-height: 48px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; cursor: pointer; color: #555E6E; font-weight: 600; }
+  /* ② 결과 상자 */
+  .result { background: var(--navy); color: #fff; border-radius: 16px; padding: 20px 18px; margin-top: 16px; }
+  .result .r1 { font-size: var(--fs-s); color: rgba(255,255,255,.8); }
+  .result .r2 { color: #fff; font-size: var(--fs-l); font-weight: 800; line-height: 1.35; margin: 6px 0 4px; letter-spacing: -0.01em; }
+  .result .r3 { font-size: var(--fs-s); color: rgba(255,255,255,.8); }
+
+  /* ③ 탭 · 거르기 */
+  .bar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 4px 12px; margin-top: 24px; border-bottom: 1px solid var(--line); }
+  .tabs { display: flex; gap: 2px; min-width: 0; }
+  .tabs button { min-height: 44px; padding: 0 10px; border: 0; background: none; color: var(--muted); font-weight: 600; border-bottom: 3px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+  .tabs button[aria-selected="true"] { color: var(--navy); border-bottom-color: var(--navy); font-weight: 800; }
+  .tabs .n { font-weight: 400; margin-left: 4px; }
+  .narrow { display: flex; align-items: center; gap: 6px; padding-bottom: 6px; color: var(--muted); font-size: var(--fs-s); margin-left: auto; }
+  .narrow select { min-height: 44px; padding: 0 8px; border: 1.5px solid #C9D1DF; border-radius: 10px; background: #fff; color: var(--navy); font-size: var(--fs-s); font-weight: 600; max-width: 190px; }
+
+  /* ④ 공고 목록: 얇은 구분선 목록 */
+  .list { background: var(--card); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 14px 14px; overflow: hidden; }
+  .row { display: flex; gap: 6px; align-items: flex-start; padding: 14px 8px 14px 16px; border-top: 1px solid var(--line); cursor: pointer; }
+  .list > .row:first-child, .list > .sub-head:first-child { border-top: 0; }
+  .row:hover { background: #F8FAFD; }
+  .row.selected { background: #F1F5FB; }
+  .row .main { flex: 1; min-width: 0; }
+  .row .top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+  .row h3 { margin: 6px 0 2px; font-size: var(--fs-m); font-weight: 700; line-height: 1.45; color: #1d2433; }
+  .row .why { margin: 0; font-size: var(--fs-s); color: var(--muted); }
+  .row.unfit h3 { color: #4B5363; font-weight: 600; }
+  .due { font-size: var(--fs-s); color: var(--muted); font-weight: 600; white-space: nowrap; }
+  .due.urgent { color: var(--red); font-weight: 800; }
+  .ai-mark { display: inline-block; font-size: var(--fs-s); font-weight: 800; line-height: 1.3; color: var(--info); background: var(--info-bg); border-radius: 4px; padding: 0 5px; margin-right: 6px; }
+  .sub-head { padding: 14px 16px 4px; border-top: 1px solid var(--line); font-size: var(--fs-s); color: var(--muted); font-weight: 600; }
+  .note-line { padding: 10px 16px; font-size: var(--fs-s); color: var(--muted); border-bottom: 1px solid var(--line); }
+  details.group > summary { list-style: none; min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 16px; border-top: 1px solid var(--line); cursor: pointer; font-weight: 700; color: var(--navy); }
+  .list > details.group:first-child > summary { border-top: 0; }
   details.group > summary::-webkit-details-marker { display: none; }
-  details.group > summary .arrow { transition: transform .15s; }
-  details.group[open] > summary .arrow { transform: rotate(90deg); }
-  details.group .inner { display: grid; gap: 8px; padding: 0 10px 10px; }
-  .divider { font-size: .85rem; color: var(--muted); margin: 8px 2px 0; font-weight: 600; }
-  .empty { text-align: center; padding: 22px 14px; color: var(--muted); background: #fff; border: 1.5px dashed var(--line); border-radius: 14px; }
-  .empty b { color: var(--navy); display: block; margin-bottom: 4px; font-size: 1rem; }
-  .empty .btn { margin-top: 10px; }
+  .arrow { flex: none; display: inline-block; width: 1.25em; height: 1.25em; line-height: 1.25em; margin: 0 4px; text-align: center; transition: transform .15s; color: var(--muted); }
+  details[open] > summary .arrow { transform: rotate(90deg); }
+  details.group .row { padding-left: 24px; }
+  .empty { text-align: center; padding: 28px 16px; color: var(--muted); }
+  .empty b { color: var(--navy); display: block; margin-bottom: 4px; }
+  .empty .btn { margin-top: 12px; }
+  /* 판정 배지: 알약 모양은 여기에만 */
+  .st { display: inline-block; flex: none; font-size: var(--fs-s); font-weight: 700; line-height: 1.4; border-radius: 999px; padding: 1px 10px; border: 1px solid; white-space: nowrap; }
+  .st.fit { background: var(--fit-bg); color: var(--fit); border-color: #BFE3CD; }
+  .st.check { background: var(--check-bg); color: var(--check); border-color: #F2D38E; }
+  .st.bad { background: var(--bad-bg); color: var(--bad); border-color: #D7DAE0; }
+  .st.info { background: var(--info-bg); color: var(--info); border-color: #C8D5EC; }
+  /* 관심 공고 ★ */
+  .fav { flex: none; min-width: 44px; min-height: 44px; border: 0; background: none; font-size: var(--fs-l); line-height: 1; color: #A9B2C2; border-radius: 10px; margin-top: -6px; }
+  .fav[aria-pressed="true"] { color: var(--navy); }
 
-  /* ⑥ 상세 · 뼈대 창 */
+  /* ⑤ 상세 · 뼈대 창 */
   .sheet-bg { position: fixed; inset: 0; background: rgba(15,22,38,.5); z-index: 40; display: flex; align-items: flex-end; justify-content: center; }
   .sheet-bg[hidden] { display: none; }
-  .sheet { background: #fff; width: 100%; max-width: 720px; max-height: 92vh; overflow-y: auto; border-radius: 18px 18px 0 0; padding: 0 16px 24px; }
-  .sheet-head { position: sticky; top: 0; background: #fff; display: flex; justify-content: space-between; align-items: center; padding: 12px 0 8px; border-bottom: 1px solid var(--line); z-index: 1; }
-  .sheet-head h2 { margin: 0; font-size: 1.02rem; }
-  .x { min-width: 44px; min-height: 44px; border: 0; background: #F0F2F6; border-radius: 10px; font-size: 1.2rem; color: var(--navy); }
-  .sheet h3.t { font-size: 1.1rem; margin: 14px 0 6px; line-height: 1.4; }
-  .sheet h4 { margin: 16px 0 6px; font-size: .95rem; color: var(--navy); }
-  .sheet .txt { white-space: pre-line; font-size: .92rem; background: #F7F8FB; border-radius: 10px; padding: 10px 12px; }
-  .sheet .none { color: var(--muted); font-size: .9rem; }
+  .sheet { background: #fff; width: 100%; max-width: 760px; max-height: 92vh; overflow-y: auto; border-radius: 18px 18px 0 0; padding: 0 16px 28px; }
+  .sheet-head { position: sticky; top: 0; background: #fff; display: flex; gap: 8px; align-items: center; padding: 10px 0 8px; border-bottom: 1px solid var(--line); z-index: 1; }
+  .sheet-head h2 { margin: 0; flex: 1; min-width: 0; }
+  .sheet-head .back { flex: none; }
+  .sheet-head .back[hidden] { display: none; }
+  .x { flex: none; min-width: 44px; min-height: 44px; border: 0; background: #F0F2F6; border-radius: 10px; font-size: var(--fs-m); color: var(--navy); }
+  .sheet h3.t { font-size: var(--fs-l); margin: 16px 0 8px; line-height: 1.4; }
+  .sheet h4 { margin: 24px 0 8px; font-size: var(--fs-m); color: var(--navy); }
+  .st-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+  dl.facts { margin: 12px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: var(--fs-s); }
+  dl.facts dt { color: var(--muted); }
+  dl.facts dd { margin: 0; }
+  .sheet .txt { white-space: pre-line; background: #F7F8FB; border-radius: 10px; padding: 10px 12px; }
+  .sheet .none { color: var(--muted); font-size: var(--fs-s); }
+  ul.todo { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+  ul.todo li { background: #F7F8FB; border-radius: 10px; padding: 10px 12px; }
+  .actions { display: grid; gap: 8px; margin-top: 24px; }
+  .actions .btn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; text-decoration: none; }
+  details.more { border-top: 1px solid var(--line); }
+  details.more:first-of-type { margin-top: 24px; }
+  details.more > summary { list-style: none; min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; font-weight: 700; color: var(--navy); }
+  details.more > summary::-webkit-details-marker { display: none; }
+  details.more > .inner { padding-bottom: 16px; }
+  details.more h4:first-child { margin-top: 4px; }
   ul.reasons { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
-  ul.reasons li { font-size: .9rem; padding: 8px 10px; border-radius: 10px; background: #F7F8FB; display: flex; gap: 8px; align-items: flex-start; }
-  ul.reasons li .st { margin-top: 1px; }
-  .ai { border: 1.5px dashed #B9C4DA; border-radius: 10px; padding: 10px 12px; font-size: .9rem; }
-  .ai .label { font-size: .78rem; color: var(--muted); }
-  .ai-ask { display: inline-block; font-size: .74rem; font-weight: 700; color: #9A3412; background: #FFEDD5; border-radius: 6px; padding: 1px 7px; margin: 2px 0 4px; }
-  .ai-label { display: inline-block; font-size: .78rem; font-weight: 700; color: #5B4A00; background: #FFF4CC; border-radius: 6px; padding: 2px 8px; margin: 0 0 8px; }
-  .ai ul.sum { margin: 0 0 4px; padding-left: 1.1em; }
+  ul.reasons li { font-size: var(--fs-s); padding: 8px 10px; border-radius: 10px; background: #F7F8FB; display: flex; gap: 8px; align-items: flex-start; }
+  .ai { border: 1.5px dashed #B9C4DA; border-radius: 10px; padding: 12px; }
+  .ai .label { font-size: var(--fs-s); color: var(--muted); }
+  .ai-label { display: block; font-size: var(--fs-s); font-weight: 700; color: var(--muted); margin: 0 0 8px; }
+  .ai ul.sum { margin: 0; padding-left: 1.1em; }
   .ai ul.sum li { margin-bottom: 4px; }
-  .ai .suggest { background: #F7F8FB; border-radius: 10px; padding: 8px 10px; margin: 8px 0; }
-  .ai .suggest.down { background: #FFF1E6; }
-  .ai mark { background: #FFE2CC; color: inherit; border-radius: 4px; padding: 0 2px; }
-  table.cond { width: 100%; border-collapse: collapse; font-size: .86rem; margin-top: 6px; }
+  .ai .suggest { background: #F7F8FB; border-radius: 10px; padding: 8px 10px; margin: 8px 0; font-size: var(--fs-s); }
+  .ai .suggest.down { background: #EEF2F8; }
+  .ai mark { background: #E3EAF6; color: inherit; border-radius: 4px; padding: 0 2px; font-weight: 700; }
+  table.cond { width: 100%; border-collapse: collapse; font-size: var(--fs-s); margin-top: 6px; }
   table.cond th, table.cond td { border-top: 1px solid var(--line); padding: 7px 6px; text-align: left; vertical-align: top; }
-  table.cond th { color: var(--muted); font-weight: 600; font-size: .8rem; }
+  table.cond th { color: var(--muted); font-weight: 600; }
   table.cond q { quotes: '“' '”'; color: #333B4D; }
-  .qbad { display: inline-block; margin-top: 3px; font-size: .76rem; font-weight: 700; color: #9A3412; background: #FFEDD5; border-radius: 6px; padding: 1px 6px; }
-  .qok { display: inline-block; margin-top: 3px; font-size: .76rem; color: var(--muted); }
+  .qbad { display: inline-block; margin-top: 3px; font-size: var(--fs-s); font-weight: 700; color: var(--red); }
+  .qok { display: inline-block; margin-top: 3px; font-size: var(--fs-s); color: var(--muted); }
   @media (max-width: 600px) {
     table.cond thead { display: none; }
     table.cond tr { display: block; border-top: 1px solid var(--line); padding: 6px 0; }
     table.cond td { display: grid; grid-template-columns: 70px 1fr; gap: 6px; border: 0; padding: 3px 2px; }
-    table.cond td::before { content: attr(data-th); color: var(--muted); font-size: .78rem; font-weight: 600; }
+    table.cond td::before { content: attr(data-th); color: var(--muted); font-weight: 600; }
   }
-  .plan .draft { background: #F7F8FB; border-radius: 10px; padding: 8px 12px; margin: 6px 0 10px; font-size: .92rem; }
+  .plan .draft { background: #F7F8FB; border-radius: 10px; padding: 8px 12px; margin: 6px 0 10px; }
   .plan .draft b { display: block; color: var(--navy); margin-bottom: 2px; }
-  .links { display: grid; gap: 8px; margin-top: 18px; }
-  .links a { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 12px; font-weight: 700; text-decoration: none; }
-  .links a.go-src { background: var(--navy); color: #fff; }
-  .links a.go-apply { background: #fff; color: var(--navy); border: 1.5px solid var(--navy); }
   .plan ol { padding-left: 1.2em; margin: 6px 0; }
   .plan ol > li { margin-bottom: 10px; }
-  .plan ol ul { padding-left: 1.1em; margin: 4px 0; font-size: .9rem; color: #333B4D; }
+  .plan ol ul { padding-left: 1.1em; margin: 4px 0; font-size: var(--fs-s); color: #333B4D; }
   .check-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
-  .check-list label { display: flex; gap: 10px; align-items: flex-start; min-height: 40px; padding: 6px 4px; font-size: .92rem; }
+  .check-list label { display: flex; gap: 10px; align-items: flex-start; min-height: 44px; padding: 8px 4px; }
   .check-list input { width: 20px; height: 20px; flex: none; margin-top: 2px; }
-  .check-list .from-app { color: var(--check); }
+  .check-list .from-app { color: var(--navy); font-weight: 600; }
 
-  /* ⑦ 아래 고정 버튼 */
-  .bottom { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(255,255,255,.96); border-top: 1px solid var(--line); padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); z-index: 30; }
-  .bottom button { display: block; width: 100%; max-width: 720px; margin: 0 auto; min-height: 54px; border: 0; border-radius: 14px; background: var(--orange); color: #fff; font-weight: 800; font-size: 1.05rem; }
-  .bottom button:disabled { background: #C9CED8; color: #fff; cursor: not-allowed; }
-  .bottom .sel { display: block; font-size: .78rem; font-weight: 500; opacity: .92; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 10px; }
-  .saved { position: fixed; right: 12px; bottom: 84px; font-size: .78rem; background: var(--navy); color: #fff; padding: 4px 10px; border-radius: 999px; opacity: .85; z-index: 31; }
+  /* 자동 저장 표시 · 알림 */
+  .saved { position: fixed; right: 12px; bottom: 12px; font-size: var(--fs-s); background: var(--navy); color: #fff; padding: 4px 10px; border-radius: 8px; opacity: .88; z-index: 31; }
   .saved[hidden] { display: none; }
-  .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: 96px; background: #1d2433; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: .9rem; z-index: 60; max-width: 90vw; }
+  .saved.bad { background: var(--red); opacity: 1; }
+  .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: 56px; background: #1d2433; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: var(--fs-s); z-index: 60; max-width: 90vw; }
   .toast[hidden] { display: none; }
   .toast.bad { background: var(--red); }
-  .saved.bad { background: var(--red); opacity: 1; }
-  /* 관심 공고 ★ */
-  .card .head-r { flex: none; display: flex; align-items: center; gap: 2px; }
-  .fav { min-width: 44px; min-height: 44px; border: 0; background: none; font-size: 1.4rem; line-height: 1; color: #A9B2C2; margin: -10px -8px -10px 0; border-radius: 10px; }
-  .fav[aria-pressed="true"] { color: var(--orange); }
+
   /* 설정·데이터 관리 */
   details.settings { padding: 0; }
-  details.settings > summary { list-style: none; min-height: 52px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; cursor: pointer; font-weight: 700; color: var(--navy); }
+  details.settings > summary { list-style: none; min-height: 52px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; cursor: pointer; font-weight: 700; color: var(--navy); }
   details.settings > summary::-webkit-details-marker { display: none; }
-  details.settings[open] > summary .arrow { transform: rotate(90deg); }
-  .set-inner { padding: 0 14px 14px; display: grid; gap: 10px; }
-  .set-item { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 4px; }
+  .set-inner { padding: 0 16px 16px; display: grid; gap: 12px; }
+  .set-item { border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 4px; }
   .set-item b { color: var(--navy); }
-  .set-item .hint { font-size: .85rem; color: var(--muted); }
+  .set-item .hint { font-size: var(--fs-s); color: var(--muted); }
   .set-item .btn { justify-self: start; }
-  .btn.danger { background: var(--red); color: #fff; }
-  .btn.ghost.danger-line { color: var(--red); border-color: #E8B4B4; }
-  .btn.ghost[aria-pressed="true"] { background: var(--navy); color: #fff; border-color: var(--navy); }
   /* 확인 창 */
   dialog.ask { border: 0; border-radius: 16px; padding: 18px 16px 14px; max-width: min(420px, 92vw); }
   dialog.ask::backdrop { background: rgba(15,22,38,.5); }
-  dialog.ask h2 { margin: 0 0 8px; font-size: 1.05rem; }
-  dialog.ask p { margin: 0 0 14px; white-space: pre-line; font-size: .93rem; }
-  footer.note { font-size: .8rem; color: var(--muted); margin: 18px 0 10px; }
-  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  @media (max-width: 420px) { .row2 { grid-template-columns: 1fr; } }
+  dialog.ask h2 { margin: 0 0 8px; }
+  dialog.ask p { margin: 0 0 14px; white-space: pre-line; }
+  /* 하단 출처 · 한계 */
+  details.foot { margin: 24px 0 12px; font-size: var(--fs-s); color: var(--muted); }
+  details.foot > summary { list-style: none; min-height: 44px; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  details.foot > summary::-webkit-details-marker { display: none; }
+  details.foot p { margin: 4px 0 8px; }
+  @media (max-width: 420px) { .row2 { grid-template-columns: 1fr; } .result { padding: 18px 16px; } }
 </style>
 </head>
 <body>
 
-<!-- ① 상단 -->
+<!-- ① 상단 바: 이름 · 기준 시각 · 회사 고르기 -->
 <header class="top">
-  <div class="wrap">
-    <h1>공고드림 <small>우리 회사에 맞는 지원사업 찾기</small></h1>
-    <div class="basis" id="basis">공고를 불러오는 중…</div>
+  <div class="top-in">
+    <div class="brand">
+      <b>공고드림</b>
+      <h1 class="sr">공고드림 · 우리 회사에 맞는 지원사업 찾기</h1>
+      <div class="basis" id="basis">공고를 불러오는 중…</div>
+    </div>
+    <div class="top-ctl">
+      <label class="sr" for="companySel">어느 회사 기준으로 볼까요</label>
+      <select id="companySel"></select>
+      <button type="button" class="btn ghost" id="btnMy" aria-controls="formBox">내 회사 입력</button>
+    </div>
   </div>
 </header>
 
 <main class="wrap">
-  <!-- ② 회사 고르기 -->
-  <section class="box" aria-labelledby="h-company">
-    <h2 id="h-company">어느 회사 기준으로 볼까요? <span class="badge virtual">가상 데이터</span></h2>
-    <div class="seg" id="companyButtons" role="group" aria-label="회사 고르기"></div>
-    <div class="company-line" id="companyLine"></div>
-
-    <form class="my" id="myForm" hidden novalidate>
+  <!-- 내 회사 입력 (버튼을 누를 때만 펼침) -->
+  <section class="box" id="formBox" aria-labelledby="h-form" hidden>
+    <h2 id="h-form">내 회사 정보 <span class="small muted" style="font-weight:400">가상 데이터로 넣어 주세요</span></h2>
+    <form class="my" id="myForm" novalidate>
       <div class="field">
         <label for="f-name">회사 이름</label>
         <input type="text" id="f-name" maxlength="30" placeholder="예: 우리 회사 (비워 두면 '내 회사')">
@@ -286,19 +306,25 @@
         <button type="submit" class="btn primary">저장하고 결과 보기</button>
         <button type="button" class="btn ghost" id="formCancel">닫기</button>
       </div>
-      <p class="privacy">🔒 이 정보는 이 브라우저에만 저장되며 어디로도 보내지 않습니다.<br><span style="font-size:.8rem">대회 시연에서는 실제 회사가 아닌 가상 정보를 넣어 주세요.</span></p>
+      <p class="privacy">🔒 이 정보는 이 브라우저에만 저장되며 어디로도 보내지 않습니다.<br>대회 시연에서는 실제 회사가 아닌 가상 정보를 넣어 주세요.</p>
     </form>
   </section>
 
-  <!-- ③ 결과 요약 · ④ 빠른 버튼 -->
-  <section class="box" aria-labelledby="h-result">
-    <h2 id="h-result" class="sr">판정 결과</h2>
-    <div class="summary" id="summary" aria-live="polite">판정 중…</div>
-    <div class="chips-filter" id="filters" role="group" aria-label="빠르게 거르기"></div>
+  <!-- ② 결과 상자: 회사 요약 · 결론 · 건수 -->
+  <section class="result" id="result" aria-labelledby="rBig" aria-live="polite">
+    <div class="r1" id="rCompany"></div>
+    <h2 class="r2" id="rBig">판정 중…</h2>
+    <div class="r3" id="rSub"></div>
   </section>
 
-  <!-- ⑤ 공고 카드 -->
-  <div class="list" id="list"></div>
+  <!-- ③ 탭 · 거르기 -->
+  <div class="bar">
+    <div class="tabs" id="tabs" role="tablist" aria-label="공고 묶음"></div>
+    <div class="narrow"><label for="narrowSel">거르기</label><select id="narrowSel"></select></div>
+  </div>
+
+  <!-- ④ 공고 목록 -->
+  <div class="list" id="list" role="tabpanel" aria-labelledby="tab-look"></div>
 
   <!-- ⑧ 설정·데이터 관리 (접이식) -->
   <details class="box settings" id="settings">
@@ -334,16 +360,14 @@
     </div>
   </details>
 
-  <footer class="note">
-    판정은 공고명·지원대상·개요에 적힌 글만 보고 규칙으로 나눈 결과입니다. 첨부 파일(본문)은 읽지 않으므로 최종 판단은 반드시 기업마당 원문을 보고 하세요.
-    회사 A·B·C는 시연용 가상 회사입니다. 공고 출처: 기업마당(bizinfo.go.kr).
-  </footer>
+  <!-- 하단 출처와 한계: 한 줄 + 접어 둔 설명 -->
+  <details class="foot">
+    <summary>출처: 기업마당(bizinfo.go.kr) · 판정은 참고용이며 최종 판단은 원문으로 <span class="arrow">▸</span></summary>
+    <p>판정은 공고명·지원대상·개요에 적힌 글만 보고 규칙으로 나눈 결과입니다. 첨부 파일(본문)은 읽지 않으므로 최종 판단은 반드시 기업마당 원문을 보고 하세요.</p>
+    <p>회사 A·B·C는 시연용 가상 회사입니다. 공고 출처: 기업마당(bizinfo.go.kr).</p>
+  </details>
 </main>
 
-<!-- ⑦ 아래 고정 버튼 -->
-<div class="bottom">
-  <button type="button" id="planBtn" disabled>사업계획서 뼈대 보기<span class="sel" id="planSel">위에서 공고를 하나 눌러 고르세요</span></button>
-</div>
 <div class="saved" id="saved" hidden></div>
 <div class="toast" id="toast" role="status" hidden></div>
 <dialog class="ask" id="ask" aria-labelledby="askTitle" aria-describedby="askMsg">
@@ -355,7 +379,7 @@
 <!-- ⑥ 상세 · 뼈대 창 -->
 <div class="sheet-bg" id="sheetBg" hidden>
   <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
-    <div class="sheet-head"><h2 id="sheetTitle"></h2><button type="button" class="x" id="sheetClose" aria-label="닫기">✕</button></div>
+    <div class="sheet-head"><button type="button" class="btn ghost back" id="sheetBack" hidden>← 뒤로</button><h2 id="sheetTitle"></h2><button type="button" class="x" id="sheetClose" aria-label="닫기">✕</button></div>
     <div id="sheetBody"></div>
   </div>
 </div>
@@ -382,7 +406,7 @@ const STAGES = ['예비창업', '초기', '도약', '성장', '재창업'];
 const REFRESH_MS = 10 * 60 * 1000;
 
 const S = {
-  notices: null, rules: null, companies: [], my: null, companyId: 'A', filter: 'all', selectedId: null,
+  notices: null, rules: null, companies: [], my: null, companyId: 'A', tab: 'look', narrow: 'all', selectedId: null, planFrom: null,
   fallback: false, lastRaw: null, sheet: null, pendingRefresh: false, results: [], formOpen: false,
   favorites: [], checklists: {}, sample: false, sampleView: false, savedAt: null,
 };
@@ -679,13 +703,19 @@ function unfitKind(r) {
   if (t.includes('마감이 지남')) return '신청 마감이 지난 사업';
   return '대상 조건 불일치';
 }
-const FILTERS = [
-  { id: 'fit', label: '적합 후보만', test: (r) => r.status === '적합 후보' },
-  { id: 'check', label: '확인 필요', test: (r) => r.status === '확인 필요' },
+// 탭 3개: 살펴볼 공고(적합 후보·확인 필요, 맨 아래에 '안내') / 관심 / 제외(부적합)
+const TABS = [
+  { id: 'look', label: '살펴볼 공고', test: (r) => r.status === '적합 후보' || r.status === '확인 필요' },
+  { id: 'fav', label: '관심', test: (r) => S.favorites.includes(r.notice.id) },
+  { id: 'out', label: '제외', test: (r) => r.status === '부적합' },
+];
+// 오른쪽 '거르기' 선택 상자: 지금 탭 안에서 한 번 더 거른다
+const NARROW = [
+  { id: 'all', label: '전체', test: () => true },
   { id: 'week', label: '이번 주 마감', test: (r) => { const d = daysLeft(r.notice); return d != null && d >= 0 && d <= 7; } },
   { id: 'tbd', label: '일정 미정', test: (r) => !r.notice.applyEnd },
-  { id: 'fav', label: '★ 관심 공고', test: (r) => S.favorites.includes(r.notice.id) },
-  { id: 'all', label: '전체', test: () => true },
+  { id: 'fit', label: '적합 후보만', test: (r) => r.status === '적합 후보' },
+  { id: 'check', label: '확인 필요만', test: (r) => r.status === '확인 필요' },
 ];
 
 // ───────── 그리기
@@ -693,64 +723,203 @@ function renderHeader() {
   const n = S.notices;
   const bits = [];
   const when = kstLabel(n?.updatedAt);
-  bits.push(`<span>${when ? `${esc(when)} ${esc(n?.source || '기업마당')} 조회 기준` : '조회 시각 정보 없음'}</span>`);
-  if (S.sampleView) bits.push('<span class="badge warn" title="설정·데이터 관리에서 끌 수 있습니다">예시 공고로 보는 중 · 실시간 아님</span>');
-  if (S.fallback) bits.push('<span class="badge warn" title="최신 공고 파일을 읽지 못해 화면에 넣어 둔 최근 저장본 일부를 보여 줍니다">예비 데이터</span>');
-  if (n?.sample) bits.push('<span class="badge soft">예시 공고</span>');
+  bits.push(`<span title="${esc(n?.source || '기업마당')} 조회 기준">${when ? `${esc(when)} 기준` : '조회 시각 정보 없음'}</span>`);
+  if (currentCompany()?.virtual || FIXED_IDS.includes(S.companyId)) bits.push(`<span>${S.companyId === 'my' && S.sample ? '샘플 · 가상 데이터' : '가상 데이터'}</span>`);
+  if (S.sampleView) bits.push('<span class="warn" title="설정·데이터 관리에서 끌 수 있습니다">⚠ 예시 공고로 보는 중 · 실시간 아님</span>');
+  if (S.fallback) bits.push('<span class="warn" title="최신 공고 파일을 읽지 못해 화면에 넣어 둔 최근 저장본 일부를 보여 줍니다">⚠ 예비 데이터</span>');
+  if (n?.sample) bits.push('<span>예시 공고</span>');
   const t = Date.parse(n?.updatedAt);
-  if (Number.isFinite(t) && Date.now() - t > 24 * 3600 * 1000) bits.push('<span class="badge warn">24시간 넘게 갱신 안 됨 · 마감·내용이 바뀌었을 수 있음</span>');
+  if (Number.isFinite(t) && Date.now() - t > 24 * 3600 * 1000) bits.push('<span class="warn">⚠ 24시간 넘게 갱신 안 됨 · 마감·내용이 바뀌었을 수 있음</span>');
   $('basis').innerHTML = bits.join('');
 }
 
 function renderCompany() {
-  const btns = S.companies.map((c) => `<button type="button" data-company="${esc(c.id)}" aria-pressed="${S.companyId === c.id}">${esc(c.id)} · ${esc(String(c.name).replace(/^\(가상\)\s*/, ''))}</button>`);
-  btns.push(`<button type="button" data-company="my" aria-pressed="${S.companyId === 'my'}">내 회사${S.my ? '' : ' (입력)'}</button>`);
-  $('companyButtons').innerHTML = btns.join('');
-  const c = currentCompany();
-  if (S.companyId === 'my' && !S.my) $('companyLine').innerHTML = '아래 칸을 채우고 <b>[저장하고 결과 보기]</b>를 누르면 내 회사 기준으로 공고를 나눠 드립니다.';
-  else if (c) $('companyLine').innerHTML = `<b>${esc(c.name)}</b>${S.companyId === 'my' && S.sample ? ' <span class="badge virtual">샘플 · 가상 데이터</span>' : ''} — ${esc(companySummary(c))}`
-    + (S.companyId === 'my' && !S.formOpen ? ' <button type="button" class="linkish" id="editMy">고치기</button>' : '');
-  else $('companyLine').textContent = '회사 정보를 불러오지 못했습니다. [내 회사]를 눌러 직접 입력해 주세요.';
-  $('myForm').hidden = !S.formOpen;
+  const opts = S.companies.map((c) => `<option value="${esc(c.id)}"${S.companyId === c.id ? ' selected' : ''}>가상 회사 ${esc(c.id)} · ${esc(String(c.name).replace(/^\(가상\)\s*/, ''))}</option>`);
+  opts.push(`<option value="my"${S.companyId === 'my' ? ' selected' : ''}>${S.my ? `내 회사 · ${esc(String(S.my.name).replace(/^\(가상\)\s*/, ''))}` : '내 회사 (입력 전)'}</option>`);
+  $('companySel').innerHTML = opts.join('');
+  $('btnMy').setAttribute('aria-expanded', String(S.formOpen));
+  $('formBox').hidden = !S.formOpen;
 }
 
-function ddayHtml(n) {
+// 결과 상자 첫 줄: 지역 · 업종 · 업력(또는 예비창업)
+function companyShort(c) {
+  if (!c) return '';
+  const year = Number(kstToday().slice(0, 4));
+  const fy = Number(c.foundedYear);
+  const age = !c.foundedYear || !Number.isFinite(fy) ? (c.stage === '예비창업' ? '예비창업' : '업력 미입력')
+    : year - fy < 1 ? '업력 1년 미만' : `업력 ${year - fy}년`;
+  return [[c.sido, c.sigungu].filter(Boolean).join(' ') || '지역 미입력', c.industry || '업종 미입력', c.restart && age !== '예비창업' ? `${age}(재창업)` : age].join(' · ');
+}
+
+// 남은 날: 날짜가 있으면 D-n, 없으면 '예산 소진 시'처럼 짧은 원문
+function shortSchedule(n) {
+  let s = String(n.applyText ?? '').replace(/\s+/g, ' ').trim().replace(/\s*까지$/, '').replace(/([가-힣])시$/, '$1 시');
+  if (!s || s.length > 12) s = n.scheduleState === '상시' ? '상시 접수' : '일정 미정';
+  return s;
+}
+function dueHtml(n) {
   const d = daysLeft(n);
-  if (d == null) return `<span class="dday gray">${n.scheduleState === '상시' ? '상시 접수 · ' : '일정 미정 · '}마감 전 확인</span>`;
-  if (d < 0) return '<span class="dday gray">마감 지남</span>';
+  if (d == null) return `<span class="due">${esc(shortSchedule(n))}</span>`;
+  if (d < 0) return '<span class="due">마감 지남</span>';
   const md = `${+n.applyEnd.slice(5, 7)}/${+n.applyEnd.slice(8, 10)}`;
-  return `<span class="dday${d <= 3 ? ' urgent' : ''}">${d === 0 ? '오늘 마감' : `D-${d}`} (${md} 마감)</span>`;
+  return `<span class="due${d <= 3 ? ' urgent' : ''}">${d === 0 ? '오늘 마감' : `D-${d}`} · ${md} 마감</span>`;
+}
+function regionName(n) {
+  const rg = n.region ?? {};
+  return rg.scope === '전국' ? '전국' : rg.scope === '시군' ? `${rg.sido ?? ''} ${rg.sigungu ?? ''}`.trim() : rg.scope === '시도' ? rg.sido : '지역 불명';
 }
 function regionHtml(n) {
   const rg = n.region ?? {};
-  const name = rg.scope === '전국' ? '전국' : rg.scope === '시군' ? `${rg.sido ?? ''} ${rg.sigungu ?? ''}` : rg.scope === '시도' ? rg.sido : '지역 불명';
-  return `${esc(name)}${rg.basis ? ` <small>(근거: ${esc(rg.basis)})</small>` : ''}`;
+  return `${esc(regionName(n))}${rg.basis ? ` <span class="small muted">(근거: ${esc(rg.basis)})</span>` : ''}`;
 }
-function chipText(t) {
-  const s = String(t).replace(/\s*\(근거:[^)]*\)\s*$/, '');
-  return s.length > 46 ? s.slice(0, 45) + '…' : s;
+
+// ───────── 짧은 제목: 앞의 [지역]·연도·끝말('참여기업 모집 공고' 등)을 뺀다
+const SIDO_NAMES = ['서울', '부산', '대구', '인천', '광주', '대전', '울산', '세종', '경기', '강원', '충북', '충남', '전북', '전남', '경북', '경남', '제주'];
+const END_WORDS = new Set(['공고', '재공고', '모집공고', '신청공고', '공모', '수정', '정정', '모집', '추가모집', '신청', '접수', '상시', '사전',
+  '참여기업ㆍ팀', '참여기업·팀', '참여기업', '참여', '기업', '참가기업', '참기기업', '참가자', '참여자', '수혜기업', '대상자']);
+const ORG_END = /(센터|진흥원|재단|공단|협회|위원회)$/;
+function shortTitle(n) {
+  const orig = String(n?.title ?? '').replace(/\s+/g, ' ').trim();
+  if (!orig) return '(공고명 없음)';
+  const rg = n.region ?? {};
+  let t = orig;
+  let tag = null;
+  const m = t.match(/^\[([^\]]{1,8})\]\s*/);
+  if (m && (SIDO_NAMES.includes(m[1]) || m[1] === rg.sido || m[1] === rg.sigungu)) { tag = m[1]; t = t.slice(m[0].length); }
+  // 끝말 뒤에 붙은 괄호: 기관 이름이면 빼고, 아니면(뜻이 있는 말) 다시 붙인다
+  let tail = '';
+  const p = t.match(/\s*\(([^()]{1,40})\)$/);
+  if (p && END_WORDS.has(t.slice(0, p.index).trim().split(' ').pop())) {
+    t = t.slice(0, p.index);
+    if (!ORG_END.test(p[1].trim())) tail = `(${p[1].trim()})`;
+  }
+  t = t.replace(/(^|\s)20\d{2}년(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
+  const toks = t.split(' ');
+  while (toks.length > 1 && END_WORDS.has(toks.at(-1)) && !(toks.at(-1) === '공고' && toks.at(-2) === '통합')) toks.pop();
+  t = toks.join(' ') + tail;
+  // 지역 전용 공고인데 지역 이름이 모두 사라졌으면 지역을 앞에 남긴다
+  const places = [tag, rg.sido, rg.sigungu].filter(Boolean);
+  if ((rg.scope === '시도' || rg.scope === '시군') && places.length && !places.some((x) => t.includes(x))) t = `${tag ?? rg.sido ?? rg.sigungu} ${t}`;
+  // 너무 짧거나 이음말로 끝나 어색하면 원래 이름
+  if (t.replace(/[^가-힣A-Za-z0-9]/g, '').length < 6 || /(및|ㆍ|·|,|-|\()$/.test(t)) return orig;
+  return t;
 }
-function cardHtml(r) {
+
+// ───────── 이유 한 줄: 이미 있는 판정 이유만 쉬운 말로 바꾼다(새 사실을 만들지 않음)
+const clip = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
+const unq = (s) => String(s ?? '').replace(/'/g, '');
+const SCHEDULE_RE = /^신청 일정이/;
+// '적합' 이유 → 맞은 항목 이름
+function fitKind(t) {
+  if (/^전국 대상 공고/.test(t)) return '전국';
+  if (/회사 소재지와 같음/.test(t)) return '지역';
+  if (/^업종 '/.test(t)) return '업종';
+  if (/^대상 단계/.test(t)) return '창업 단계';
+  if (/^업력 조건/.test(t)) return '업력';
+  if (/^대표 나이 조건/.test(t)) return '대표 나이';
+  if (/^소상공인/.test(t)) return '소상공인 조건';
+  const f = t.match(/^(\S+ 기업) 대상/);
+  return f ? f[1] : null;
+}
+const FIT_ORDER = ['지역', '업종', '창업 단계', '업력', '대표 나이', '소상공인 조건'];
+function fitLine(r) {
+  const kinds = [...new Set(r.reasons.filter((x) => x.effect === '적합').map((x) => fitKind(x.text)).filter(Boolean))];
+  const nation = kinds.includes('전국');
+  const list = kinds.filter((k) => k !== '전국').sort((a, b) => (FIT_ORDER.indexOf(a) + 1 || 99) - (FIT_ORDER.indexOf(b) + 1 || 99));
+  const shown = list.slice(0, 3);
+  const tail = shown.length ? `${shown.join(', ')}${list.length > 3 ? ' 등' : ''}${josa(list.length > 3 ? '등' : shown.at(-1), '이')} 맞아요` : '';
+  if (nation) return tail ? `전국 공고 · ${tail}` : '전국 공고예요';
+  return tail || '확인된 조건이 모두 맞아요';
+}
+// '확인 필요' 이유 → 확인할 것 한 가지
+function checkLine(t) {
+  let m;
+  if ((m = t.match(/^같은 (\S+)의 다른 시·군\((.+?)\) 사업 — 회사\((.+?)\)/))) return `${m[2]} 사업이에요 · ${m[3]} 회사도 되는지 확인하세요`;
+  if (/사업이지만 개요에/.test(t)) return '다른 지역 회사도 되는지 확인하세요';
+  if (/회사 시·도가 비어/.test(t)) return '회사 지역을 넣으면 판단할 수 있어요';
+  if (/회사 시·군이 비어/.test(t)) return '회사 시·군을 넣으면 판단할 수 있어요';
+  if (/^사업 지역을 판단하지 못함/.test(t)) return '사업 지역을 원문에서 확인하세요';
+  if (SCHEDULE_RE.test(t)) return '신청 일정이 정해졌는지 확인하세요';
+  if (/대표 나이가 비어/.test(t)) return '대표 나이를 넣으면 판단할 수 있어요';
+  if ((m = t.match(/^(\S+ 기업) 대상.*여부가 없음/))) return `${m[1]}인지 확인하세요`;
+  if (/창업 단계가 비어/.test(t)) return '창업 단계를 넣으면 판단할 수 있어요';
+  if (/설립 전에도 신청 가능한지|설립 전 회사가 신청 가능한지/.test(t)) return '설립 전에도 신청할 수 있는지 확인하세요';
+  if (/설립 연도가 비어/.test(t)) return '설립 연도를 넣으면 업력을 판단할 수 있어요';
+  if (/직원 수가 비어/.test(t)) return '직원 수를 넣으면 판단할 수 있어요';
+  if ((m = t.match(/^소상공인\(상시 근로자 (\d+)명 미만\)/))) return `소상공인(직원 ${m[1]}명 미만)에 드는지 확인하세요`;
+  if (/업종이 비어/.test(t)) return '업종을 넣으면 판단할 수 있어요';
+  if ((m = t.match(/^(.+) 관련 자격이 있음/))) return `${clip(m[1].replace(/, /g, '·'), 20)} 관련 자격이 있는지 확인하세요`;
+  if (/^대상 조건.*찾지 못함/.test(t)) return '지원 대상 조건을 원문에서 확인하세요';
+  return clip(t.replace(/\s*\(근거:[^)]*\)\s*$/, '').split(' — ')[0], 40);
+}
+// '부적합' 이유 → 어긋난 점
+function ageLabel(s) {
+  const g = s.match(/^(\S+?)\(.*기본 (\d+)~(\d*)세\)$/);
+  if (g) return g[3] ? `${g[1]}(${g[2]}~${g[3]}세)` : `${g[1]}(${g[2]}세 이상)`;
+  return unq(s).replace(/\s*~\s*/g, '~').replace(/만\s*(\d)/g, '만 $1').trim();
+}
+function badLine(t) {
+  let m;
+  if (/^신청 마감이 지남/.test(t)) return '신청 마감이 지났어요';
+  if ((m = t.match(/^다른 지역\((.+?)\) 전용 사업/))) return `${m[1]} 회사만 신청할 수 있어요`;
+  if ((m = t.match(/^대표 나이 조건 (.+) — 대표 (\d+)세는/))) return `${clip([...new Set(m[1].split(' 또는 ').map(ageLabel))].join(' 또는 '), 20)} 대상이라 대표 나이(${m[2]}세)가 맞지 않아요`;
+  if ((m = t.match(/^(\S+ 기업) 대상\(.*\) — 회사는/))) return `${m[1]}만 신청할 수 있어요`;
+  if ((m = t.match(/^업력 조건 '(.+)' — 회사 업력 약 (\d+)년/))) return `'${m[1]}' 조건을 넘었어요(업력 약 ${m[2]}년)`;
+  if ((m = t.match(/^업종 '(.+?)' 대상/))) return `${m[1]} 업종 대상이에요`;
+  if ((m = t.match(/^(\S+) 대상\(.*\) — 회사는 (\S+)$/))) return `${m[1]} 대상이에요`;
+  return clip(t.replace(/\s*\(근거:[^)]*\)\s*$/, '').split(' — ')[0], 40);
+}
+// AI 조건표에서 회사 정보로 확인하지 못한 조건 이름
+function aiOpenConds(r) {
+  const c = currentCompany();
+  return aiConditions(r.notice).map((x) => ({ x, j: condJudge(x, r, c) })).filter(({ j }) => j.verdict !== '적합' && j.verdict !== '부적합').map(({ x }) => x.condition.trim());
+}
+const aiLow = (r) => !!(r.aiLowered || r.condLowered);
+function aiLine(r) {
+  const open = aiOpenConds(r);
+  if (open.length) return `'${clip(open[0], 22)}' 조건을 확인하세요`;
+  const miss = String(aiOf(r.notice)?.perCompany?.[S.companyId]?.missingInfo ?? '').trim();
+  return miss ? `${clip(miss, 24)}${josa(miss, '을')} 확인하세요` : 'AI가 찾은 추가 조건을 원문에서 확인하세요';
+}
+// 확인 필요 이유는 일정보다 자격 조건을 먼저 보여 준다
+const checkReasons = (r) => {
+  const rs = r.reasons.filter((x) => x.effect === '확인 필요');
+  return [...rs.filter((x) => !SCHEDULE_RE.test(x.text)), ...rs.filter((x) => SCHEDULE_RE.test(x.text))];
+};
+function whyLine(r) {
+  if (r.status === '안내') return '여러 사업을 모은 안내문이라 따로 판정하지 않았어요';
+  if (aiLow(r)) return aiLine(r);
+  if (r.status === '적합 후보') return fitLine(r);
+  if (r.status === '확인 필요') { const x = checkReasons(r)[0]; return x ? checkLine(x.text) : '원문에서 조건을 확인하세요'; }
+  const x = r.reasons.find((y) => y.effect === '부적합');
+  return x ? badLine(x.text) : '';
+}
+
+function rowHtml(r) {
   const n = r.notice;
-  const unfit = r.status === '부적합';
-  let rs = r.reasons.filter((x) => x.effect !== '참고');
-  if (unfit) rs = rs.filter((x) => x.effect === '부적합');
-  if (!rs.length) rs = r.reasons;
-  const chips = rs.slice(0, 3).map((x) => `<span class="rc ${EF_CLASS[x.effect] ?? ''}" title="${esc(x.text)}">${esc(chipText(x.text))}</span>`).join('')
-    + (rs.length > 3 ? `<span class="rc">외 ${rs.length - 3}개</span>` : '');
   const fav = S.favorites.includes(n.id);
-  return `<article class="card${unfit ? ' unfit' : ''}${S.selectedId === n.id ? ' selected' : ''}" role="button" tabindex="0" data-id="${esc(n.id)}" aria-label="${esc(r.status)}: ${esc(n.title)} — 눌러서 자세히 보기">
-    <div class="head"><h3>${esc(n.title || '(공고명 없음)')}</h3><div class="head-r"><span class="st ${ST_CLASS[r.status]}">${esc(r.status)}</span><button type="button" class="fav" data-fav="${esc(n.id)}" aria-pressed="${fav}" aria-label="${fav ? '관심 공고에서 빼기' : '관심 공고로 담기'}" title="${fav ? '관심 공고에서 빼기' : '관심 공고로 담기'}">${fav ? '★' : '☆'}</button></div></div>
-    ${fav && S.sample ? '<div><span class="badge virtual">샘플로 담은 관심 공고 · 가상 데이터</span></div>' : ''}
-    ${r.condLowered ? `<div><span class="ai-ask" title="${esc(`규칙 판정은 적합 후보였지만, 저장된 AI 조건표에서 앱이 확인하지 못한 조건이 있습니다: ${r.condLowered.join(', ')}`)}">추가 조건 확인 요청 · 규칙 판정: 적합 후보</span></div>` : ''}
-    ${r.aiLowered ? '<div><span class="ai-ask" title="규칙 판정은 적합 후보였지만, AI가 원문에서 회사 정보로 확인할 수 없는 조건을 찾아 확인 필요로 낮췄습니다">AI 확인 요청 · 규칙 판정: 적합 후보</span></div>' : ''}
-    <div class="meta">${esc(n.agency || '기관 정보 없음')}${n.operator && n.operator !== n.agency ? ` · ${esc(n.operator)}` : ''} · ${regionHtml(n)}</div>
-    <div class="foot">${ddayHtml(n)}${chips}</div>
+  const low = aiLow(r);
+  const lowTip = r.aiLowered ? 'AI 확인 요청 · 규칙 판정: 적합 후보' : r.condLowered ? '추가 조건 확인 요청 · 규칙 판정: 적합 후보' : '';
+  return `<article class="row${r.status === '부적합' ? ' unfit' : ''}${S.selectedId === n.id ? ' selected' : ''}" role="button" tabindex="0" data-id="${esc(n.id)}" data-status="${esc(r.status)}" aria-label="${esc(r.status)}: ${esc(n.title)} — 눌러서 자세히 보기">
+    <div class="main">
+      <div class="top"><span class="st ${ST_CLASS[r.status]}">${esc(r.status)}</span>${dueHtml(n)}</div>
+      <h3>${esc(shortTitle(n))}</h3>
+      <p class="why">${low ? `<span class="ai-mark" title="${esc(lowTip)}">AI</span>` : ''}${esc(whyLine(r))}</p>
+    </div>
+    <button type="button" class="fav" data-fav="${esc(n.id)}" aria-pressed="${fav}" aria-label="${fav ? '관심 공고에서 빼기' : '관심 공고로 담기'}" title="${fav ? '관심 공고에서 빼기' : '관심 공고로 담기'}">${fav ? '★' : '☆'}</button>
   </article>`;
 }
 
 function emptyHtml(title, body, btn) {
   return `<div class="empty"><b>${esc(title)}</b>${esc(body)}${btn ? `<br><button type="button" class="btn ghost" data-go="${esc(btn.go)}">${esc(btn.label)}</button>` : ''}</div>`;
+}
+function setResult(r1, r2, r3) {
+  $('rCompany').textContent = r1; $('rBig').textContent = r2; $('rSub').textContent = r3;
+}
+function noList(msg) {
+  $('tabs').innerHTML = ''; $('narrowSel').innerHTML = ''; $('narrowSel').disabled = true;
+  $('list').innerHTML = msg;
+  S.results = []; renderSettings();
 }
 
 function render() {
@@ -759,72 +928,82 @@ function render() {
   const list = $('list');
   const c = currentCompany();
   if (!c) {
-    $('summary').textContent = '회사를 고르면 공고를 나눠 드립니다.';
-    $('filters').innerHTML = '';
-    list.innerHTML = emptyHtml('아직 회사 정보가 없습니다', ' 위에서 가상 회사 A·B·C 중 하나를 누르거나, [내 회사]에 정보를 입력하고 저장해 주세요.');
-    S.results = []; renderBottom(); return;
+    if (S.companyId === 'my') setResult('', '내 회사 정보를 넣으면 공고를 나눠 드려요', "위 [내 회사 입력] 칸을 채우고 저장해 주세요. 가상 회사 A·B·C를 골라 볼 수도 있어요.");
+    else setResult('', '회사를 고르면 공고를 나눠 드려요', '위 선택 상자에서 가상 회사 A·B·C나 내 회사를 골라 주세요.');
+    return noList(emptyHtml('아직 회사 정보가 없습니다', ' 위에서 가상 회사 A·B·C 중 하나를 고르거나, [내 회사 입력]에 정보를 넣고 저장해 주세요.'));
   }
   if (!S.notices?.items?.length) {
-    $('summary').textContent = '받아온 공고가 없습니다.';
-    $('filters').innerHTML = '';
-    list.innerHTML = emptyHtml('보여 줄 공고가 없습니다', ' 공고 자료가 비어 있습니다. 잠시 뒤 새로고침하거나, 기업마당(bizinfo.go.kr)에서 직접 확인해 주세요.');
-    S.results = []; renderBottom(); return;
+    setResult(companyShort(c), '받아온 공고가 없어요', '잠시 뒤 새로고침하거나 기업마당(bizinfo.go.kr)에서 직접 확인해 주세요.');
+    return noList(emptyHtml('보여 줄 공고가 없습니다', ' 공고 자료가 비어 있습니다. 잠시 뒤 새로고침하거나, 기업마당(bizinfo.go.kr)에서 직접 확인해 주세요.'));
   }
   let res;
   try { res = compute(); } catch (e) {
     console.error(e);
-    list.innerHTML = emptyHtml('판정 중 문제가 생겼습니다', ' 새로고침해 보세요. 계속되면 [내 회사] 정보를 다시 저장해 주세요.');
-    S.results = []; renderBottom(); return;
+    setResult(companyShort(c), '판정 중 문제가 생겼어요', '새로고침해 보세요. 계속되면 [내 회사 입력]에서 정보를 다시 저장해 주세요.');
+    return noList(emptyHtml('판정 중 문제가 생겼습니다', ' 새로고침해 보세요. 계속되면 [내 회사] 정보를 다시 저장해 주세요.'));
   }
   S.results = res;
   const cnt = Object.fromEntries(ORDER.map((s) => [s, res.filter((r) => r.status === s).length]));
   const look = cnt['적합 후보'] + cnt['확인 필요'];
   const fieldName = (S.notices.fields ?? []).length === 1 ? `${FIELD_NAMES[S.notices.fields[0]] ?? ''} 공고` : '지원사업 공고';
-  $('summary').innerHTML = `${esc(fieldName)} ${res.length}건 → <strong class="big">살펴볼 공고 ${look}건</strong>(적합 후보 ${cnt['적합 후보']} · 확인 필요 ${cnt['확인 필요']}) · 안내 ${cnt['안내']}건`
-    + `<span class="sub">부적합 ${cnt['부적합']}건은 맨 아래에 이유별로 접어 두었습니다. 회사를 바꾸면 바로 다시 나눕니다.</span>`;
+  // ② 결과 상자: 숫자는 실제 판정 결과로 계산. 0건이면 상황에 맞는 안내
+  if (!look) setResult(companyShort(c), `${fieldName} ${res.length}건 중 지금 살펴볼 공고가 없어요`,
+    "이 회사 조건에 맞는 공고가 지금은 없어요. 빠진 이유는 '제외' 탭에서 볼 수 있고, 2시간마다 새 공고를 받아오니 나중에 다시 확인해 주세요.");
+  else setResult(companyShort(c), `${fieldName} ${res.length}건 중 ${look}건만 살펴보면 돼요`,
+    `적합 후보 ${cnt['적합 후보']}건 · 확인 필요 ${cnt['확인 필요']}건${!cnt['적합 후보'] ? ' — 확인 필요 공고는 원문을 확인하면 신청할 수도 있어요' : ''}`);
 
-  $('filters').innerHTML = FILTERS.map((f) => `<button type="button" data-filter="${f.id}" aria-pressed="${S.filter === f.id}">${esc(f.label)}<span class="n">${res.filter((r) => f.test(r) && (f.id === 'all' || f.id === 'fav' || r.status !== '부적합')).length}</span></button>`).join('');
+  // ③ 탭 · 거르기
+  if (!TABS.some((t) => t.id === S.tab)) S.tab = 'look';
+  if (!NARROW.some((t) => t.id === S.narrow)) S.narrow = 'all';
+  const tab = TABS.find((t) => t.id === S.tab);
+  $('tabs').innerHTML = TABS.map((t) => `<button type="button" role="tab" id="tab-${t.id}" data-tab="${t.id}" aria-selected="${S.tab === t.id}">${esc(t.label)}<span class="n">${res.filter(t.test).length}</span></button>`).join('');
+  list.setAttribute('aria-labelledby', `tab-${S.tab}`);
+  const inTab = res.filter((r) => tab.test(r));
+  const extra = S.tab === 'look' ? res.filter((r) => r.status === '안내') : []; // '안내'는 맨 아래, 건수에는 넣지 않음
+  $('narrowSel').disabled = false;
+  $('narrowSel').innerHTML = NARROW.map((f) => `<option value="${f.id}"${S.narrow === f.id ? ' selected' : ''}>${esc(f.label)}${f.id === 'all' ? '' : ` (${inTab.filter(f.test).length})`}</option>`).join('');
+  const nf = NARROW.find((x) => x.id === S.narrow);
+  const shown = inTab.filter(nf.test);
+  const shownExtra = extra.filter(nf.test);
 
-  const f = FILTERS.find((x) => x.id === S.filter) ?? FILTERS.at(-1);
-  const shown = res.filter(f.test);
-  const main = shown.filter((r) => r.status !== '부적합');
-  const unfit = shown.filter((r) => r.status === '부적합');
+  // ④ 목록
   let html = '';
-  if (S.filter === 'fav' && !shown.length) {
-    html += emptyHtml('관심 공고가 없습니다', S.favorites.length
-      ? ' 담아 둔 공고가 지금 받아온 공고 목록에 없습니다(마감돼 빠졌을 수 있음). 전체 목록에서 다시 담아 주세요.'
-      : ' 공고 카드 오른쪽 위의 ☆를 누르면 관심 공고로 담깁니다. 담은 공고는 이 버튼으로 모아 볼 수 있습니다.', { go: 'all', label: '전체 보기' });
-  } else if (!main.length && S.filter === 'fav') {
-    // 관심 공고가 모두 부적합이면 아래 접은 묶음에만 보인다
-  } else if (!main.length) {
-    if (S.filter === 'fit') html += emptyHtml('적합 후보가 없습니다', cnt['확인 필요'] ? ` '확인 필요' 공고 ${cnt['확인 필요']}건은 원문을 확인하면 신청할 수 있을 수도 있습니다.` : ' 회사 정보(지역·단계·업종)가 맞게 들어갔는지 확인해 보세요.', cnt['확인 필요'] ? { go: 'check', label: '확인 필요 공고 보기' } : null);
-    else if (S.filter === 'check') html += emptyHtml('확인 필요 공고가 없습니다', ' 다른 버튼을 눌러 보세요.', { go: 'all', label: '전체 보기' });
-    else if (S.filter === 'week') html += emptyHtml('7일 안에 마감되는 살펴볼 공고가 없습니다', ' 급한 공고는 없습니다. 전체 목록에서 천천히 살펴보세요.', { go: 'all', label: '전체 보기' });
-    else if (S.filter === 'tbd') html += emptyHtml('일정이 정해지지 않은 살펴볼 공고가 없습니다', ' 다른 버튼을 눌러 보세요.', { go: 'all', label: '전체 보기' });
-    else html += emptyHtml('살펴볼 공고가 없습니다', ' 이 회사 조건에 맞는 공고가 지금은 없습니다. 회사 정보를 바꿔 보거나, 2시간마다 새 공고를 받아오니 나중에 다시 확인해 주세요.');
-  } else html += main.map(cardHtml).join('');
-
-  if (unfit.length) {
-    const groups = new Map();
-    for (const r of unfit) { const k = unfitKind(r); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); }
-    html += '<div class="divider">부적합 — 눌러서 펼쳐 보기</div>';
-    html += [...groups.entries()].sort((a, b) => b[1].length - a[1].length)
-      .map(([k, rs]) => `<details class="group" data-group="${esc(k)}"><summary><span>${esc(k)} ${rs.length}건</span><span class="arrow">▸</span></summary><div class="inner">${rs.map(cardHtml).join('')}</div></details>`).join('');
+  if (S.tab === 'look') {
+    if (!shown.length) {
+      if (S.narrow === 'fit') html += emptyHtml('적합 후보가 없습니다', cnt['확인 필요'] ? ` '확인 필요' 공고 ${cnt['확인 필요']}건은 원문을 확인하면 신청할 수 있을 수도 있습니다.` : ' 회사 정보(지역·단계·업종)가 맞게 들어갔는지 확인해 보세요.', cnt['확인 필요'] ? { go: 'narrow:check', label: '확인 필요만 보기' } : null);
+      else if (S.narrow === 'check') html += emptyHtml('확인 필요 공고가 없습니다', ' 거르기를 풀어 보세요.', { go: 'narrow:all', label: '거르기 풀기' });
+      else if (S.narrow === 'week') html += emptyHtml('7일 안에 마감되는 살펴볼 공고가 없습니다', ' 급한 공고는 없습니다. 전체 목록에서 천천히 살펴보세요.', { go: 'narrow:all', label: '거르기 풀기' });
+      else if (S.narrow === 'tbd') html += emptyHtml('일정이 정해지지 않은 살펴볼 공고가 없습니다', ' 거르기를 풀어 보세요.', { go: 'narrow:all', label: '거르기 풀기' });
+      else html += emptyHtml('살펴볼 공고가 없습니다', ' 이 회사 조건에 맞는 공고가 지금은 없습니다. 회사 정보를 바꿔 보거나, 2시간마다 새 공고를 받아오니 나중에 다시 확인해 주세요.', cnt['부적합'] ? { go: 'tab:out', label: '제외된 공고 보기' } : null);
+    } else html += shown.map(rowHtml).join('');
+    if (shownExtra.length) html += `<div class="sub-head">안내 공고 ${shownExtra.length}건 · 위 건수에 넣지 않았어요</div>` + shownExtra.map(rowHtml).join('');
+  } else if (S.tab === 'fav') {
+    if (!inTab.length) {
+      html += emptyHtml('관심 공고가 없습니다', S.favorites.length
+        ? ' 담아 둔 공고가 지금 받아온 공고 목록에 없습니다(마감돼 빠졌을 수 있음). 살펴볼 공고에서 다시 담아 주세요.'
+        : " 공고 오른쪽의 ☆를 누르면 관심 공고로 담깁니다. 담은 공고는 이 '관심' 탭에 모입니다.", { go: 'tab:look', label: '살펴볼 공고 보기' });
+    } else {
+      if (S.sample) html += '<div class="note-line">샘플로 담은 관심 공고입니다 · 가상 데이터</div>';
+      html += shown.length ? shown.map(rowHtml).join('') : emptyHtml('이 조건에 맞는 관심 공고가 없습니다', ' 거르기를 풀어 보세요.', { go: 'narrow:all', label: '거르기 풀기' });
+    }
+  } else {
+    if (!shown.length) html += emptyHtml(inTab.length ? '이 조건에 맞는 제외 공고가 없습니다' : '제외된 공고가 없습니다', inTab.length ? ' 거르기를 풀어 보세요.' : ' 이 회사 기준으로 맞지 않는 공고가 없습니다.', inTab.length ? { go: 'narrow:all', label: '거르기 풀기' } : null);
+    else {
+      // 부적합은 이유별로 묶어 접어 둔다
+      const groups = new Map();
+      for (const r of shown) { const k = unfitKind(r); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); }
+      html += [...groups.entries()].sort((a, b) => b[1].length - a[1].length)
+        .map(([k, rs]) => `<details class="group" data-group="${esc(k)}"><summary><span>${esc(k)} ${rs.length}건</span><span class="arrow">▸</span></summary>${rs.map(rowHtml).join('')}</details>`).join('');
+    }
   }
   // 다시 그릴 때 펼친 묶음은 유지
   const opened = [...list.querySelectorAll('details.group[open]')].map((d) => d.dataset.group);
   list.innerHTML = html;
   for (const d of list.querySelectorAll('details.group')) if (opened.includes(d.dataset.group)) d.open = true;
-  renderBottom();
+  renderSettings();
 }
 
 function selectedResult() { return S.results.find((r) => r.notice.id === S.selectedId) ?? null; }
-function renderBottom() {
-  const r = selectedResult();
-  $('planBtn').disabled = !r;
-  $('planSel').textContent = r ? `고른 공고: ${r.notice.title}` : '위에서 공고를 하나 눌러 고르세요';
-  renderSettings();
-}
 function renderSettings() {
   const b = $('btnSampleView');
   b.setAttribute('aria-pressed', String(S.sampleView));
@@ -838,18 +1017,30 @@ function renderSettings() {
 // ───────── 상세 · 뼈대 창
 let lastFocus = null;
 function openSheet(kind, title, bodyHtml) {
-  lastFocus = document.activeElement;
+  if (!S.sheet) lastFocus = document.activeElement; // 상세 → 뼈대처럼 창 안에서 넘어갈 때는 처음 자리를 유지
   S.sheet = kind;
   $('sheetTitle').textContent = title;
   $('sheetBody').innerHTML = bodyHtml;
+  $('sheetBack').hidden = !(kind === 'plan' && S.planFrom);
   $('sheetBg').hidden = false;
   $('sheet').scrollTop = 0;
   document.body.style.overflow = 'hidden';
-  $('sheetClose').focus();
+  ($('sheetBack').hidden ? $('sheetClose') : $('sheetBack')).focus();
+}
+// 뼈대 → [뒤로]: 같은 공고의 상세로, 보던 위치까지 돌아간다
+function backToDetail() {
+  const from = S.planFrom;
+  if (!from) return;
+  S.planFrom = null;
+  openDetail(from.id);
+  $('sheetBody').querySelectorAll('details.more').forEach((d, i) => { d.open = !!from.open?.[i]; }); // 펼쳐 두었던 곳도 그대로
+  $('sheet').scrollTop = from.scroll ?? 0;
+  $('goPlan')?.focus({ preventScroll: true });
 }
 function closeSheet() {
   if (!S.sheet) return;
   S.sheet = null;
+  S.planFrom = null;
   $('sheetBg').hidden = true;
   document.body.style.overflow = '';
   lastFocus?.focus?.();
@@ -924,10 +1115,17 @@ function condRow(cond, r, c) {
     + (cond.quoteOk === true ? '<span class="qok">✓ 원문에 있는 문장</span>' : '<span class="qbad">근거 확인 필요 — 원문에서 이 문장을 찾지 못함</span>');
   return `<tr><td data-th="조건">${esc(cond.condition)}</td><td data-th="우리 회사">${esc(mine)}</td><td data-th="판단">${judge}</td><td data-th="근거 문장">${proof}</td></tr>`;
 }
+// 상세 ②: AI 3줄 요약 (없으면 'AI 분석 대기')
+function aiSummaryHtml(r) {
+  const a = aiOf(r.notice);
+  if (!a) return '<div class="ai"><b>AI 분석 대기</b><div class="label">이 공고는 아직 AI 분석 전입니다. 위 판정은 규칙으로만 나눈 결과입니다.</div></div>';
+  return `<div class="ai">${AI_LABEL}<ul class="sum">${strArr(a.summary3).slice(0, 3).map((l) => `<li>${esc(l)}</li>`).join('')}</ul></div>`;
+}
+// 상세 ⑤(접어 둔 곳): AI 판정 제안 · 조건표
 function aiHtml(r) {
   const n = r.notice;
   const a = aiOf(n);
-  if (!a) return '<div class="ai"><b>AI 분석 대기</b><div class="label">이 공고는 아직 AI 분석 전입니다. 위 판정은 규칙으로만 나눈 결과입니다.</div></div>';
+  if (!a) return '<div class="ai"><b>AI 분석 대기</b><div class="label">이 공고는 아직 AI 분석 전이라 조건표가 없습니다.</div></div>';
   const c = currentCompany();
   const conds = aiConditions(n);
   const sg = aiSuggestion(r);
@@ -941,7 +1139,6 @@ function aiHtml(r) {
     suggestHtml = `<div class="suggest"><span class="label">${r.condLowered ? `저장된 AI 조건표를 내 회사 기준으로 보니 앱이 확인하지 못한 조건이 ${r.condLowered.length}개 있어 '적합 후보' → <b>'확인 필요'</b>로 낮췄습니다: ${esc(r.condLowered.join(', '))}` : S.companyId === 'my' ? '내 회사는 AI가 미리 분석하지 않았습니다. 아래 조건표는 저장된 AI 조건을 내 회사 기준으로 판단한 것입니다.' : 'AI 판정 제안이 없습니다.'}</span></div>`;
   }
   return `<div class="ai">${AI_LABEL}
-    <b>3줄 요약</b><ul class="sum">${strArr(a.summary3).slice(0, 3).map((l) => `<li>${esc(l)}</li>`).join('')}</ul>
     ${suggestHtml}
     <b>조건표</b>
     ${conds.length ? `<table class="cond"><thead><tr><th>조건</th><th>우리 회사</th><th>판단</th><th>근거 문장</th></tr></thead><tbody>${conds.map((x) => condRow(x, r, c)).join('')}</tbody></table>` : '<p class="none">AI가 찾은 조건이 없습니다. 원문에서 확인해 주세요.</p>'}
@@ -949,34 +1146,68 @@ function aiHtml(r) {
   </div>`;
 }
 
+// 상세 ③: 신청 전에 확인할 것 (확인이 필요한 조건만, 부적합이면 어긋난 조건)
+function todoHtml(r) {
+  const n = r.notice;
+  if (r.status === '안내') return '<h4>신청 전에 확인할 것</h4><p class="none">여러 사업을 모은 안내문이라 따로 판정하지 않았습니다. 원문에서 각 사업 공고를 확인해 주세요.</p>';
+  if (r.status === '부적합') {
+    const bad = r.reasons.filter((x) => x.effect === '부적합');
+    return `<h4>맞지 않는 조건</h4><ul class="todo">${bad.map((x) => `<li>${esc(badLine(x.text))}</li>`).join('')}</ul>`;
+  }
+  const items = checkReasons(r).map((x) => `<li>${esc(checkLine(x.text))}</li>`);
+  const ai = aiLow(r) ? (aiOpenConds(r).length ? aiOpenConds(r).map((cn) => `'${cn}' 조건을 원문에서 확인하세요`) : [aiLine(r)]) : [];
+  items.push(...ai.map((t) => `<li><span class="ai-mark" title="AI 조건표에서 회사 정보로 확인하지 못한 조건">AI</span>${esc(t)}</li>`));
+  if (!n.applyEnd && !items.some((x) => x.includes('신청 일정'))) items.push(`<li>마감 일정이 '${esc(shortSchedule(n))}'예요 · 마감 전에 원문에서 확인하세요</li>`);
+  return `<h4>신청 전에 확인할 것</h4>${items.length ? `<ul class="todo">${items.join('')}</ul>` : '<p class="none">규칙으로 찾은 확인 사항은 없습니다. 신청 전에 원문에서 자격을 한 번 더 확인하세요.</p>'}`
+    + (ai.length ? `<p class="none">AI 표시: ${esc(AI_LABEL_TEXT.replace(/^※\s*/, ''))}</p>` : '');
+}
+
 function openDetail(id) {
   const r = S.results.find((x) => x.notice.id === id);
   if (!r) return;
   const n = r.notice;
+  const c = currentCompany();
   S.selectedId = id;
   store(LS.notice, id);
-  for (const el of document.querySelectorAll('.card')) el.classList.toggle('selected', el.dataset.id === id);
-  renderBottom();
+  for (const el of document.querySelectorAll('.row[data-id]')) el.classList.toggle('selected', el.dataset.id === id);
+  renderSettings();
   const sec = (title, text, emptyMsg) => `<h4>${esc(title)}</h4>${String(text ?? '').trim() ? `<div class="txt">${esc(String(text).replace(/\s*☞\s*/g, '\n☞ ').trim())}</div>` : `<p class="none">${esc(emptyMsg)}</p>`}`;
   const src = safeUrl(n.url);
   const apply = safeUrl(n.applyUrl);
+  const lowNote = r.condLowered ? '추가 조건 확인 요청 · 규칙 판정: 적합 후보' : aiSuggestion(r)?.lowered ? 'AI 제안으로 낮춤 · 규칙 판정: 적합 후보' : '';
   const body = `
     <h3 class="t">${esc(n.title || '(공고명 없음)')}</h3>
-    <div class="foot" style="display:flex;flex-wrap:wrap;gap:6px">${r.condLowered ? `<span class="st check">확인 필요</span><span class="label" style="font-size:.78rem;color:var(--muted)">추가 조건 확인 요청 · 규칙 판정: 적합 후보</span>` : aiSuggestion(r)?.lowered ? `<span class="st check">확인 필요</span><span class="label" style="font-size:.78rem;color:var(--muted)">AI 제안으로 낮춤 · 규칙 판정: 적합 후보</span>` : `<span class="st ${ST_CLASS[r.status]}">${esc(r.status)}</span>`}${ddayHtml(n)}</div>
-    <p style="font-size:.88rem;color:var(--muted);margin:8px 0 0">${esc(n.agency || '기관 정보 없음')}${n.operator ? ` · ${esc(n.operator)}` : ''} · 지역 ${regionHtml(n)}<br>신청기간: ${esc(n.applyText || '적혀 있지 않음 — 원문 확인')}</p>
-    <h4>판정 이유 (${esc(currentCompany()?.name ?? '')} 기준)</h4>
-    <ul class="reasons">${r.reasons.map((x) => `<li><span class="st ${ST_CLASS[{ '적합': '적합 후보', '확인 필요': '확인 필요', '부적합': '부적합' }[x.effect] ?? '안내']}">${esc(x.effect)}</span><span>${esc(x.text)}</span></li>`).join('')}</ul>
-    ${sec('지원대상', n.target, '공고에 지원대상이 적혀 있지 않습니다. 원문에서 확인해 주세요.')}
-    ${sec('개요', n.summary, '공고에 개요가 비어 있습니다. 원문에서 확인해 주세요.')}
-    ${sec('신청방법', n.howToApply, '신청방법이 비어 있습니다. 원문의 첨부 공고문을 확인해 주세요.')}
-    ${sec('문의처', n.contact, '문의처가 비어 있습니다.')}
-    <h4>AI 분석</h4>${aiHtml(r)}
-    <div class="links">
-      ${src ? `<a class="go-src" href="${esc(src)}" target="_blank" rel="noopener noreferrer">기업마당 원문 보기 ↗</a>` : '<p class="none">원문 주소가 없습니다. 기업마당에서 공고명으로 검색해 주세요.</p>'}
-      ${apply ? `<a class="go-apply" href="${esc(apply)}" target="_blank" rel="noopener noreferrer">신청하러 가기 ↗</a>` : ''}
+    <div class="st-line"><span class="st ${ST_CLASS[r.status]}">${esc(r.status)}</span>${dueHtml(n)}${lowNote ? `<span class="small muted">${esc(lowNote)}</span>` : ''}</div>
+    <dl class="facts">
+      <dt>마감</dt><dd>${esc(n.applyText || '적혀 있지 않음 — 원문 확인')}</dd>
+      <dt>기관</dt><dd>${esc(n.agency || '기관 정보 없음')}${n.operator && n.operator !== n.agency ? ` · ${esc(n.operator)}` : ''}</dd>
+      <dt>지역</dt><dd>${esc(regionName(n))}</dd>
+    </dl>
+    <h4>AI 요약</h4>${aiSummaryHtml(r)}
+    ${todoHtml(r)}
+    <div class="actions">
+      <button type="button" class="btn primary" id="goPlan">사업계획서 뼈대 만들기</button>
+      ${src ? `<a class="btn ghost" href="${esc(src)}" target="_blank" rel="noopener noreferrer">기업마당 원문 ↗</a>` : '<p class="none">원문 주소가 없습니다. 기업마당에서 공고명으로 검색해 주세요.</p>'}
+      ${apply ? `<a class="btn ghost" href="${esc(apply)}" target="_blank" rel="noopener noreferrer">신청하러 가기 ↗</a>` : ''}
     </div>
-    <p class="none" style="margin-top:12px">닫은 뒤 화면 아래 [사업계획서 뼈대 보기]를 누르면 이 공고로 뼈대를 잡아 드립니다.</p>`;
+    <details class="more"><summary><span>판정 근거 전체와 AI 조건표</span><span class="arrow">▸</span></summary><div class="inner">
+      <h4>판정 이유 (${esc(c?.name ?? '')} 기준)</h4>
+      <p class="none" style="margin:0 0 8px">${esc(companySummary(c))} · 지역 ${regionHtml(n)}</p>
+      <ul class="reasons">${r.reasons.map((x) => `<li><span class="st ${ST_CLASS[{ '적합': '적합 후보', '확인 필요': '확인 필요', '부적합': '부적합' }[x.effect] ?? '안내']}">${esc(x.effect)}</span><span>${esc(x.text)}</span></li>`).join('')}</ul>
+      <h4>AI 판정 제안 · 조건표</h4>${aiHtml(r)}
+    </div></details>
+    <details class="more"><summary><span>공고 개요·신청방법·문의처</span><span class="arrow">▸</span></summary><div class="inner">
+      ${sec('지원대상', n.target, '공고에 지원대상이 적혀 있지 않습니다. 원문에서 확인해 주세요.')}
+      ${sec('개요', n.summary, '공고에 개요가 비어 있습니다. 원문에서 확인해 주세요.')}
+      ${sec('신청방법', n.howToApply, '신청방법이 비어 있습니다. 원문의 첨부 공고문을 확인해 주세요.')}
+      ${sec('문의처', n.contact, '문의처가 비어 있습니다.')}
+    </div></details>`;
   openSheet('detail', '공고 자세히 보기', body);
+  // [뼈대 만들기]: 상세를 닫지 않고 같은 창에서 뼈대 화면으로. [뒤로]로 돌아온다
+  $('goPlan').addEventListener('click', () => {
+    S.planFrom = { id, scroll: $('sheet').scrollTop, open: [...$('sheetBody').querySelectorAll('details.more')].map((d) => d.open) };
+    openPlan();
+  });
 }
 
 // 과제 카드 기본 목차 + 작성 점검표 (AI 결과가 없을 때)
@@ -1080,11 +1311,11 @@ function openPlan() {
       <div class="ai">${AI_LABEL}
         ${Object.entries(OUTLINE_NAMES).filter(([k]) => typeof a.outline[k] === 'string' && a.outline[k].trim()).map(([k, h]) => `<div class="draft"><b>${esc(h)}</b>${outlineHtml(a.outline[k], c)}</div>`).join('')}
         ${strArr(a.proofQuestions).length ? `<b>숫자로 증명해야 할 질문</b><ol style="margin:4px 0 6px;padding-left:1.3em">${strArr(a.proofQuestions).slice(0, 3).map((q) => `<li>${outlineHtml(q, c)}</li>`).join('')}</ol>` : ''}
-        <div class="label">회사 이름·지역·업종은 지금 고른 회사(${esc(c.name)}) 정보로 채웠습니다. 주황색 [숫자로 채울 곳]은 직접 채우세요.</div>
+        <div class="label">회사 이름·지역·업종은 지금 고른 회사(${esc(c.name)}) 정보로 채웠습니다. 굵게 표시한 [숫자로 채울 곳]은 직접 채우세요.</div>
       </div>` : '';
   const body = `
     <h3 class="t">${esc(r.notice.title)}</h3>
-    <p class="none" style="margin:0">${esc(c.name)} 기준 · <span class="badge virtual">가상 데이터</span> · ${draft ? 'AI 초안과 과제 카드 기본 목차를 함께 보여 드립니다.' : 'AI 결과가 아직 없어 과제 카드 기본 목차로 보여 드립니다.'}</p>
+    <p class="none" style="margin:0">${esc(c.name)} 기준 · 가상 데이터 · ${draft ? 'AI 초안과 과제 카드 기본 목차를 함께 보여 드립니다.' : 'AI 결과가 아직 없어 과제 카드 기본 목차로 보여 드립니다.'}</p>
     <div class="plan">${draft}
       <h4>목차와 채울 내용</h4>
       <ol>${m.sections.map(([h, qs]) => `<li><b>${esc(h)}</b><ul>${qs.map((q) => `<li>${esc(q)}</li>`).join('')}</ul></li>`).join('')}</ol>
@@ -1169,20 +1400,22 @@ async function init() {
 }
 
 // ───────── 이벤트
-$('companyButtons').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-company]');
-  if (!b) return;
-  const id = b.dataset.company;
+// 회사 선택 상자: '내 회사'를 골랐는데 아직 정보가 없으면 입력 칸을 연다
+$('companySel').addEventListener('change', (e) => {
+  const id = e.target.value;
   S.companyId = id;
   saveUser();
-  if (id === 'my') { S.formOpen = true; fillForm(S.my); }
-  else S.formOpen = false;
+  S.formOpen = id === 'my' && !S.my;
+  if (S.formOpen) fillForm(S.my);
   render();
-  if (id === 'my') $('f-name').focus();
+  if (S.formOpen) $('f-name').focus();
 });
-$('companyLine').addEventListener('click', (e) => {
-  if (e.target.id !== 'editMy') return;
-  S.formOpen = true; fillForm(S.my); render(); $('f-name').focus();
+// [내 회사 입력]: 입력 칸을 열고 닫는다(저장하면 내 회사 기준으로 바뀜)
+$('btnMy').addEventListener('click', () => {
+  S.formOpen = !S.formOpen;
+  if (S.formOpen) { fillForm(S.my); clearErrors(); }
+  render();
+  if (S.formOpen) { $('formBox').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('f-name').focus({ preventScroll: true }); }
 });
 $('f-prestart').addEventListener('change', (e) => {
   $('f-founded').disabled = e.target.checked;
@@ -1197,28 +1430,34 @@ $('myForm').addEventListener('submit', (e) => {
   const ok = saveUser();
   render();
   if (ok) toast('내 회사 정보를 이 브라우저에 저장했습니다.');
-  $('summary').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 $('formCancel').addEventListener('click', () => { S.formOpen = false; clearErrors(); render(); });
-$('filters').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-filter]');
+$('tabs').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-tab]');
   if (!b) return;
-  S.filter = b.dataset.filter; render();
+  S.tab = b.dataset.tab; render();
+  $(`tab-${S.tab}`)?.focus();
 });
+$('narrowSel').addEventListener('change', (e) => { S.narrow = e.target.value; render(); });
 $('list').addEventListener('click', (e) => {
   const fb = e.target.closest('[data-fav]');
   if (fb) { toggleFav(fb.dataset.fav); return; }
   const go = e.target.closest('[data-go]');
-  if (go) { S.filter = go.dataset.go; render(); return; }
-  const card = e.target.closest('.card[data-id]');
-  if (card) openDetail(card.dataset.id);
+  if (go) {
+    const [kind, val] = go.dataset.go.split(':');
+    if (kind === 'tab') { S.tab = val; S.narrow = 'all'; } else S.narrow = val;
+    render(); return;
+  }
+  const row = e.target.closest('.row[data-id]');
+  if (row) openDetail(row.dataset.id);
 });
 $('list').addEventListener('keydown', (e) => {
   if (e.target.closest('[data-fav]')) return; // ★ 버튼은 버튼 자체의 Enter·Space로 작동
-  const card = e.target.closest('.card[data-id]');
-  if (card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openDetail(card.dataset.id); }
+  const row = e.target.closest('.row[data-id]');
+  if (row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openDetail(row.dataset.id); }
 });
-$('planBtn').addEventListener('click', openPlan);
+$('sheetBack').addEventListener('click', backToDetail);
 $('sheetClose').addEventListener('click', closeSheet);
 $('sheetBg').addEventListener('click', (e) => { if (e.target === $('sheetBg')) closeSheet(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
@@ -1231,7 +1470,7 @@ function toggleFav(id) {
   const saved = saveUser();
   render();
   document.querySelector(`[data-fav="${CSS.escape(id)}"]`)?.focus();
-  if (saved) toast(on ?"관심 공고로 담았습니다. 위 '★ 관심 공고' 버튼으로 모아 볼 수 있습니다." : '관심 공고에서 뺐습니다.');
+  if (saved) toast(on ? "관심 공고로 담았습니다. 위 '관심' 탭에서 모아 볼 수 있습니다." : '관심 공고에서 뺐습니다.');
 }
 
 // ───────── 확인 창: 고른 버튼의 id를 돌려준다 (Esc·바깥 닫기는 'cancel'). 글은 textContent로만 넣는다
@@ -1260,7 +1499,7 @@ const SAMPLE_CHECKS = ['신청 자격(지역·업력·나이·업종)을 원문 
 $('btnSample').addEventListener('click', async () => {
   if (hasUserData() && await ask('샘플 데이터 넣기', '지금 데이터에 덮어씁니다.\n내 회사·관심 공고·점검표 체크가 샘플(가상 데이터)로 바뀝니다. 필요하면 먼저 [백업]을 해 두세요.',
     [{ id: 'ok', label: '덮어쓰고 넣기', cls: 'primary' }, CANCEL]) !== 'ok') return;
-  S.my = fromStored(SAMPLE_COMPANY); S.companyId = 'my'; S.formOpen = false; S.sample = true; S.filter = 'all';
+  S.my = fromStored(SAMPLE_COMPANY); S.companyId = 'my'; S.formOpen = false; S.sample = true; S.tab = 'look'; S.narrow = 'all';
   // 관심 공고 2개: 샘플 회사 기준 '적합 후보' → '확인 필요' 순으로 위에서 2개
   let res = [];
   try { res = S.notices?.items?.length ? compute() : []; } catch { res = []; }
@@ -1275,7 +1514,7 @@ $('btnSample').addEventListener('click', async () => {
   const ok = saveUser();
   $('settings').open = false;
   render();
-  $('summary').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
   if (ok) toast(picks.length === 2 ? '샘플(가상 데이터)을 넣었습니다. ★ 관심 공고 2개, 점검표 체크 3개.' : `샘플 회사를 넣었습니다. 살펴볼 공고가 ${picks.length}개뿐이라 관심 공고는 ${picks.length}개만 담았습니다.`);
 });
 
@@ -1328,7 +1567,7 @@ $('restoreFile').addEventListener('change', async (e) => {
   const summary = `백업 시각: ${new Date(t).toLocaleString('ko-KR')}\n내용: 내 회사 ${data.myCompany ? '있음' : '없음'} · 관심 공고 ${data.favorites.length}개 · 점검표 체크 ${Object.values(data.checklists).reduce((s, v) => s + v.length, 0)}개`;
   if (await ask('백업 파일로 복원할까요?', `지금 데이터가 덮어써집니다.\n\n파일: ${file.name}\n${summary}`, [{ id: 'ok', label: '덮어쓰고 복원', cls: 'primary' }, CANCEL]) !== 'ok') return;
   applyUser(data);
-  S.filter = 'all';
+  S.tab = 'look'; S.narrow = 'all';
   const saved = saveUser();
   $('settings').open = false;
   render();
@@ -1350,7 +1589,7 @@ $('btnReset').addEventListener('click', async () => {
   for (const k of Object.values(LS)) { try { localStorage.removeItem(k); } catch { /* 무시 */ } }
   const wasSampleView = S.sampleView;
   applyUser(emptyUser());
-  S.selectedId = null; S.filter = 'all'; S.sampleView = false;
+  S.selectedId = null; S.tab = 'look'; S.narrow = 'all'; S.sampleView = false;
   $('saved').hidden = true;
   $('settings').open = false;
   if (wasSampleView) { S.notices = null; S.lastRaw = null; await refresh(); }
