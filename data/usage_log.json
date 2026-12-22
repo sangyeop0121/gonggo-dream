@@ -248,6 +248,28 @@
       "lowered": [],
       "errors": [],
       "skipped": null
+    },
+    {
+      "at": "2026-12-22T21:37:27+09:00",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "targets": 302,
+      "analyzed": 9,
+      "failed": 0,
+      "busy": 0,
+      "leftForNextRun": 293,
+      "inputTokens": 17602,
+      "outputTokens": 10459,
+      "quotePass": 15,
+      "quoteTotal": 15,
+      "lowered": [],
+      "errors": [
+        {
+          "id": null,
+          "error": "하루(또는 분당) 사용 한도 초과 (HTTP 429)"
+        }
+      ],
+      "skipped": null
     }
   ]
 }
