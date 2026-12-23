@@ -8,6 +8,7 @@ import { liveRequest, readChoice, liveCtx, liveApp, addMore } from '../../assist
 import { readReply, AiError } from '../../ai-client.js';
 import { limitsOf, makeQuota } from './quota.js';
 import { promptOf } from '../../ai-rules.js';
+import { readReview, reviewRequest, reviewPrompt, tidyReview } from '../../review-ai.js';
 import { pieces, strayNumbers, risks, privacyHit, usable } from '../../assist.js';
 
 const HOME = 'https://sangyeop0121.github.io';
@@ -59,19 +60,19 @@ export function makeHandler({ env, fetch, log = () => {}, wait = CAP.wait }) {
     if (Number(req.headers.get('content-length') ?? 0) > CAP.body) throw new Stop('big');
     const text = await readBody(req); let b; try { b = JSON.parse(text); } catch { throw new Stop('bad'); }
     if (!b || typeof b !== 'object' || Array.isArray(b) || Object.keys(b).sort().join() !== 'adult,choice,code,consent,do,sum,v,visitor') throw new Stop('bad');
-    const choice = readChoice(b.choice), write = b.do === 'write';
-    if (b.v !== 1 || !(write || b.do === 'check') || !choice || typeof b.visitor !== 'string' || !UUID.test(b.visitor) || typeof b.code !== 'string' || b.code.length > 100 || typeof b.sum !== 'string' || !/^[0-9a-f]{16}$/.test(b.sum)) throw new Stop('bad');
+    const judge = b.do === 'judge' || b.do === 'judge-check', choice = judge ? readReview(b.choice) : readChoice(b.choice), write = b.do === 'write' || b.do === 'judge'; // judge: AI 모의 심사(가상 지원서만). write: AI를 부르는 요청인가
+    if (b.v !== 1 || !(write || b.do === 'check' || judge) || !choice || typeof b.visitor !== 'string' || !UUID.test(b.visitor) || typeof b.code !== 'string' || b.code.length > 100 || typeof b.sum !== 'string' || !/^[0-9a-f]{16}$/.test(b.sum)) throw new Stop('bad');
     if (write && (b.adult !== true || b.consent !== true)) throw new Stop('bad');
     const c = config();
     if (!await sameText(b.code.trim(), c.code)) throw new Stop('code');
-    let pack; try { pack = liveRequest(choice, 'live'); } catch { throw new Stop('bad'); }
+    let pack; try { pack = judge ? reviewRequest(choice, 'live') : liveRequest(choice, 'live'); } catch { throw new Stop('bad'); }
     if (pack.sum !== b.sum) throw new Stop('old');
-    const who = hex(await hash(`gonggo-dream:${c.code}:${b.visitor}`)), quota = makeQuota({ url: c.url, key: c.db, limits: c.limits, kind: 'assist', fetch }); // 무작위 번호도 그대로 남기지 않는다
+    const who = hex(await hash(`gonggo-dream:${c.code}:${b.visitor}`)), quota = makeQuota({ url: c.url, key: c.db, limits: c.limits, kind: judge ? 'judge' : 'assist', fetch }); // 횟수는 두 기능을 합쳐 센다. 무작위 번호도 그대로 남기지 않는다
     const count = (f) => f(who).catch(() => { throw new Stop('count'); }); // 횟수를 모르면 부르지 않는다
     if (!write) return { v: 1, sum: pack.sum, left: await count(quota.look) };
     const got = await count(quota.take), left = got.left;
     if (!got.ok) throw Object.assign(new Stop(['user', 'total', 'running', 'minute'].includes(got.why) ? got.why : 'count'), { left });
-    try { return { v: 1, sum: pack.sum, reply: tidy(await gemini(c, promptOf(pack.req)), pack, choice), left }; } catch (e) { e.left = left; throw e; } finally { await quota.done(who); } // 실패해도 부른 횟수는 돌려주지 않는다
+    try { return { v: 1, sum: pack.sum, reply: judge ? judged(await gemini(c, reviewPrompt(pack.req)), pack) : tidy(await gemini(c, promptOf(pack.req)), pack, choice), left }; } catch (e) { e.left = left; throw e; } finally { await quota.done(who); } // 실패해도 부른 횟수는 돌려주지 않는다
   }
 
   return async (req) => { // 어떤 일이 있어도 정해진 이름의 오류만 나간다
@@ -94,6 +95,7 @@ async function readBody(req) { // 크기를 속여 보내도 정한 만큼만 �
 }
 // Gemini의 답은 믿지 않는 외부 글이다. 화면과 같은 검사(번호·원문 대조)를 서버에서도 하고, 위험한 글은 버리고, 의심되는 문장에는 표시를 붙여 돌려준다
 const DANGER = /<\/?[a-z!][^>]*>|(?:https?|ftp|data|javascript|vbscript):|\bwww\.|\bon[a-z]+\s*=|`{3}/i;
+const judged = (raw, pack) => { const r = tidyReview(raw, pack); if (!r) throw new Stop('shape'); return r; };
 export function tidy(raw, pack, choice) {
   let k = 0; const got = readReply({ ...(raw && typeof raw === 'object' ? raw : {}), v: 1, id: pack.req.id, appId: pack.req.appId }, pack, () => `r${++k}`);
   const x = liveApp(choice.demo); addMore(x.app, choice.demo, choice.more); const list = pieces(x.app, liveCtx(x)), warn = [...got.warnings, ...got.odd], bad = (t) => DANGER.test(t) || !!privacyHit(t), good = (l) => l.filter((t) => !bad(t));

@@ -7,7 +7,8 @@ import { SCOPES, STYLES, QA_ST } from './assist.js';
 
 const VISITOR = 'gonggo.ai.visitor'; // 하루 횟수를 세기 위한 무작위 번호. 이름·기기 정보가 아니며, 처음 보낼 때 만든다
 let mem = null, code = ''; // 접근 코드는 이 화면이 열려 있는 동안만 기억하고 저장하지 않는다
-function visitor() {
+export const access = { get code() { return code; }, set code(v) { code = v; } }; // 모의 심사 체험과 함께 쓴다(하루 횟수도 함께 센다)
+export function visitor() {
   const ok = (v) => /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(v ?? '');
   try { const v = localStorage.getItem(VISITOR); if (ok(v)) return v; } catch { /* 아래에서 만든다 */ }
   mem ??= crypto.randomUUID(); try { localStorage.setItem(VISITOR, mem); } catch { /* 이번에만 쓴다 */ }

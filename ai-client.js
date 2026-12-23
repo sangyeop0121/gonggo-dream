@@ -54,12 +54,13 @@ async function post(s, data, signal, why) { // 한 번만 보낸다. 저절로 �
 //   보내는 것 { v, do:'write'|'check', visitor(이 브라우저의 무작위 번호), code(시연용 접근 코드), adult, consent, sum, choice } → { v, sum, reply?, left:{ user, total, user_max, total_max, reset } }
 export async function liveSend(ask, { signal } = {}, s = AI_SERVER) {
   if (serverState(s) !== 'trial') throw new AiError('setup');
-  if (ask.do === 'write' && (ask.consent !== true || ask.adult !== true)) throw new AiError('consent');
-  const { choice: c } = ask, x = await post(s, { v: 1, do: ask.do, visitor: ask.visitor, code: ask.code, adult: ask.adult === true, consent: ask.consent === true, sum: ask.sum, choice: { demo: c.demo, action: c.action, items: c.items, style: c.style, length: c.length, focus: c.focus, more: c.more } }, signal, async (r) => {
+  const judge = ask.do === 'judge' || ask.do === 'judge-check', run = ask.do === 'write' || ask.do === 'judge';
+  if (run && (ask.consent !== true || ask.adult !== true)) throw new AiError('consent');
+  const { choice: c } = ask, x = await post(s, { v: 1, do: ask.do, visitor: ask.visitor, code: ask.code, adult: ask.adult === true, consent: ask.consent === true, sum: ask.sum, choice: judge ? { demo: c.demo, crit: c.crit, fixes: c.fixes } : { demo: c.demo, action: c.action, items: c.items, style: c.style, length: c.length, focus: c.focus, more: c.more } }, signal, async (r) => {
     let e; try { e = JSON.parse((await r.text()).slice(0, 2000)); } catch { /* 앱의 서버가 아닌 앞단의 답 */ }
     return e?.v === 1 && typeof e.error === 'string' ? { code: SAID(e.error), left: isObj(e.left) ? e.left : null } : r.status === 401 ? 'gate' : r.status === 404 ? 'setup' : r.status === 504 || r.status === 546 ? 'timeout' : 'server';
   });
-  if (x?.v !== 1 || x.sum !== ask.sum || !isObj(x.left) || (ask.do === 'write' && !isObj(x.reply))) throw new AiError('shape');
+  if (x?.v !== 1 || x.sum !== ask.sum || !isObj(x.left) || (run && !isObj(x.reply))) throw new AiError('shape');
   return x;
 }
 

@@ -501,6 +501,7 @@
   .fin-doc h2 { margin: 0 0 18px; } .fin-doc section + section { margin-top: 22px; }
   .fin-t { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.8; }
   .fin-f { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; border-top: 1px dashed var(--line); }
+  .rv-q { margin: 6px 0; padding: 6px 12px; border-left: 3px solid var(--orange); background: #F7F8FB; overflow-wrap: anywhere; } .rv-row { padding: 12px 0; border-top: 1px solid var(--line); } .rv-row h4 { margin-top: 0; } .rv-on { display: flex; gap: 8px; align-items: center; min-height: 44px; } .rv-on input { width: 20px; height: 20px; flex: none; } #rvRoot > .box { margin-top: 12px; } #rvRoot [data-sumbox] { scroll-margin-top: 140px; }
   .as-nav { position: sticky; bottom: 0; z-index: 9; display: flex; gap: 8px; margin-top: 16px; padding: 10px 0; background: var(--bg); }
   .as-nav .btn { min-height: 48px; }
   .as-nav .primary { flex: 1; }
@@ -617,7 +618,7 @@
   .saved { position: fixed; right: 12px; bottom: 12px; font-size: var(--fs-s); background: var(--navy); color: #fff; padding: 4px 10px; border-radius: 8px; opacity: .88; z-index: 31; }
   .saved[hidden] { display: none; }
   .saved.bad { background: var(--red); opacity: 1; }
-  body:has([data-pane="write"]:not([hidden]) > div:not([hidden]) .as-root:not([hidden]) .as-nav) .saved:not(.bad) { display: none; } /* 아래 고정 단추를 가리지 않게. 저장 상태는 위에 보인다 */
+  body:has([data-pane="write"]:not([hidden]) > div:not([hidden]) .as-root:not([hidden]) .as-nav, #rvRoot:not([hidden]) .as-nav) .saved:not(.bad) { display: none; } /* 아래 고정 단추를 가리지 않게. 저장 상태는 위에 보인다 */
   .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: 56px; background: #1d2433; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: var(--fs-s); z-index: 60; max-width: 90vw; }
   .toast[hidden] { display: none; }
   .toast.bad { background: var(--red); }
@@ -1021,11 +1022,8 @@
     <p class="small muted">지원서는 이 브라우저에만 저장됩니다. 작성 상태는 직접 표시한 것이며, 실제로 제출됐는지는 확인하지 않습니다.</p>
   </div>
 
-  <!-- 준비 중인 화면 -->
-  <section class="box empty soon" data-pane="judge" hidden>
-    <h2>AI 모의 심사위원</h2>
-    <p>공고의 평가기준에 따라 지원서를 검토하는 AI 모의 심사 기능을 준비하고 있습니다.</p>
-  </section>
+  <!-- AI 모의 심사위원: review-view.js가 그린다 -->
+  <div class="as-root" data-pane="judge" id="rvRoot" hidden></div>
 
   <!-- ⑧ 설정·데이터 관리 -->
   <section class="box settings" id="settings" data-pane="settings" aria-label="설정 및 데이터 관리" hidden>
@@ -1133,7 +1131,7 @@
   window.gonggoUp = function () { up = true; $('boot').hidden = true; try { sessionStorage.removeItem(KEY); } catch (e) { /* 없어도 된다 */ } };
 })();
 </script>
-<script type="importmap" id="versions">{"imports":{"./ai-client.js":"./ai-client.js?v=2c1f536c6c","./ai-config.js":"./ai-config.js?v=682cf72c04","./ai-rules.js":"./ai-rules.js?v=6ed441b1c9","./alerts.js":"./alerts.js?v=09e4b70bf2","./apps.js":"./apps.js?v=25bbb6aead","./assist-demo.js":"./assist-demo.js?v=16699ea36e","./assist-final.js":"./assist-final.js?v=e009cfe30b","./assist-live-view.js":"./assist-live-view.js?v=743e1281e4","./assist-live.js":"./assist-live.js?v=55ca3fe9eb","./assist-view.js":"./assist-view.js?v=233d4981c5","./assist.js":"./assist.js?v=5d5433f145","./form-items.js":"./form-items.js?v=5a5aa4016f","./form-read.js":"./form-read.js?v=2003bdd7a0","./form-view.js":"./form-view.js?v=7f9a7a26b1","./judge.js":"./judge.js?v=a45301466b","./people.js":"./people.js?v=2992e65394"}}</script>
+<script type="importmap" id="versions">{"imports":{"./ai-client.js":"./ai-client.js?v=2e2c5cc2f8","./ai-config.js":"./ai-config.js?v=682cf72c04","./ai-rules.js":"./ai-rules.js?v=6ed441b1c9","./alerts.js":"./alerts.js?v=09e4b70bf2","./apps.js":"./apps.js?v=25bbb6aead","./assist-demo.js":"./assist-demo.js?v=16699ea36e","./assist-final.js":"./assist-final.js?v=e009cfe30b","./assist-live-view.js":"./assist-live-view.js?v=306d519f5c","./assist-live.js":"./assist-live.js?v=55ca3fe9eb","./assist-view.js":"./assist-view.js?v=ba0f06f39e","./assist.js":"./assist.js?v=5d5433f145","./form-items.js":"./form-items.js?v=5a5aa4016f","./form-read.js":"./form-read.js?v=2003bdd7a0","./form-view.js":"./form-view.js?v=7f9a7a26b1","./judge.js":"./judge.js?v=a45301466b","./people.js":"./people.js?v=2992e65394","./review-ai.js":"./review-ai.js?v=556110247a","./review-demo.js":"./review-demo.js?v=b3daf95d53","./review-read.js":"./review-read.js?v=3c4271e426","./review-view.js":"./review-view.js?v=478e990d35","./review.js":"./review.js?v=e7a4828da7"}}</script>
 <script type="module">
 import { judgeAll } from './judge.js';
 import { judgePeople, STATUSES, SCHOOLS, WORKS, INCOMES, MEDIANS, UNKNOWN, condName } from './people.js'; // 청년 판정(기업 판정과 따로)
@@ -1148,6 +1146,8 @@ import { makeFormView } from './form-view.js'; // 신청 양식 불러오기: �
 import { demoApp, demoSend } from './assist-demo.js'; // 가상 데이터 체험
 import { liveApp } from './assist-live.js'; // 실제 AI 체험(가상 자료만)
 import { makeLive } from './assist-live-view.js';
+import { dropReview } from './review.js';
+import { makeReviewView } from './review-view.js'; // AI 모의 심사위원(내 지원서는 규칙 점검, 가상 지원서만 실제 AI)
 
 // ───────── 기본 값
 // data: 사용자 데이터 저장함(백업·복원 대상). user는 v0.6.7까지, company·my는 v0.6까지 쓰던 이름(처음 열 때 data로 옮기고 원본은 그대로 둠)
@@ -3028,6 +3028,7 @@ function showView(view, fresh = false) { // fresh: 샘플·복원·초기화 뒤
     Object.assign(SF, SF0);
   } else if (view !== S.view) scrollKeep[S.view] = window.scrollY;
   const same = view === S.view;
+  if (fresh) RV.reset();
   if (S.view === 'write' && !same) saveEd(); // 다른 메뉴로 가기 전에 쓰던 지원서를 저장한다. 저장하지 못해도 쓴 내용은 화면에 남아 있다
   S.view = view;
   for (const el of document.querySelectorAll('[data-pane]')) el.hidden = !el.dataset.pane.split(' ').includes(view);
@@ -3036,6 +3037,7 @@ function showView(view, fresh = false) { // fresh: 샘플·복원·초기화 뒤
   if (view === 'scrap' && !same) { renderScrap(); readLedger(); }
   if (view === 'docs' && !same) { renderDocs(); syncPools(); }
   if (view === 'write' && !same) renderPick();
+  if (view === 'judge') RV.show();
   if (view === 'settings' && !same) renderSettings();
   if (ED) keepOpen();
   if (!same && !fresh) window.scrollTo({ top: scrollKeep[view] ?? 0 });
@@ -4230,7 +4232,7 @@ function drawEd() {
       <details class="ed-side ed-toc" id="edToc"${wide ? ' open' : ''}><summary><span>작성 항목 <span class="none" id="edDone"></span></span><span class="arrow">▸</span></summary><nav aria-label="작성 항목 목차" id="edNav"></nav></details>
       <details class="ed-side ed-ref" id="edRef"${wide ? ' open' : ''}><summary><span>공고 참고사항</span><span class="arrow">▸</span></summary><div id="edRefBody"></div></details>
       <div class="ed-main">
-        <div class="btn-row ed-tools"><button type="button" class="btn ghost" data-ed="form">신청 양식 불러오기</button>${formBefore(a) ? '<button type="button" class="btn ghost" data-ed="formback">양식 바꾸기 전으로</button>' : ''}<button type="button" class="btn ghost" data-ed="import">프로필에서 불러오기</button><button type="button" class="btn ghost" data-ed="copyall">전체 내용 복사</button><button type="button" class="btn ghost" data-ed="check">제출 전 점검</button><button type="button" class="btn ghost" data-ed="out">제출용 본문 미리보기</button><button type="button" class="btn ghost" data-ed="prune">빈 기본 항목 지우기</button></div>
+        <div class="btn-row ed-tools"><button type="button" class="btn ghost" data-ed="form">신청 양식 불러오기</button>${formBefore(a) ? '<button type="button" class="btn ghost" data-ed="formback">양식 바꾸기 전으로</button>' : ''}<button type="button" class="btn ghost" data-ed="import">프로필에서 불러오기</button><button type="button" class="btn ghost" data-ed="copyall">전체 내용 복사</button><button type="button" class="btn ghost" data-ed="judge">AI 모의 심사위원</button><button type="button" class="btn ghost" data-ed="check">제출 전 점검</button><button type="button" class="btn ghost" data-ed="out">제출용 본문 미리보기</button><button type="button" class="btn ghost" data-ed="prune">빈 기본 항목 지우기</button></div>
         <p class="hint">모든 항목은 선택입니다. 필요 없는 항목은 비워 두거나 지워도 됩니다.</p>
         <div id="edItems"></div>
         <section class="box ed-add" aria-labelledby="h-add"><h2 id="h-add">작성 항목 추가</h2>
@@ -4250,6 +4252,13 @@ function drawEd() {
 }
 // ── AI와 함께 작성하기: 같은 지원서를 단계별 화면으로 본다. 저장·충돌 확인은 직접 작성과 같은 길을 쓴다
 let asView = null, demoView = null;
+// AI 모의 심사위원: 지원서는 저장본에서 읽고, 고친 문장은 지원서 저장과 같은 길로 넣는다. 결과는 doc.reviews에 따로 둔다
+const RV = makeReviewView({ $, esc, clip, toast, ask, openSheet, closeSheet, get CANCEL() { return CANCEL; }, newId, stamp: (t) => stamp(t), copyText: (t) => copyText(t), doc: () => docNow(), save: (fn) => saveSafe(fn),
+  apps: () => appsOf(docNow()).map((a) => { const x = ED?.id === a.id ? ED.app : a; return { id: a.id, title: x.title, mode: a.mode, n: x.items.filter((it) => it.text.trim()).length }; }),
+  app: (id) => { const a = appNow(id); return a ? copyOf(a) : null; }, ctx: async (a) => { await poolFor(a.mode); return assistCtx(a); },
+  edit: (id, items) => { const ok = editApp(id, { items }); if (ok && ED?.id === id) { drawItems(); asView?.draw(); } return ok; },
+  go: async (to, x) => { if (to === 'item') { if (await openApp(x.app)) { setWay(false); const t = $(`t-${x.item}`); t?.closest('.it').scrollIntoView({ block: 'start' }); t?.focus({ preventScroll: true }); } } else showView('write'); } }, $('rvRoot'));
+async function toJudge(id) { if (ED?.id === id && !saveEd()) { toast('저장하지 못해 점검하지 않았습니다. 저장 상태를 확인해 주세요.', true); return; } showView('judge'); await RV.start(id); }
 const AV = makeAssistView({ $, esc, clip, toast, ask, openSheet, closeSheet, get CANCEL() { return CANCEL; }, newId, grow: (t) => grow(t), stamp: (t) => stamp(t), stClass: ST_CLASS, final: (W, tab) => FN.open(W, tab) });
 const FN = makeFinal({ $, esc, clip, toast, ask, openSheet, closeSheet, get CANCEL() { return CANCEL; }, copyText: (t) => copyText(t), stamp: (t) => stamp(t) });
 function drawWay() {
@@ -4277,6 +4286,7 @@ function edWork() {
       else if (to === 'items') { setWay(false); $('h-add').closest('section').scrollIntoView({ block: 'start' }); $('addTitle').focus({ preventScroll: true }); toast('항목을 고친 뒤 위의 [AI와 함께 작성]을 누르면 이어집니다.'); }
       else if (to === 'demo' || to === 'live') { const m = ED.app.mode; if (await leaveEd()) { closeEd(); openDemo(m, to === 'live'); } }
       else if (to === 'fork') forkEd(app, '초안 반영');
+      else if (to === 'judge') toJudge(ED.id);
     } };
 }
 // ── 신청 양식 불러오기: 확인한 항목만 지원서에 넣는다. 바꾸기 직전 상태(before)를 한 번 남긴다
@@ -4605,6 +4615,7 @@ $('wEdit').addEventListener('click', async (e) => {
   } else if (cmd === 'import') openImport();
   else if (cmd === 'copyall') { if (ED.err) copyText(wholeText(ED.app)); else FN.copy(edWork(), null, true, ED.app.title); } // 저장하지 못한 때는 묻지 않고 그대로
   else if (cmd === 'check' || cmd === 'out') FN.open(edWork(), cmd);
+  else if (cmd === 'judge') toJudge(ED.id);
   else if (cmd === 'retry') { if (saveEd()) toast('저장했습니다.'); } else if (cmd === 'fork') forkEd();
   else if (cmd === 'form') openFm(); else if (cmd === 'formback') backFm();
   else if (cmd === 'self' || cmd === 'ai') setWay(cmd === 'ai');
@@ -4676,7 +4687,7 @@ function docCard(v) {
       <p class="why">공고: ${esc(v.title)} · ${esc(v.agency || '기관 정보 없음')}</p>
       <p class="why">마감일 ${esc(v.due.end ? longDay(v.due.end) : v.due.text ? clip(v.due.text, 40) : '정해지지 않음')} · 최초 작성 ${esc(stamp(a.createdAt))} · 최근 수정 ${esc(stamp(a.updatedAt))}</p>${v.notes.map((t) => `
       <p class="why warn">${esc(t)}</p>`).join('')}
-      <div class="links"><button type="button" class="lnk" data-doc-do="open">이어쓰기</button><button type="button" class="lnk" data-doc-do="view">열람</button><button type="button" class="lnk" data-doc-do="name">제목 변경</button><button type="button" class="lnk" data-doc-do="copy">복사</button>${v.url ? `<a class="lnk" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">공고 원문 ↗</a>` : ''}<button type="button" class="lnk red" data-doc-do="del">삭제</button>
+      <div class="links"><button type="button" class="lnk" data-doc-do="open">이어쓰기</button><button type="button" class="lnk" data-doc-do="view">열람</button><button type="button" class="lnk" data-doc-do="judge">모의 심사</button><button type="button" class="lnk" data-doc-do="name">제목 변경</button><button type="button" class="lnk" data-doc-do="copy">복사</button>${v.url ? `<a class="lnk" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">공고 원문 ↗</a>` : ''}<button type="button" class="lnk red" data-doc-do="del">삭제</button>
         <label class="lnk">상태 <select data-doc-st aria-label="${esc(clip(a.title, 40))} 작성 상태">${APP_STATUS.map((s) => `<option${statusOf(a) === s ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select></label></div>
     </div></article>`;
 }
@@ -4709,7 +4720,7 @@ $('dReset').addEventListener('click', resetDocs);
 $('docList').addEventListener('click', (e) => {
   const go = e.target.closest('[data-go]')?.dataset.go, id = e.target.closest('[data-doc]')?.dataset.doc, act = e.target.closest('[data-doc-do]')?.dataset.docDo;
   if (go === 'reset') resetDocs(); else if (go === 'write') showView('write');
-  else if (id && act) ({ open: openApp, view: viewApp, name: renameApp, copy: openCopy, del: deleteApp })[act](id);
+  else if (id && act) ({ open: openApp, view: viewApp, name: renameApp, copy: openCopy, del: deleteApp, judge: toJudge })[act](id);
 });
 $('docList').addEventListener('change', (e) => {
   const id = e.target.closest('[data-doc]')?.dataset.doc;
@@ -4748,8 +4759,8 @@ function renameApp(id) {
 }
 async function deleteApp(id) {
   const a = appNow(id); if (!a) return;
-  if (await ask('지원서를 삭제할까요?', `지원서: ${a.title}\n작성 대상: ${appWho(a)} (${a.mode})\n공고: ${clip(a.notice?.title ?? appId(a), 80)}\n\n되돌릴 수 없습니다. 이 지원서만 지우며 스크랩·점검표·프로필은 그대로 둡니다.`, [{ id: 'go', label: '지원서 삭제', cls: 'danger' }, CANCEL]) !== 'go') return;
-  const ok = saveSafe((d) => { if (Array.isArray(d.apps)) d.apps = d.apps.filter((x) => x?.id !== id); });
+  if (await ask('지원서를 삭제할까요?', `지원서: ${a.title}\n작성 대상: ${appWho(a)} (${a.mode})\n공고: ${clip(a.notice?.title ?? appId(a), 80)}\n\n되돌릴 수 없습니다. 이 지원서와 이 지원서의 모의 심사 기록만 지우며 스크랩·점검표·프로필은 그대로 둡니다.`, [{ id: 'go', label: '지원서 삭제', cls: 'danger' }, CANCEL]) !== 'go') return;
+  const ok = saveSafe((d) => { if (Array.isArray(d.apps)) d.apps = d.apps.filter((x) => x?.id !== id); dropReview(d, (x) => x.appId === id); });
   if (ok && ED?.id === id) { ED.dirty = false; closeEd(); }
   renderDocs();
   $('viewTitle').focus({ preventScroll: true });
