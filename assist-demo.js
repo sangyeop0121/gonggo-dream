@@ -65,3 +65,45 @@ export function demoApp(mode) {
     items: x.items.map(([key, title, limit, text, d]) => ({ id: `demo-${key}`, key, group: '예시 항목', title, limit, text, draft: d })) },
     who: x.who, judge: x.judge, facts: x.facts.map(([k, label, value, hide]) => ({ id: `pf:${k}`, label, value, hide: !!hide })), conds: x.conds };
 }
+
+// ── 모의 응답: 실제 AI 대신 미리 써 둔 예시를 실제 응답과 같은 모양으로 돌려준다. 바깥으로 보내지 않고, 체험 화면에서만 쓴다
+// [작성 방식 → 문장들]. 문장: [종류, 글, 근거로 댈 원문…]. 준비한 예시가 없는 항목은 처음 예시를 그대로 돌려준다
+const P1 = '직원이 매일 손으로 재고를 세느라 하루 40분을 씁니다.', P2 = '선반 사진을 찍으면 남은 물건 수를 세어 줍니다.', P3 = '바코드 장비를 따로 사지 않아도 됩니다.', P4 = '시제품을 만들어 협력 매장 3곳에서 시험하고 있습니다.', P5 = '매장 직원들이 재고를 세는 데 시간을 많이 씁니다.';
+const Y1 = '혼자 배우다 막힌 색 보정을 제대로 배우고 싶습니다.', Y2 = '영상 제작 회사에 취업하고 싶습니다.', Y3 = '2025년에 동아리 홍보 영상 3편을 편집했습니다.', Y4 = '10분 분량의 영상을 혼자 편집할 수 있습니다.', Y5 = '영상 편집을 더 잘하고 싶어 지원합니다.';
+const REPLIES = {
+  'biz:problem': {
+    improve: [['fact', '매장 직원들은 재고를 세는 데 시간을 많이 씁니다. 손으로 세는 방식이라 하루 40분이 걸립니다.', P5, P1], ['fact', '바로재고랩은 이 시간을 줄이려고 선반 사진으로 남은 물건 수를 세는 앱을 만들고 있습니다.', '바로재고랩', P2]],
+    polish: [['fact', '매장 직원들은 재고를 확인하는 데 많은 시간을 씁니다.', P5]],
+    shorter: [['fact', '매장 직원은 재고를 세는 데 시간을 많이 씁니다.', P5]],
+    longer: [['fact', '매장 직원들은 재고를 세는 데 시간을 많이 씁니다. 매일 손으로 세기 때문에 하루 40분이 걸립니다.', P5, P1], ['fact', '시제품을 협력 매장 3곳에서 시험하며 이 문제를 푸는 방법을 찾고 있습니다.', P4], ['idea', '시험 매장에서 재고 확인 시간을 재어 전과 후를 비교하면 설득력이 커집니다.']],
+    reword: [['fact', '재고 확인은 매장 직원에게 매일 되풀이되는 일입니다. 손으로 세느라 하루 40분을 씁니다.', P1]],
+    focus: [['fact', '하루 40분이 걸리는 손 재고 확인을 줄이는 것이 이 사업의 출발점입니다. 이미 시제품을 협력 매장 3곳에서 시험하고 있습니다.', P1, P4]],
+  },
+  'biz:product': {
+    shorter: [['fact', '선반 사진을 찍으면 남은 물건 수를 세어 주는 앱입니다. 바코드 장비가 필요 없습니다.', P2, P3]],
+    reword: [['fact', '직원은 휴대전화로 선반을 찍기만 하면 됩니다. 앱이 남은 물건 수를 세어 줍니다.', P2], ['fact', '협력 매장 3곳에서 시제품을 시험하고 있습니다.', P4]],
+  },
+  'youth:motive': {
+    improve: [['fact', '영상 편집을 더 잘하고 싶어 지원합니다. 혼자 배우다 색 보정에서 막혔고, 이번에 제대로 배우고 싶습니다.', Y5, Y1], ['plan', '배운 뒤에는 영상 제작 회사에 취업하는 것이 목표입니다.', Y2]],
+    polish: [['fact', '영상 편집 실력을 키우고 싶어 지원합니다.', Y5]],
+    shorter: [['fact', '영상 편집을 더 잘하고 싶어 지원합니다.', Y5]],
+    longer: [['fact', '저는 2025년에 동아리 홍보 영상 3편을 편집했습니다. 혼자 배우다 색 보정에서 막혀 제대로 배우고 싶어 지원합니다.', Y3, Y1], ['plan', '배운 뒤에는 영상 제작 회사에 취업하는 것이 목표입니다.', Y2]],
+    reword: [['fact', '혼자서는 색 보정에서 더 나아가지 못했습니다. 이 부분을 제대로 배우려고 지원합니다.', Y1]],
+    focus: [['fact', '동아리 홍보 영상 3편을 편집하며 영상 일을 하고 싶어졌고, 막혔던 색 보정을 제대로 배우고 싶습니다.', Y3, Y1], ['plan', '목표는 영상 제작 회사 취업입니다.', Y2]],
+  },
+  'youth:exp': {
+    shorter: [['fact', '2025년에 동아리 홍보 영상 3편을 편집했습니다.', Y3]],
+    reword: [['fact', '저는 10분 분량의 영상을 혼자 편집할 수 있습니다. 2025년에는 동아리 홍보 영상 3편을 맡아 편집했습니다.', Y4, Y3]],
+  },
+};
+export async function demoSend(req, { signal } = {}) {
+  await new Promise((r) => setTimeout(r, 500));
+  if (signal?.aborted) return null;
+  const src = (quote) => ({ src: req.sources.find((s) => s.type !== 'form' && s.text.replace(/\s+/g, ' ').includes(quote))?.id ?? '', quote });
+  const base = DEMOS[req.mode].items, act = req.request.action;
+  return { v: 1, id: req.id, appId: req.appId, questions: [], warnings: ['체험용 모의 응답입니다. 실시간 AI 생성 결과가 아닙니다.'], items: req.items.map((it) => {
+    const key = it.id.replace(/^demo-/, ''), own = REPLIES[key]?.[act], first = base.find((x) => x[0] === key)?.[4].parts ?? [];
+    return { id: it.id, parts: own ? own.map(([kind, text, ...qs]) => ({ kind, text, basis: qs.map(src) })) : first.filter((p) => p.kind !== 'missing').map((p) => ({ kind: 'fact', text: p.text, check: p.kind === 'check', note: p.note, basis: p.basis.map((b) => src(b.quote)) })),
+      missing: own ? [] : first.filter((p) => p.kind === 'missing').map((p) => p.text), tips: own || act === 'all' || act === 'pick' ? [] : ['이 항목은 이 작성 방식으로 준비한 예시가 없어 처음 예시를 보여 드립니다.'] };
+  }) };
+}

@@ -344,6 +344,11 @@
     .ref-off .ed-main { grid-row: 2; }
     .ed-toc, .ed-grid:not(.ref-off) .ed-ref { position: sticky; top: 136px; max-height: calc(100vh - 152px); overflow-y: auto; }
   }
+  /* 초안 만들기 진행·결과 */
+  .as-job { margin: 10px 0; padding: 12px 14px; border: 1px solid #C9D1DF; border-left: 4px solid var(--navy); border-radius: 10px; background: #F7F8FB; overflow-wrap: anywhere; }
+  .as-job.bad { border-color: #E8B4B4; border-left-color: var(--red); background: #FFF6F6; }
+  .as-root .as-dw { margin: 0 0 10px; padding: 8px 12px 8px 28px; border-radius: 10px; background: #FFFBF2; color: var(--check); }
+  .as-re { align-items: center; margin-top: 8px; } .as-re .hot { color: var(--orange); }
   /* 신청 양식 불러오기 */
   .fm-root .way { margin-top: 0; }
   .fm-root a.btn { display: inline-flex; align-items: center; text-decoration: none; }
@@ -1059,8 +1064,10 @@ import { isDate, endTime, endMs, curDue, alertItems, alertOn, applyAlerts, readA
 import { APP_STATUS, TITLE_MAX, ITEM_TITLE_MAX, LIMIT_MAX, basicOf, isBasicInfo, newItem, missingBasics, countText, readLimit, readQuestions, wholeText, FORMS, FORM_KEYS, basicItems, isApp, appsOf, findApp, statusOf, ownerOfApp, checkApps, newApp, addApp, putApp, copyItems, leaveProfile } from './apps.js'; // 지원서 양식·저장 규칙
 import { STEPS, newAssist, openAssist, canAssist, detailText, detailCount, putDetail, measure, byOf, BY_NAME, ITEM_ST, itemSrc, SRC_NAME, keepPast, pastOf } from './assist.js'; // AI와 함께 작성하기: 저장 규칙
 import { makeAssistView } from './assist-view.js'; // AI와 함께 작성하기: 화면
+import { serverState, serverSend } from './ai-client.js'; // 지원서 AI 요청·응답 검사(주소가 없으면 보내지 않는다)
+import { AI_SERVER } from './ai-config.js';
 import { makeFormView } from './form-view.js'; // 신청 양식 불러오기: 파일 읽기(form-read.js)·항목 나누기(form-items.js)·확인 화면
-import { demoApp } from './assist-demo.js'; // 가상 데이터 체험
+import { demoApp, demoSend } from './assist-demo.js'; // 가상 데이터 체험
 
 // ───────── 기본 값
 // data: 사용자 데이터 저장함(백업·복원 대상). user는 v0.6.7까지, company·my는 v0.6까지 쓰던 이름(처음 열 때 data로 옮기고 원본은 그대로 둠)
@@ -4113,13 +4120,13 @@ async function openApp(id) {
   return true;
 }
 function loadEd(a, ai = ED?.id === a.id ? ED.ai : a.assist?.way === 'ai') { // ai: 'AI와 함께 작성하기' 화면으로 볼지
-  const fm = ED?.id === a.id && !!ED.fm; fmView?.stop(); fmView = null;
+  AV.stop(a.id); const fm = ED?.id === a.id && !!ED.fm; fmView?.stop(); fmView = null;
   ED = { ai, fm, id: a.id, rev: a.rev, mine: [], app: copyOf(a), dirty: false, err: null, at: a.updatedAt, timer: null, since: 0 };
   keepOpen();
   drawEd();
 }
 function keepOpen() { try { if (ED) sessionStorage.setItem(ED_KEY, JSON.stringify({ id: ED.id, ai: ED.ai, here: S.view === 'write' })); else sessionStorage.removeItem(ED_KEY); } catch { /* 없어도 된다 */ } }
-function closeEd() { if (!ED) return; clearTimeout(ED.timer); ED = null; asView = null; fmView?.stop(); fmView = null; keepOpen(); $('wEdit').hidden = true; $('wEdit').innerHTML = ''; $('wPick').hidden = false; renderPick(); }
+function closeEd() { if (!ED) return; clearTimeout(ED.timer); AV.stop(); ED = null; asView = null; fmView?.stop(); fmView = null; keepOpen(); $('wEdit').hidden = true; $('wEdit').innerHTML = ''; $('wPick').hidden = false; renderPick(); }
 function drawEd() {
   const a = ED.app, wide = matchMedia('(min-width: 1100px)').matches;
   $('wPick').hidden = true; $('wEdit').hidden = false;
@@ -4168,7 +4175,7 @@ function drawWay() {
 }
 const edNow = () => ({ ...ED.app, ...(({ profileId, demoId, kept }) => ({ profileId, demoId, kept }))(findApp(S.doc, ED.id) ?? ED.app) }); // 누구의 지원서인지는 늘 저장본을 따른다
 function edWork() {
-  return { demo: false, get app() { return ED.app; }, who: () => appWho(edNow()), ctx: () => assistCtx(edNow()), redraw: () => asView?.draw(),
+  return { demo: false, ai: { on: serverState() === 'on', company: AI_SERVER.company, keep: AI_SERVER.keep, send: serverSend }, get app() { return ED?.app; }, who: () => appWho(edNow()), ctx: () => assistCtx(edNow()), redraw: () => asView?.draw(),
     save: (items) => { if (items) drawItems(); touch(); if (ED.app.assist) document.querySelector('.ed-way [data-ed="ai"]').textContent = `AI와 함께 작성 · ${ED.app.assist.step}/${STEPS.length}단계`; },
     putDetail: (picks) => { // 결과: true | 'part'(다른 창에서 바뀜) | 실패 안내 글
       const pid = whoLive(edNow()), ok = saveSafe((d) => putDetail(d, pid, picks, new Date().toISOString())), p = profileOf(S.doc, pid);
@@ -4265,7 +4272,7 @@ function assistCtx(a) {
   const facts = assistFacts(a), have = new Set((facts ?? []).map((f) => f.id));
   const wants = people ? fieldsOf(a.mode).map((f) => [f.k, f.label, PRIVATE.includes(f.k)]) : [...['name', 'region', 'founded', 'size', 'industry', 'revenue', 'employees', 'traits'].map((k) => [`biz:${k}`, basicOf(`biz:${k}`).title]), ['keywords', '관심 분야 및 키워드']];
   return { profile, facts: facts ?? [], profileNone: facts ? undefined : '연결된 프로필이 없거나 정보를 읽을 수 없습니다. 추가 정보에 직접 적어 주세요.', lack: facts ? wants.filter(([k, , hide]) => !hide && !have.has(`pf:${k}`)).map(([, t]) => t) : [],
-    notice: noticePieces(v.use), rows: noticeRows(v), overview: String(v.use.summary ?? '').replace(/\s*☞\s*/g, '\n☞ ').trim(), url: v.url, conds, judge: j, ai: strArr(aiOf(v.n)?.summary3).slice(0, 3).length ? strArr(aiOf(v.n).summary3).slice(0, 3) : null,
+    notice: noticePieces(v.use), rows: noticeRows(v), overview: String(v.use.summary ?? '').replace(/\s*☞\s*/g, '\n☞ ').trim(), url: v.url, when: v.asOf, conds, judge: j, ai: strArr(aiOf(v.n)?.summary3).slice(0, 3).length ? strArr(aiOf(v.n).summary3).slice(0, 3) : null,
     judgeNone: !live ? '연결된 프로필이 없어 판정하지 않았습니다.' : v.n ? '판정할 수 없습니다.' : POOL[a.mode] ? '지금 공고 목록에 없어 판정하지 않았습니다.' : '확인 중…',
     asOf: [`${v.virtual ? '가상 공고 · ' : ''}${kstLabel(v.asOf) ? `${kstLabel(v.asOf)} ${v.use.source || MODES[a.mode].from || '기업마당'} 조회 기준` : '조회 시각 정보 없음'} · 첨부파일은 읽지 않았습니다.`, ...v.notes].join(' ') };
 }
@@ -4280,15 +4287,16 @@ function assistFacts(a) { // 프로필에서 쓸 정보. 장애 관련 정보는
 async function openDemo(mode) {
   if (!await leaveEd()) return;
   if (ED) closeEd();
+  AV.stop(null, 'stop');
   const x = demoApp(mode), n = x.app.notice, v = { use: n, title: n.title, agency: n.agency, start: n.start, due: { end: n.end, text: n.period }, url: null };
   $('wPick').hidden = true; $('wDemo').hidden = false;
   $('wDemo').innerHTML = `<div class="ed-way"><button type="button" class="btn ghost" data-demo="기업" aria-pressed="${mode === '기업'}">가상 기업</button><button type="button" class="btn ghost" data-demo="청년" aria-pressed="${mode === '청년'}">가상 청년</button><button type="button" class="btn ghost" data-demo="">체험 닫기</button></div><div class="as-root"></div>`;
-  demoView = AV.mount($('wDemo').querySelector('.as-root'), { demo: true, app: x.app, who: () => x.who, save() {}, redraw: () => demoView?.draw(), go: () => closeDemo(true),
+  demoView = AV.mount($('wDemo').querySelector('.as-root'), { demo: true, ai: { on: true, mock: true, send: demoSend }, app: x.app, who: () => x.who, save() {}, redraw: () => demoView?.draw(), go: () => closeDemo(true),
     ctx: () => ({ profile: null, facts: x.facts, notice: noticePieces(n), rows: noticeRows(v).map((r) => ('link' in r ? { ...r, none: '가상 공고라 원문이 없습니다' } : r)), overview: n.summary, conds: x.conds, judge: x.judge, ai: null, asOf: '가상 공고 · 실제로 있는 사업이 아닙니다.' }) });
   if (S.view !== 'write') showView('write');
   window.scrollTo({ top: 0 });
 }
-function closeDemo(back = false) { if ($('wDemo').hidden) return; demoView = null; $('wDemo').hidden = true; $('wDemo').innerHTML = ''; if (!ED) { $('wPick').hidden = false; renderPick(); } if (back) { window.scrollTo({ top: 0 }); $('viewTitle').focus({ preventScroll: true }); } }
+function closeDemo(back = false) { if ($('wDemo').hidden) return; AV.stop(null, 'stop'); demoView = null; $('wDemo').hidden = true; $('wDemo').innerHTML = ''; if (!ED) { $('wPick').hidden = false; renderPick(); } if (back) { window.scrollTo({ top: 0 }); $('viewTitle').focus({ preventScroll: true }); } }
 $('wDemo').addEventListener('click', (e) => { const m = e.target.closest('[data-demo]')?.dataset.demo; if (m === '') closeDemo(true); else if (m) openDemo(m); });
 // 위쪽 정보와 공고 참고사항. 공고를 새로 읽으면 이 부분만 다시 그린다
 const formRef = (a) => { // 불러온 양식에서 찾은 참고 내용(작성 항목이 아닌 것)
