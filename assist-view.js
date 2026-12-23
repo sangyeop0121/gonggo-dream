@@ -16,7 +16,7 @@ import { diffText } from './assist-final.js';
 export function makeAssistView(H) { // H: index.html의 공용 도구 { $, esc, clip, toast, ask, openSheet, closeSheet, CANCEL, newId, grow, stamp, stClass }
   const { esc, clip, toast, ask, newId } = H, now = () => new Date().toISOString();
   const tag = (t, c = '') => `<span class="md ${c}">${esc(t)}</span>`;
-  const WAIT = 'AI 글 생성은 아직 준비 중입니다. 지금은 AI가 글을 쓰지 않으며, 적은 내용은 바깥으로 보내지 않습니다.';
+  const WAIT = '내 지원서의 글은 AI가 대신 쓰지 않으며, 적은 내용은 바깥으로 보내지 않습니다.';
 
   // ── 초안 만들기. 한 번에 하나만. 보내는 동안 다른 지원서로 옮기면 멈추고, 늦게 온 답은 버린다
   let job = null, view = null;
@@ -188,8 +188,8 @@ export function makeAssistView(H) { // H: index.html의 공용 도구 { $, esc, 
       const need = lacking(W.app), miss = need.length ? `<p class="as-warn">꼭 써야 하는데 본문이 빈 항목 ${need.length}개: ${esc(need.slice(0, 6).map((it) => clip(it.title, 20)).join(', '))}${need.length > 6 ? ' 등' : ''}</p>` : '', prog = '<div data-job></div>';
       if (!ds.length) {
         return W.live ? W.live.step5() : W.ai.on ? `<section class="box"><h3>AI 초안 만들기</h3><p>방식: <b>${esc(ACTIONS[a().dir.scope][0])}</b> · 작성할 항목 ${toWrite(W.app).length}개</p><p class="hint">보내기 전에 전달될 정보를 확인하고 동의를 받습니다. 초안은 지원서 본문에 저절로 들어가지 않습니다.</p>${prog}
-            <div class="btn-row"><button type="button" class="btn primary" data-go="send">전달될 정보 확인하고 초안 만들기</button><button type="button" class="btn ghost" data-go="demo">가상 데이터로 체험하기</button></div>${miss}${lack}</section>` : `<section class="box"><h3>AI 초안 만들기 ${tag('준비 중', 'v')}</h3><p>${WAIT}</p><p>지금까지 적은 정보는 저장되어 있어, AI가 연결되면 이어서 쓸 수 있습니다. 그동안은 직접 작성 화면에서 지원서를 쓸 수 있습니다.</p>
-            <div class="btn-row"><button type="button" class="btn ghost" disabled>AI 초안 만들기 (준비 중)</button><button type="button" class="btn ghost" data-go="send">AI에 전달될 정보 미리보기</button><button type="button" class="btn ghost" data-go="demo">가상 데이터로 체험하기</button><button type="button" class="btn ghost" data-go="live">실제 AI로 체험하기 (가상 자료만)</button></div></section>
+            <div class="btn-row"><button type="button" class="btn primary" data-go="send">전달될 정보 확인하고 초안 만들기</button><button type="button" class="btn ghost" data-go="demo">가상 데이터로 체험하기</button></div>${miss}${lack}</section>` : `<section class="box"><h3>AI 초안은 가상 자료로 체험할 수 있어요</h3><p>${WAIT}</p><p>지금까지 적은 정보는 저장되어 있습니다. 내 지원서는 직접 작성 화면에서 쓸 수 있습니다.</p>
+            <div class="btn-row"><button type="button" class="btn ghost" data-go="send">AI에 전달될 정보 미리보기</button><button type="button" class="btn ghost" data-go="demo">가상 데이터로 체험하기</button><button type="button" class="btn ghost" data-go="live">실제 AI로 체험하기 (가상 자료만)</button></div></section>
           <section class="box"><h3>준비 상태</h3><p>추가 정보 ${fieldList(W.app.mode).filter((f) => extraText(W.app, f.key)).length}개를 적었고, 이미 글을 쓴 항목은 ${W.app.items.filter((it) => it.text.trim()).length}개입니다.</p><details class="more"><summary><span>항목별로 보기</span><span class="arrow">▸</span></summary><div class="inner"><p class="none">기업명처럼 프로필 기본정보로 채우는 항목은 뺐습니다.</p><ul class="as-done">${targets(W.app).filter((it) => !isBasicInfo(it)).map((it) => { const fs = fieldList(W.app.mode).filter((f) => usedBy(f, { ...W.app, items: [it], assist: { ...W.app.assist, dir: { scope: 'all' } } }).length), ok = fs.filter((f) => ['extra', 'profile'].includes(known(f, W.app, c))); return `<li><span><b>${esc(clip(it.title || '제목 없음', 90))}</b><br><span class="none">${it.text.trim() ? '이미 쓴 글 있음 · ' : ''}${ok.length ? `준비된 정보: ${esc(ok.map((f) => f.label).join(', '))}` : fs.length ? `추가 정보 없음 (도움이 되는 정보: ${esc(fs.slice(0, 3).map((f) => f.label).join(', '))})` : '맞는 추가 정보 칸이 없습니다'}</span></span></li>`; }).join('') || '<li class="none">작성할 항목을 4단계에서 골라 주세요.</li>'}</ul></div></details>${miss}${lack}</section>`;
       }
       const sample = ds.some((it) => draftOf(it).by === 'sample'), l = list(), m = draftSum(W.app, l), stat = (n, t, bad) => `<li class="${bad && n ? 'bad' : ''}"><b>${n}</b><span>${t}</span></li>`;
@@ -442,8 +442,8 @@ export function makeAssistView(H) { // H: index.html의 공용 도구 { $, esc, 
       ${un.length ? `<h4>미확인으로 알릴 내용</h4><p class="none">AI가 지어내지 않도록 '모름'으로 알립니다: ${esc(un.map((x) => x.field?.label ?? clip(x.q, 40)).join(' · '))}</p>` : ''}
       <details class="more" id="sndRule"><summary><span>AI에 함께 주는 작성 규칙 보기</span><span class="arrow">▸</span></summary><div class="inner"><div class="txt wrap-all" id="sndSys"></div></div></details>
       ${W.demo ? '' : `<h4>외부 AI 서비스 이용 동의</h4>${ai.on ? `<p class="none">받는 곳: ${esc(ai.company)} · 보관: ${esc(ai.keep)}. 동의하지 않아도 직접 작성은 그대로 쓸 수 있습니다. 동의는 보낼 때마다 받습니다.</p>` : '<p class="none">AI가 연결되면 여기에 받는 회사, 보내는 정보, 보관 기간을 알리고 동의를 받습니다. 동의하지 않아도 직접 작성은 그대로 쓸 수 있습니다.</p>'}
-      <div class="inline"><label><input type="checkbox" id="sndOk"${ai.on ? '' : ' disabled'}> 고른 정보를 외부 AI 서비스에 보내는 데 동의합니다${ai.on ? '' : ' (준비 중)'}</label></div>`}
-      <p class="none" id="sndN"></p><p class="err" id="sndErr" role="alert" hidden></p><div class="actions"><button type="button" class="btn primary" id="sndGo"${W.demo ? '' : ' disabled'}>${W.demo ? '모의 응답으로 초안 만들기' : ai.on ? 'AI에 보내기' : 'AI에 보내기 (준비 중)'}</button><button type="button" class="btn ghost" id="sndNo">닫기 · 보내지 않음</button></div>`);
+      <div class="inline"${ai.on ? '' : ' hidden'}><label><input type="checkbox" id="sndOk"${ai.on ? '' : ' disabled'}> 고른 정보를 외부 AI 서비스에 보내는 데 동의합니다</label></div>`}
+      <p class="none" id="sndN"></p><p class="err" id="sndErr" role="alert" hidden></p><div class="actions"><button type="button" class="btn primary" id="sndGo"${W.demo ? '' : ' disabled'}${W.demo || ai.on ? '' : ' hidden'}>${W.demo ? '모의 응답으로 초안 만들기' : 'AI에 보내기'}</button><button type="button" class="btn ghost" id="sndNo">닫기 · 보내지 않음</button></div>`);
     const bs = [...H.$('sheetBody').querySelectorAll('[data-snd]')], err = H.$('sndErr'), packs = () => { try { const p = buildRequests(app(), W.ctx(), newId, !!opts.part); err.hidden = true; return p; } catch (e) { err.textContent = e.message; err.hidden = !ai.on; return []; } };
     const n = () => {
       const p = packs(), names = p.flatMap((x) => x.req.items.map((it) => clip(it.title, 24)));
