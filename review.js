@@ -45,12 +45,13 @@ function fromForm(extra) { // 양식에서 찾은 줄 → 기준과 참고(합�
   }
   return { list: list.slice(0, 20), notes: [...notes, ...(list.length > 20 ? [`기준이 많아 앞의 20개만 살펴봅니다(모두 ${list.length}개).`] : [])].slice(0, 12) };
 }
-const LABEL = { form: '불러온 문서에 적힌 평가 기준', user: '내가 적은 평가 기준', own: '공고드림 자체 기준(공식 기준 아님)' };
-export const CRIT_NOTE = { form: '사용자가 불러온 공고·양식에서 찾은 내용입니다. 공식 문서인지는 앱이 확인하지 않았으니 공고 원문과 비교해 주세요.', user: '사용자가 공고를 보고 적은 내용입니다. 공고 원문과 같은지 확인해 주세요.', own: '공고에서 평가 기준을 찾지 못해 공고드림이 정한 기준으로 살펴봅니다. 실제 심사 기준이나 배점이 아니므로 점수를 표시하지 않습니다.' };
-// use: 'auto' | 'form' | 'user' | 'own'
-export function criteriaOf(app, ctx = {}, { text = '', extra = [], use = 'auto' } = {}) {
-  const form = fromForm([...arr(app.form?.extra), ...arr(extra)].filter((x) => isObj(x) && x.k === 'crit' && typeof x.text === 'string')), user = parseCrits([str(text), str(text).trim() ? '' : str(app.assist?.notice?.criteria)].filter(Boolean).join('\n')), can = { form: form.list.length > 0, user: user.length > 0, own: true };
-  const kind = use !== 'auto' && can[use] ? use : can.form ? 'form' : can.user ? 'user' : 'own', out = { kind, label: LABEL[kind], can, skipped: [], notes: kind === 'form' ? form.notes : [], list: [] };
+const LABEL = { form: '불러온 문서에 적힌 평가 기준', user: '내가 적은 평가 기준', own: '공고드림 자체 기준(공식 기준 아님)', none: '공고의 평가 기준: 확인 필요' };
+export const CRIT_NOTE = { form: '사용자가 불러온 공고·양식에서 찾은 내용입니다. 공식 문서인지는 앱이 확인하지 않았으니 공고 원문과 비교해 주세요.', user: '사용자가 공고를 보고 적은 내용입니다. 공고 원문과 같은지 확인해 주세요.', own: '공고에서 평가 기준을 찾지 못해 공고드림이 정한 기준으로 살펴봅니다. 실제 심사 기준이나 배점이 아니므로 점수를 표시하지 않습니다.', none: '받아온 공고 정보에 평가 기준이 없어 비워 둡니다. 공고 원문이나 첨부파일에서 확인해 아래에 넣으면 그 기준으로 살펴봅니다.' };
+// use: 'auto' | 'form' | 'user' | 'own' | 'none'. linked: 바깥 지원서에 공고를 연결했을 때. 공고에 기준이 없으면 자체 기준으로 대신하지 않고 '확인 필요'(none, 기준 0개)로 둔다
+export function criteriaOf(app, ctx = {}, { text = '', extra = [], use = 'auto', linked = false } = {}) {
+  const form = fromForm([...arr(app.form?.extra), ...arr(extra)].filter((x) => isObj(x) && x.k === 'crit' && typeof x.text === 'string')), user = parseCrits([str(text), str(text).trim() ? '' : str(app.assist?.notice?.criteria)].filter(Boolean).join('\n')), can = { form: form.list.length > 0, user: user.length > 0, own: true, ...(linked ? { none: true } : {}) };
+  const kind = use !== 'auto' && can[use] ? use : can.form ? 'form' : can.user ? 'user' : linked ? 'none' : 'own', out = { kind, label: LABEL[kind], can, skipped: [], notes: kind === 'form' ? form.notes : [], list: [] };
+  if (kind === 'none') return out;
   if (kind !== 'own') { out.list = (kind === 'form' ? form.list : user).map((c, i) => ({ id: `c${i + 1}`, ...c })); const s = out.list.map((c) => c.score); out.sum = s.every((x) => x != null) ? s.reduce((a, b) => a + b, 0) : null; return out; }
   const all = app.items.map((it) => `${it.title} ${str(it.q)}`).join('\n'), said = arr(ctx.notice).map((n) => n.text).join('\n'), out1 = (id) => (id === 'budget' && !TOPIC.budget.re.test(all) && !/지원금|사업비|보조금|예산/.test(said) ? '지원금 계획을 묻는 항목이 없고 공고 정보에도 지원금 이야기가 없습니다' : id === 'fit' && !said.trim() ? '견주어 볼 공고 정보가 없습니다' : id === 'exp' && !TOPIC.exp.re.test(all) ? '경험이나 역량을 묻는 항목이 없습니다' : id === 'prod' && !TOPIC.prod.re.test(all) ? '제품·서비스를 묻는 항목이 없습니다' : id === 'effect' && !TOPIC.effect.re.test(all) ? '기대 효과나 목표를 묻는 항목이 없습니다' : '');
   for (const [id, name, t] of OWN[app.mode]) { const why = out1(id); if (why) out.skipped.push({ name, why }); else out.list.push({ id, name, score: null, text: t }); }

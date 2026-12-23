@@ -5,19 +5,21 @@
 import { readForm, textBlocks, FormError, MAX, sizeText } from './form-read.js';
 import { extract, extraOfForm } from './form-items.js';
 import { diffText } from './assist-final.js';
-import { measure, BY_NAME, keepPast } from './assist.js';
+import { measure, BY_NAME, keepPast, noticePieces } from './assist.js';
 import { serverState, liveSend, AiError } from './ai-client.js';
 import { visitor, access } from './assist-live-view.js';
 import { DEMO_MODE, fixesOf, readReview, reviewRequest, reviewPrompt, tidyReview } from './review-ai.js';
 import { sampleReview, SAMPLE_NOTE } from './review-demo.js';
 import { answers } from './review-read.js';
+import { checkNotice } from './notice-check.js';
 import { criteriaOf, CRIT_NOTE, ruleReview, aiResult, compare, talkOf, swapSentence, reviewsOf, runsOf, putReview, dropReview, RUN_MAX, KIND } from './review.js';
 
 const FAKE = '합격 여부나 실제 심사 결과를 예측하지 않습니다.', RULE = '지원서 기본 점검(규칙 기반)', ST = { ok: ['규칙에 걸린 곳 없음', 'fit'], fix: ['보완 필요', 'check'], hold: ['평가 보류', 'info'], good: ['잘 드러남', 'fit'], mid: ['일부 보완', 'check'], weak: ['보완 필요', 'bad'] };
 const BY = { rule: RULE, ai: '실제 Gemini 모의 평가', sample: '준비된 예시 결과(실시간 AI 아님)' };
 const copyOf = (x) => JSON.parse(JSON.stringify(x));
 
-// H: { $, esc, clip, toast, ask, CANCEL, openSheet, closeSheet, newId, stamp, doc(), apps() → [{ id, title, mode, who, n }], app(id) → 지원서 사본 | null, ctx(지원서) → Promise, save(fn) → 저장됨, edit(id, items) → 저장됨, go(할 일, 값) }
+// H: { $, esc, clip, toast, ask, CANCEL, openSheet, closeSheet, newId, stamp, doc(), apps() → [{ id, title, mode, who, n }], app(id) → 지원서 사본 | null, ctx(지원서) → Promise, save(fn) → 저장됨, edit(id, items) → 저장됨, go(할 일, 값),
+//      notices(모드) → Promise<{ items[{ id, title, sub, due(화면 글), key(찾을 글) }], basis, warn, virtual }>, notice(모드, id) → { id, title, url, when, virtual, u } | null, today() }
 export function makeReviewView(H, root) {
   const { $, esc, clip, toast, ask } = H, tag = (t, c = '') => `<span class="md ${c}">${esc(t)}</span>`, now = () => new Date().toISOString();
   let V = { p: 'home' }, job = null, D = null;
@@ -28,7 +30,7 @@ export function makeReviewView(H, root) {
 
   function draw(top = false) {
     const y = window.scrollY, open = top ? null : [...root.querySelectorAll('details[data-k]')].filter((d) => d.open).map((d) => d.dataset.k), typed = top ? [] : [...root.querySelectorAll('textarea[data-to]')].filter((t) => t.value !== t.defaultValue).map((t) => [t.dataset.to, t.value]);
-    root.innerHTML = ({ home, read, text, crit, result, demo }[V.p] ?? home)();
+    root.innerHTML = ({ home, read, text, pick, crit, result, demo }[V.p] ?? home)();
     for (const d of root.querySelectorAll('details[data-k]')) if (open?.includes(d.dataset.k)) d.open = true;
     for (const [k, v] of typed) { const t = [...root.querySelectorAll('textarea[data-to]')].find((x) => x.dataset.to === k); if (t) t.value = v; }
     if (top) { window.scrollTo({ top: 0 }); q('h3')?.focus({ preventScroll: true }); } else window.scrollTo({ top: y });
@@ -58,7 +60,7 @@ export function makeReviewView(H, root) {
   function took(blocks, name) {
     const r = answers(blocks); if (!r.items.length) { V.err = '읽을 수 있는 질문과 답을 찾지 못했습니다. 글을 직접 붙여넣어 주세요.'; draw(); return; }
     const all = extraOfForm(extract(blocks));
-    to('text', { err: '', rid: null, appId: null, title: name.replace(/\.[^.]+$/, '').slice(0, 100) || '불러온 지원서', blank: r.blank, about: r.about, odd: r.odd, extra: all, items: r.items.map((x) => ({ id: H.newId('ri:'), key: null, ...x })), text: '', use: 'auto' });
+    to('text', { err: '', rid: null, appId: null, notice: null, skip: false, again: '', title: name.replace(/\.[^.]+$/, '').slice(0, 100) || '불러온 지원서', blank: r.blank, about: r.about, odd: r.odd, extra: all, items: r.items.map((x) => ({ id: H.newId('ri:'), key: null, ...x })), text: '', use: 'auto' });
   }
   function text() { // 찾은 질문과 답을 사용자가 확인·수정
     const on = V.items.filter((x) => x.on).length;
@@ -69,16 +71,45 @@ export function makeReviewView(H, root) {
         <div class="field"><label>질문·항목 제목<input type="text" data-in="t" maxlength="500" autocomplete="off" value="${esc(x.title)}"></label></div><div class="field"><label>내가 쓴 답<textarea data-in="a" rows="${Math.min(8, Math.max(2, Math.ceil(x.text.length / 60)))}" maxlength="20000" spellcheck="false">${esc(x.text)}</textarea></label></div>
         <div class="row2"><div class="field"><label>분량 제한(${esc(BY_NAME[x.by] ?? BY_NAME.char)})<input type="text" inputmode="numeric" maxlength="6" data-in="limit" value="${x.limit ?? ''}" placeholder="없으면 비워 두기" autocomplete="off"></label></div><div class="field"><label class="rv-on"><input type="checkbox" data-in="need"${x.need ? ' checked' : ''}> 필수 항목</label></div></div>
         <div class="fm-acts">${i ? '<button type="button" class="lnk" data-rv="join">위 항목의 답에 붙이기</button>' : ''}<button type="button" class="lnk red" data-rv="cut">빼기</button></div></section>`).join('')}
-      <div class="btn-row">${btn('add', '항목 더하기')}</div>${nav(btn('out', '이전'), btn('tocrit', '다음: 평가 기준 확인', 'primary', on ? '' : ' disabled'))}`;
+      <div class="btn-row">${btn('add', '항목 더하기')}</div>${nav(btn('out', '이전'), btn('next', V.notice ? '다음: 평가 기준 확인' : '다음: 공고 연결', 'primary', on ? '' : ' disabled'))}`;
+  }
+
+  // ── 공고 연결(다른 곳에서 쓴 지원서만). 고른 공고는 이 화면에서만 기억하고 저장하지 않는다. 결과의 기준 이름에 공고명만 남긴다
+  const LINK = ' · 연결한 공고: ', linkedOf = (r) => { const t = String(r?.crits?.label ?? ''), i = t.indexOf(LINK); return i < 0 ? '' : t.slice(i + LINK.length); };
+  const ctxOut = () => (V.notice ? { ...NONE, notice: noticePieces(V.notice.u), docs: String(V.notice.u.documents ?? ''), url: V.notice.url } : NONE);
+  const flatQ = (t) => String(t ?? '').toLowerCase().replace(/\s+/g, '');
+  const lost = () => (V.appId || V.notice || V.skip ? '' : linkedOf(V.runs?.[0])); // 지난 점검에 공고를 연결했는데 지금은 고르지 않은 상태
+  function pick() {
+    const L = V.pool;
+    return `<section class="box">${h3('어느 공고에 낼 지원서인가요')}${V.again ? `<p class="as-warn" role="alert" data-again><b>공고를 다시 골라 주세요.</b> 연결한 공고는 저장하지 않아, 다시 점검하려면 한 번 더 골라야 합니다.<br>지난 점검의 공고: ${esc(V.again)}</p>` : ''}
+        <p class="hint">공고를 고르면 신청 기간·지원 금액·제출 서류처럼 공고에서 확인되는 내용과 견주어 봅니다. 첨부파일은 읽지 않습니다.</p>
+        ${!L ? '<p class="fm-state" role="status"><span class="fm-spin" aria-hidden="true"></span><span>공고를 불러오는 중…</span></p>' : `${L.warn ? `<p class="as-warn">${esc(L.warn)}</p>` : ''}<div class="field"><label for="rvQ">공고 찾기</label><input type="search" id="rvQ" maxlength="200" autocomplete="off" placeholder="공고명·기관·분야 검색" value="${esc(V.q ?? '')}"></div><p class="none">${esc(L.basis)}</p><div data-picks>${picks()}</div>`}</section>
+      ${nav(btn(V.rid ? 'toresult' : 'totext', '이전'), btn('skip', '공고 없이 점검하기'))}`;
+  }
+  function picks() {
+    const words = (V.q ?? '').trim().split(/\s+/).filter(Boolean).map(flatQ), l = V.pool.items.filter((x) => words.every((w) => x.key.includes(w))), n = V.max ?? 10;
+    return `<p class="none" role="status">${l.length.toLocaleString()}건</p>${l.length ? `<div class="pk-go">${l.slice(0, n).map((x) => `<button type="button" class="btn ghost" data-rv="link" data-v="${esc(x.id)}"><span><b>${esc(x.title)}</b><small>${esc(x.sub)}</small></span><span>${esc(x.due)}</span></button>`).join('')}</div>${l.length > n ? `<div class="btn-row">${btn('more', `공고 더 보기 (${(l.length - n).toLocaleString()}건 남음)`)}</div>` : ''}` : '<p class="none">찾는 말이 들어 있는 공고가 없습니다. 낱말을 줄이거나 바꿔 보세요. 신청이 끝나 목록에서 빠진 공고는 찾을 수 없습니다.</p>'}`;
+  }
+  async function toPick(again = '') {
+    to('pick', { err: '', again, q: again ? again.replace(/^「|」$/g, '') : '', max: 10, pool: null });
+    const mode = V.mode, L = await H.notices(mode); if (V.p !== 'pick' || V.mode !== mode) return;
+    V.pool = { ...L, items: L.items.map((x) => ({ ...x, key: flatQ(x.key) })) }; if (V.q && !V.pool.items.some((x) => V.q.trim().split(/\s+/).map(flatQ).every((w) => x.key.includes(w)))) V.q = ''; draw(); // 지난 공고가 목록에 없으면 처음부터 찾게 한다
+  }
+  const noticeLine = (n) => `<b>${esc(n.title)}</b>${n.virtual ? ` ${tag('가상 공고', 'v')}` : ''}${n.url ? ` <a class="lnk" href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">공고 원문 ↗</a>` : ''}`;
+  const NST = { ok: ['확인됨', 's2'], ask: ['확인 필요', ''], bad: ['어긋남', 'v'] };
+  function noticeHtml(r) { // 공고와 견주기: 점검한 글과 지금 고른 공고로 그때그때 계산한다(저장하지 않는다)
+    const rows = checkNotice(itemsNow().map((it) => ({ ...it, text: r.texts[it.id] ?? '' })), V.notice.u, H.today()), n = (k) => rows.filter((x) => x.st === k).length;
+    return `<section class="box" data-notice><h3>공고와 견주기 ${tag('규칙 기반 · AI 아님')}</h3><p>${noticeLine(V.notice)}</p><p class="none">${esc(V.notice.when)} · 첨부파일은 읽지 않았습니다. 확인됨 ${n('ok')} · 확인 필요 ${n('ask')} · 어긋남 ${n('bad')}</p>
+      <dl class="as-dl">${rows.map((x) => `<div class="as-row" data-nk="${x.k}"><dt>${esc(x.label)}</dt><dd>${tag(...NST[x.st])} ${esc(x.why)}${x.quotes.length ? `<blockquote class="rv-q">${x.quotes.slice(0, 5).map((t) => esc(clip(t, 400))).join('<br>')} <span class="none">공고에 적힌 글</span></blockquote>` : ''}${x.mine.map((m) => `<blockquote class="rv-q">“${esc(clip(m.quote, 200))}” <span class="none">지원서 · ${esc(clip(m.title, 40))}</span></blockquote>`).join('')}</dd></div>`).join('')}</dl></section>`;
   }
 
   // ── 평가 기준 확인
   const target = () => (V.appId ? H.app(V.appId) : { mode: V.mode, items: V.items.filter((x) => x.on && (x.title.trim() || x.text.trim())), form: { extra: [] } });
-  const critNow = (app = V.app) => criteriaOf(app, V.ctx, { text: V.text, extra: V.extra, use: V.use });
+  const critNow = (app = V.app) => criteriaOf(app, V.ctx, { text: V.text, extra: V.extra, use: V.use, linked: !V.appId && !!V.notice });
   function crit() {
     const c = critNow(), full = c.list.reduce((n, x) => n + (x.score ?? 0), 0);
-    return `<section class="box">${h3('어떤 기준으로 볼까요')}<p class="hint">점검할 지원서: <b>${esc(clip(V.title, 80))}</b></p><div class="as-opts" role="radiogroup" aria-label="평가 기준">${[['form', '불러온 문서의 기준'], ['user', '내가 적은 기준'], ['own', '공고드림 자체 기준']].map(([k, t]) => `<label><input type="radio" name="rv-use" data-in="use" value="${k}"${c.kind === k ? ' checked' : ''}${c.can[k] ? '' : ' disabled'}> ${t}${c.can[k] ? '' : ' (없음)'}</label>`).join('')}</div>
-        <p class="${c.kind === 'own' ? 'as-warn' : 'hint'}" data-critnote><b>${esc(c.label)}</b> · ${esc(CRIT_NOTE[c.kind])}</p>${critList(c)}
+    return `<section class="box">${h3('어떤 기준으로 볼까요')}<p class="hint">점검할 지원서: <b>${esc(clip(V.title, 80))}</b></p>${V.appId ? '' : `<p data-linked>연결한 공고: ${V.notice ? noticeLine(V.notice) : '없음'} <button type="button" class="lnk" data-rv="relink">${V.notice ? '공고 바꾸기' : '공고 고르기'}</button></p>`}<div class="as-opts" role="radiogroup" aria-label="평가 기준">${[['form', '불러온 문서의 기준'], ['user', '내가 적은 기준'], ['own', '공고드림 자체 기준'], ...(c.can.none ? [['none', '확인 필요로 두기']] : [])].map(([k, t]) => `<label><input type="radio" name="rv-use" data-in="use" value="${k}"${c.kind === k ? ' checked' : ''}${c.can[k] ? '' : ' disabled'}> ${t}${c.can[k] ? '' : ' (없음)'}</label>`).join('')}</div>
+        <p class="${['own', 'none'].includes(c.kind) ? 'as-warn' : 'hint'}" data-critnote><b>${esc(c.label)}</b> · ${esc(CRIT_NOTE[c.kind])}</p>${critList(c)}
         ${c.kind !== 'own' && c.sum != null && c.sum !== 100 ? `<p class="as-warn">적힌 배점을 더하면 ${full}점입니다. 빠진 기준이 없는지 확인해 주세요.</p>` : ''}${c.skipped.length ? `<p class="none">이 지원서와 관련이 없어 뺀 기준: ${esc(c.skipped.map((s) => `${s.name}(${s.why})`).join(', '))}</p>` : ''}${c.notes.length ? `<p class="none">함께 적혀 있던 내용(합계·가점 등): ${esc(clip(c.notes.join(' / '), 400))}</p>` : ''}</section>
       <section class="box"><h3>공고의 평가 기준 넣기<span class="opt">선택</span></h3><div class="field"><label for="rvCrit">공고에 적힌 기준을 한 줄에 하나씩</label><textarea id="rvCrit" rows="4" maxlength="6000" spellcheck="false" placeholder="예) 사업의 필요성 30점: 해결하려는 문제가 분명한가">${esc(V.text)}</textarea></div><div class="btn-row">${btn('usetext', '적은 기준 쓰기')}<label class="btn ghost fm-pick">공고 파일에서 찾기<input type="file" id="rvCritFile" class="sr" accept=".hwpx,.hwp,.docx,.pdf,.txt"${job ? ' disabled' : ''}></label></div><div data-state>${job ? `<p class="fm-state" role="status"><span class="fm-spin" aria-hidden="true"></span><span id="rvStep">${esc(job.say)}</span></p>` : V.err ? `<p class="as-warn" role="alert">${esc(V.err)}</p>` : ''}</div></section>
       ${nav(btn(V.appId || V.rid ? 'home' : 'totext', '이전'), btn('run', '지원서 기본 점검하기', 'primary'))}`;
@@ -92,6 +123,7 @@ export function makeReviewView(H, root) {
     const app = target(); if (!app) return; V.app = app;
     const c = critNow(app), at = now(), r = ruleReview(app, V.ctx, c, { id: H.newId('rr:'), now: at }), old = V.rid ? rec() : V.appId ? reviewsOf(H.doc()).find((x) => x.appId === V.appId) : null, id = old?.id ?? H.newId('rv:');
     r.talk = talkOf(V.ctx);
+    if (!V.appId && V.notice) { r.crits = { ...c, label: `${c.label}${LINK}「${clip(V.notice.title, 150)}」` }; if (c.kind === 'none') r.docs.unknown.push('평가 기준: 받아온 공고 정보에 없습니다. 공고 원문이나 첨부파일에서 확인해 주세요.'); } // 이미 있는 칸에 공고명만 남긴다(저장 항목을 늘리지 않는다)
     const body = { id, mode: app.mode, appId: V.appId ?? null, title: V.title, at, ...(V.appId ? {} : { items: copyOf(app.items).map(({ on, why, ...x }) => x) }), crits: V.text, use: V.use, extra: (V.extra ?? []).filter((x) => x.k === 'crit').slice(0, 60), runs: [r, ...runsOf(old)].slice(0, RUN_MAX) };
     const ok = H.save((d) => putReview(d, body));
     if (!V.appId) V.items = copyOf(body.items);
@@ -110,7 +142,7 @@ export function makeReviewView(H, root) {
       ${r.empty.length ? `<h4>쓰지 않은 필수 항목</h4>${li(r.empty)}` : ''}${hold ? `<h4>평가하지 못한 기준</h4>${li(r.rows.filter((x) => x.state === 'hold').map((x) => `${x.name}: ${x.hold ?? '근거가 부족합니다.'}`))}` : ''}</section>`;
   }
   const box = (k, t, n, body) => `<details class="box dr" data-k="${k}"><summary><h3>${t}</h3><span class="none">${esc(n)}</span></summary>${body}</details>`;
-  const rowsHtml = (r) => box('rows', '기준별 상세', `${r.rows.length}개`, r.rows.map((x) => `<div class="rv-row"><h4>${esc(x.name)} <span class="md ${ST[x.state][1] === 'bad' ? 'v' : ''}">${esc(ST[x.state][0])}</span></h4><p class="none">${x.max != null ? `배점 ${x.max}점 · 모의 점수 ${x.score != null ? `${x.score}점` : '평가 보류'}` : '배점 없음 · 점수를 매기지 않음'}</p>
+  const rowsHtml = (r) => box('rows', '기준별 상세', `${r.rows.length}개`, r.crits.kind === 'none' ? '<p class="none">확인 필요: 공고의 평가 기준을 찾지 못해 기준별로 살펴보지 않았습니다. [기준 바꾸기]에서 원문의 기준을 넣을 수 있습니다.</p>' : r.rows.map((x) => `<div class="rv-row"><h4>${esc(x.name)} <span class="md ${ST[x.state][1] === 'bad' ? 'v' : ''}">${esc(ST[x.state][0])}</span></h4><p class="none">${x.max != null ? `배점 ${x.max}점 · 모의 점수 ${x.score != null ? `${x.score}점` : '평가 보류'}` : '배점 없음 · 점수를 매기지 않음'}</p>
       ${x.quotes.length ? `<p><b>확인한 문장</b></p>${x.quotes.map(quoteHtml).join('')}` : `<p class="none">${esc(x.hold ?? '근거 문장이 없습니다.')}</p>`}${x.good.length ? `<p><b>좋은 점</b></p>${li(x.good)}` : ''}${x.bad.length ? `<p><b>감점될 수 있는 점</b></p>${li(x.bad)}` : ''}${x.how.length ? `<p><b>고치는 방법</b></p>${li(x.how)}` : ''}</div>`).join(''));
   function findsHtml(r) { // 문장별 피드백. 내 지원서면 고쳐서 반영할 수 있다
     const mine = r.by === 'rule' && V.p === 'result' && V.at === 0, its = mine ? itemsNow() : [];
@@ -136,8 +168,8 @@ export function makeReviewView(H, root) {
   function result() {
     V.titles = Object.fromEntries(itemsNow().map((it) => [it.id, it.title]));
     const changed = V.at === 0 && itemsNow().some((it) => (V.runs[0].texts[it.id] ?? '') !== (it.text.trim() ? it.text : ''));
-    return `<p class="hint"><b>${esc(clip(V.title, 80))}</b>${V.runs.length > 1 ? ` · <label>결과 고르기 <select data-in="at">${V.runs.map((x, i) => `<option value="${i}"${i === V.at ? ' selected' : ''}>${esc(H.stamp(x.at))}${i ? '' : ' (최신)'}</option>`).join('')}</select></label>` : ''}</p>${changed ? '<p class="as-warn" role="status" data-changed>점검한 뒤 지원서가 바뀌었습니다. 다시 점검하면 이전 결과와 비교할 수 있습니다.</p>' : ''}
-      ${parts(V.runs, V.at, V.was)}${V.appId ? '' : `<div class="btn-row">${btn('copy', '고친 글 전체 복사')}${btn('edit', '글 직접 고치기')}</div>`}${nav(btn('home', '처음으로'), btn('tocrit', '기준 바꾸기'), btn('again', '다시 점검', 'primary'))}`;
+    return `<p class="hint"><b>${esc(clip(V.title, 80))}</b>${V.runs.length > 1 ? ` · <label>결과 고르기 <select data-in="at">${V.runs.map((x, i) => `<option value="${i}"${i === V.at ? ' selected' : ''}>${esc(H.stamp(x.at))}${i ? '' : ' (최신)'}</option>`).join('')}</select></label>` : ''}</p>${changed ? '<p class="as-warn" role="status" data-changed>점검한 뒤 지원서가 바뀌었습니다. 다시 점검하면 이전 결과와 비교할 수 있습니다.</p>' : ''}${lost() ? `<div class="as-warn" role="status" data-lost><b>다시 점검하려면 공고를 다시 골라 주세요.</b> 연결한 공고는 저장하지 않습니다. 지난 점검의 공고: ${esc(lost())}<div class="btn-row">${btn('relink', '공고 다시 고르기')}</div></div>` : ''}
+      ${!V.appId && V.notice && V.at === 0 ? noticeHtml(V.runs[0]) : ''}${parts(V.runs, V.at, V.was)}${V.appId ? '' : `<div class="btn-row">${btn('copy', '고친 글 전체 복사')}${btn('edit', '글 직접 고치기')}</div>`}${nav(btn('home', '처음으로'), btn('tocrit', '기준 바꾸기'), btn('again', '다시 점검', 'primary'))}`;
   }
 
   // ── 가상 체험: 글은 준비된 개선안으로만 바뀐다. 저장하지 않는다
@@ -184,11 +216,11 @@ export function makeReviewView(H, root) {
   async function startApp(id, rid = null) {
     const app = H.app(id); if (!app) return; const old = reviewsOf(H.doc()).find((r) => r.appId === id), ctx = await H.ctx(app); // 저장해 둔 기준을 이어서 쓴다
     if (!app.items.some((it) => it.text.trim())) toast('아직 쓴 글이 없는 지원서입니다. 필수 항목과 기준만 확인할 수 있습니다.');
-    to('crit', { appId: id, rid: old?.id ?? rid, app, ctx, title: app.title || '제목 없는 지원서', mode: app.mode, text: old?.crits ?? '', use: old?.use ?? 'auto', extra: old?.extra ?? [], err: '', done: {} });
+    to('crit', { notice: null, skip: false, appId: id, rid: old?.id ?? rid, app, ctx, title: app.title || '제목 없는 지원서', mode: app.mode, text: old?.crits ?? '', use: old?.use ?? 'auto', extra: old?.extra ?? [], err: '', done: {} });
   }
   async function openPast(id) {
     const r = reviewsOf(H.doc()).find((x) => x.id === id); if (!r) return; const app = r.appId ? H.app(r.appId) : null; if (r.appId && !app) return;
-    to('result', { rid: id, appId: r.appId ?? null, app, ctx: app ? await H.ctx(app) : NONE, title: app?.title ?? r.title, mode: r.mode, text: r.crits ?? '', use: r.use ?? 'auto', extra: r.extra ?? [], items: r.items ? copyOf(r.items).map((x) => ({ ...x, on: true })) : null, runs: runsOf(r), at: 0, was: 1, done: {}, err: '' });
+    to('result', { notice: null, skip: false, rid: id, appId: r.appId ?? null, app, ctx: app ? await H.ctx(app) : NONE, title: app?.title ?? r.title, mode: r.mode, text: r.crits ?? '', use: r.use ?? 'auto', extra: r.extra ?? [], items: r.items ? copyOf(r.items).map((x) => ({ ...x, on: true })) : null, runs: runsOf(r), at: 0, was: 1, done: {}, err: '' });
   }
   // 지원서 한 항목 고치기: 저장까지 된 때만 true
   function change(itemId, fn) {
@@ -197,6 +229,7 @@ export function makeReviewView(H, root) {
     const r = rec(); if (r && !H.save((d) => putReview(d, { id: r.id, items }))) return false; V.items = items.map((x) => ({ ...x, on: true })); return true;
   }
 
+  const crits = () => { V.ctx = ctxOut(); V.title = V.title?.trim() || '불러온 지원서'; V.app = target(); to('crit', { err: '' }); };
   root.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-rv]'); if (!b || b.disabled) return; const k = b.dataset.rv, f = V.p === 'result' ? V.runs[V.at].finds.find((x) => x.key === b.closest('[data-f]')?.dataset.f) : null, i = Number(b.closest('[data-i]')?.dataset.i);
     if (k === 'home') { if (job) { job.ctl.abort(); job = null; } if (V.p === 'text' && await ask('처음으로 돌아갈까요?', '확인하던 질문과 답이 사라집니다.', [{ id: 'go', label: '돌아가기', cls: 'primary' }, H.CANCEL]) !== 'go') return; V = { p: 'home' }; draw(true); }
@@ -210,7 +243,16 @@ export function makeReviewView(H, root) {
     else if (k === 'join') { const [x] = V.items.splice(i, 1), p = V.items[i - 1]; p.text = [p.text, x.title, x.text].filter((t) => t.trim()).join('\n').slice(0, 20000); draw(); }
     else if (k === 'totext') to('text');
     else if (k === 'edit') to('text', { items: copyOf(rec()?.items ?? V.items).map((x) => ({ ...x, on: true })), blank: false, about: false, odd: false });
-    else if (k === 'tocrit') { if (V.appId) { V.app = H.app(V.appId); if (!V.app) return; } else { V.ctx = NONE; V.title = V.title?.trim() || '불러온 지원서'; V.app = target(); } to('crit', { err: '' }); }
+    else if (k === 'next' && !V.notice && !V.skip) toPick(lost());
+    else if (k === 'relink') toPick(lost());
+    else if (k === 'link') { const n = H.notice(V.mode, b.dataset.v); if (!n) { toast('공고를 찾지 못했습니다. 다시 골라 주세요.', true); return; } V.notice = n; V.skip = false; if (V.use === 'own') V.use = 'auto'; crits(); }
+    else if (k === 'skip') { V.notice = null; V.skip = true; crits(); }
+    else if (k === 'more') { V.max = (V.max ?? 10) + 20; q('[data-picks]').innerHTML = picks(); }
+    else if (k === 'toresult') to('result');
+    else if (k === 'tocrit' && lost()) toPick(lost());
+    else if (k === 'again' && lost()) toPick(lost());
+    else if (k === 'next') crits();
+    else if (k === 'tocrit') { if (V.appId) { V.app = H.app(V.appId); if (!V.app) return; to('crit', { err: '' }); } else crits(); }
     else if (k === 'usetext') { V.text = $('rvCrit').value; V.use = 'user'; V.err = V.text.trim() && !critNow().can.user ? '기준을 읽지 못했습니다. 한 줄에 하나씩 적어 주세요.' : ''; draw(); }
     else if (k === 'run' || k === 'again') { if ($('rvCrit') && $('rvCrit').value !== V.text) { V.text = $('rvCrit').value; if (V.text.trim()) V.use = 'user'; } if (V.appId) V.ctx = await H.ctx(H.app(V.appId) ?? {}); V.done = {}; run(); }
     else if (k === 'past') openPast(b.closest('[data-r]').dataset.r);
@@ -225,12 +267,12 @@ export function makeReviewView(H, root) {
     else if (k === 'rule') { const p = pack(), app = { mode: p.doc.mode, items: p.doc.items, form: { extra: [] } }; addRun(ruleReview(app, { ...NONE, notice: p.req.notice.map((n, j) => ({ id: `notice:summary${j}`, ...n })) }, D.crit === 'own' ? criteriaOf(app, { notice: p.req.notice }, { use: 'own' }) : { kind: 'demo', label: '가상 공고의 평가 기준·배점(가상)', list: p.crits, skipped: [], notes: [] }, { id: H.newId('rr:'), now: now() })); }
     else if (k === 'live') sheet();
   });
-  root.addEventListener('input', (e) => { const t = e.target, k = t.dataset.in, x = V.items?.[Number(t.closest('[data-i]')?.dataset.i)]; if (k === 'title') V.title = t.value; else if (x && k === 't') { x.title = t.value; x.q = t.value; } else if (x && k === 'a') x.text = t.value; else if (x && k === 'limit') { const n = Number(t.value.replace(/,/g, '')); x.limit = Number.isInteger(n) && n > 0 ? n : null; } });
+  root.addEventListener('input', (e) => { const t = e.target, k = t.dataset.in, x = V.items?.[Number(t.closest('[data-i]')?.dataset.i)]; if (t.id === 'rvQ') { V.q = t.value; V.max = 10; q('[data-picks]').innerHTML = picks(); } else if (k === 'title') V.title = t.value; else if (x && k === 't') { x.title = t.value; x.q = t.value; } else if (x && k === 'a') x.text = t.value; else if (x && k === 'limit') { const n = Number(t.value.replace(/,/g, '')); x.limit = Number.isInteger(n) && n > 0 ? n : null; } });
   root.addEventListener('change', (e) => {
     const t = e.target, k = t.dataset.in, x = V.items?.[Number(t.closest('[data-i]')?.dataset.i)];
     if (t.id === 'rvFile') { V.raw = $('rvText').value; load(t.files[0], took); } else if (t.id === 'rvCritFile') { V.text = $('rvCrit').value; load(t.files[0], (blocks) => { const l = extraOfForm(extract(blocks)).filter((y) => y.k === 'crit'); if (l.length) { V.extra = l; V.use = 'form'; toast(`평가 기준으로 보이는 내용 ${l.length}줄을 찾았습니다. 원문과 비교해 주세요.`); } else V.err = '이 파일에서 평가 기준을 찾지 못했습니다. 공고의 기준을 직접 적어 주세요.'; draw(); }); }
     else if (k === 'mode') V.mode = t.value; else if (k === 'use') { V.text = $('rvCrit').value; V.use = t.value; draw(); } else if (k === 'at') { V.at = Number(t.value); V.was = V.at + 1; draw(); } else if (k === 'was') { if (V.p === 'demo') D.was = Number(t.value); else V.was = Number(t.value); draw(); }
-    else if (x && k === 'on') { x.on = t.checked; const n = q('[data-rv="tocrit"]'); if (n) n.disabled = !V.items.some((y) => y.on); } else if (x && k === 'need') x.need = t.checked;
+    else if (x && k === 'on') { x.on = t.checked; const n = q('[data-rv="next"]'); if (n) n.disabled = !V.items.some((y) => y.on); } else if (x && k === 'need') x.need = t.checked;
     else if (k === 'crit') { D.crit = t.value; draw(); } else if (k === 'fix') { D.fixes = fixesOf(D.demo).map((f) => f.id).filter((id) => (id === t.value ? t.checked : D.fixes.includes(id))); draw(); }
   });
   return { show() { if (V.p === 'home' || !root.innerHTML) draw(); else if (V.p === 'result') { if (V.appId && !H.apps().some((a) => a.id === V.appId)) V = { p: 'home' }; else if (V.rid && !rec() && !V.runs) V = { p: 'home' }; draw(); } }, start: startApp, reset() { job?.ctl.abort(); job = null; D = null; V = { p: 'home' }; root.innerHTML = ''; } };
