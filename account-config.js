@@ -19,5 +19,5 @@ export const MEMBER = {
   pages: ['https://sangyeop0121.github.io/gonggo-dream/', 'http://127.0.0.1:8762/index.html'],
 
   // 약관·개인정보 안내의 판. 내용을 바꾸면 날짜도 바꾼다(회원에게 다시 동의를 받는다)
-  docVersion: '2026-12-23',
+  docVersion: '2026-12-24',
 };

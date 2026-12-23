@@ -1,4 +1,5 @@
 // 회원 기능: 구글 로그인, 필수 동의, 로그아웃, 회원 탈퇴. 설정은 account-config.js, 약관·개인정보 안내의 글은 account-docs.js
+// - 로그인 페이지는 index.html의 첫 화면(gonggoGate)이다. 필수 동의를 확인하기 전에는 로그인된 상태로 본페이지에 들어가지 않는다.
 // - 로그인을 누르거나 이미 로그인한 브라우저에서만 라이브러리를 불러오고 서버에 접속한다. 실패해도 다른 기능에는 영향이 없다.
 // - 사용자 자료(gonggo.data.v2)는 읽지도 보내지도 지우지도 않는다. 회원별 자료 저장은 다음 단계에서 따로 만든다.
 import { MEMBER as M } from './account-config.js';
@@ -6,6 +7,8 @@ import { DOCS, esc, mail } from './account-docs.js';
 
 const KEY = 'gonggo.member.session';  // 로그인을 유지하는 값(라이브러리가 읽고 씀)
 const GOING = 'gonggo.member.going';  // 구글에 다녀오는 동안 이 탭에만 두는 표시(가입인지, 어느 판에 동의했는지)
+const OK = 'gonggo.member.ok';          // 지금 로그인한 사람의 필수 동의를 확인했다는 표시. 없으면 로그인된 화면으로 들어가지 않는다
+const BEFORE = 'gonggo.member.before';  // 이 브라우저에서 로그인한 적 있음. '1'만 적고 이메일·이름은 남기지 않는다
 const WAIT = 12000;
 const CSS = `
   dialog.acct { width: 92vw; max-width: min(460px, 94vw); max-height: 88vh; overflow-y: auto; }
@@ -26,6 +29,8 @@ const CSS = `
 const within = (p, ms = WAIT) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error('timeout')), ms); })]).finally(() => clearTimeout(t)); };
 const peek = (box, k) => { try { return JSON.parse(box().getItem(k)); } catch { return null; } };
 const kept = () => peek(() => localStorage, KEY);
+const has = (k) => { try { return localStorage.getItem(k) === '1'; } catch { return false; } };
+const mark = (k, on) => { try { if (on) localStorage.setItem(k, '1'); else localStorage.removeItem(k); } catch { /* 저장이 막힌 브라우저 */ } };
 const here = () => M.pages.find((p) => new URL(p).origin === location.origin);
 const nameOf = (u) => { const m = u?.user_metadata ?? {}; return String(m.full_name || m.name || u?.email?.split('@')[0] || '회원').slice(0, 40); };
 const dayOf = (iso) => new Date(iso).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'long', timeStyle: 'short' });
@@ -35,7 +40,8 @@ const isGone = (e) => e?.name === 'AuthSessionMissingError' || (e?.name !== 'Aut
 /** 화면이 열린 뒤 한 번 부른다. leave: 입력하던 내용이 있으면 묻고, 떠나도 되면 true */
 export function startAccount({ button, toast, leave = async () => true }) {
   // st: out 비회원 | wait 확인 중 | in 회원 | agree 동의 필요 | unsure 서버에 닿지 않음
-  const A = { st: 'out', user: null, at: null, db: null, store: null, busy: false, view: null };
+  const A = { st: 'out', user: null, at: null, db: null, store: null, busy: false, view: null, any: false, run: 0, going: false, leaving: false };
+  const gate = window.gonggoGate; // 로그인 페이지(index.html)
   const ready = () => !!(M.key && M.region);
 
   const css = document.createElement('style'); css.textContent = CSS; document.head.append(css);
@@ -67,7 +73,7 @@ export function startAccount({ button, toast, leave = async () => true }) {
   function forget() {
     if (A.store) A.store.off = true;
     A.db?.auth.stopAutoRefresh?.();
-    try { for (const k of [KEY, `${KEY}-code-verifier`, `${KEY}-user`]) localStorage.removeItem(k); } catch { /* 저장이 막힌 브라우저 */ }
+    try { mark(OK, false); for (const k of Object.keys(localStorage)) if (k === KEY || k.startsWith(`${KEY}-`)) localStorage.removeItem(k); } catch { /* 저장이 막힌 브라우저 */ }
     Object.assign(A, { st: 'out', user: null, at: null, db: null, store: null }); paint();
   }
   async function signOut() {
@@ -93,6 +99,8 @@ export function startAccount({ button, toast, leave = async () => true }) {
     return got.now;
   }
 
+  function welcome(row) { A.at = row.agreed_at; A.st = 'in'; mark(OK, true); mark(BEFORE, true); }
+
   // 로그인한 사람을 서버에서 확인하고 상태를 정한다. joined: 방금 가입 화면에서 지금 판에 동의하고 왔는지
   async function check(joined = false) {
     if (!ready()) return;
@@ -106,65 +114,116 @@ export function startAccount({ button, toast, leave = async () => true }) {
       A.user = data.user;
       const got = await readAgree(db, A.user.id);
       if (db !== A.db) return;
-      if (got.now) { A.at = got.now.agreed_at; A.st = 'in'; } else if (!M.openSignup && !got.any) { await signOut(); show('closed', { left: true }); return; } else if (joined && M.openSignup) { A.at = (await writeAgree(db)).agreed_at; A.st = 'in'; } else A.st = 'agree';
+      A.any = got.any;
+      if (got.now) welcome(got.now); else if (!M.openSignup && !got.any) { await signOut(); gate.show({ fresh: true }); show('closed', { left: true }); return; } else if (joined && M.openSignup) { const row = await writeAgree(db); if (db !== A.db) return; welcome(row); } else { mark(OK, false); A.st = 'agree'; }
     } catch (e) { if (db && db !== A.db) return; console.warn('회원 확인 실패', e?.message); A.st = 'unsure'; }
     paint();
+  }
+
+  // 확인한 뒤 어느 화면을 보일지. force: 둘러보는 중이 아니면 본페이지에서도 로그인 페이지로 되돌린다
+  function land(force = false) {
+    if (!gate.on && !force) return;
+    if (A.st === 'in' || (A.st === 'unsure' && has(OK))) gate.enter();
+    else if (A.st === 'agree') { gate.show({ say: '필수 동의를 마치면 로그인됩니다.' }); A.ticks = {}; show('agree'); }
+    else if (A.st === 'unsure') gate.show({ say: '회원 서버에 닿지 않아 로그인을 확인하지 못했습니다. 다시 시도하거나 로그인 없이 둘러볼 수 있습니다.', bad: true });
+    else if (!box.open) gate.show({ say: '로그인이 끝났습니다. 다시 로그인해 주세요.' });
+  }
+  const SAY = {
+    fail: '로그인하지 못했습니다. 회원 서버에 연결하지 못했거나 로그인 시간이 지났습니다. 잠시 뒤 다시 시도해 주세요.',
+    cancel: '로그인을 취소했습니다.',
+  };
+  const sorry = (k) => { if (gate.on) gate.show({ say: SAY[k], bad: k === 'fail' }); else toast(SAY[k], true); }; // 둘러보기로 이미 들어갔으면 화면을 덮지 않는다
+
+  // ───────── 로그인 페이지의 [Google로 시작하기]
+  async function start() {
+    if (A.busy) return;
+    if (!ready()) { gate.show(); show('off'); return; }
+    if (!here()) { gate.show(); show('where'); return; }
+    if (A.st === 'agree' || (kept() && A.st !== 'out')) {
+      if (A.st === 'unsure') { gate.show({ busy: '로그인 상태를 확인하고 있어요' }); await check(); }
+      if (A.st !== 'wait') land(); return;
+    }
+    if (has(BEFORE) || !M.openSignup) go('login'); else { A.ticks = {}; gate.show(); show('join'); } // 이 브라우저에서 처음이면 구글로 가기 전에 동의부터
   }
 
   // ───────── 구글에 다녀오기
   async function go(mode) {
     if (A.busy) return;
-    if (!here()) { show('where'); return; }
-    A.busy = true; show('busy', { say: '구글 로그인을 준비하고 있습니다…' });
+    const run = ++A.run, gone = () => run !== A.run; // 기다리는 동안 [둘러보기]를 고르면 그만둔다
+    A.busy = A.going = true; box.close(); gate.show({ busy: '구글 로그인으로 이동하고 있어요' });
     try {
       // 서버가 멈춰 있으면 오류 화면으로 보내지 않고 여기서 알린다
       const r = await fetch(`${M.url}/auth/v1/settings`, { headers: { apikey: M.key }, signal: AbortSignal.timeout(WAIT) });
       if (!r.ok) throw new Error(`settings ${r.status}`);
       const set = await r.json();
-      if (mode === 'join' && set.disable_signup) { show('closed'); return; }
+      if (gone()) return;
+      if (mode === 'join' && set.disable_signup) { gate.show(); show('closed'); return; }
       const db = await connect();
-      box.close();
-      if (!await leave()) return;
-      sessionStorage.setItem(GOING, JSON.stringify({ mode, v: M.docVersion }));
-      const { error } = await db.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: here(), queryParams: { prompt: 'select_account' } } });
+      if (gone()) return;
+      if (!await leave()) { if (!gone()) gate.show(); return; }
+      const { data, error } = await db.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: here(), queryParams: { prompt: 'select_account' }, skipBrowserRedirect: true } });
       if (error) throw error;
-    } catch (e) { console.warn('로그인 시작 실패', e?.message); show('fail'); } finally { A.busy = false; }
+      if (gone()) return;
+      sessionStorage.setItem(GOING, JSON.stringify({ mode, v: M.docVersion }));
+      A.leaving = true; location.assign(data.url);
+      setTimeout(() => { if (!gone() && gate.on) { A.leaving = false; sorry('fail'); } }, 20000);
+    } catch (e) { console.warn('로그인 시작 실패', e?.message); if (!gone()) sorry('fail'); } finally { if (!gone()) A.busy = A.going = false; }
   }
   async function comeBack(q) {
     const going = peek(() => sessionStorage, GOING); try { sessionStorage.removeItem(GOING); } catch { /* 무시 */ }
-    if (!ready()) return;
-    if (!q.code) { show(q.error_code === 'signup_disabled' ? 'closed' : q.error === 'access_denied' ? 'cancel' : 'fail'); return; }
-    A.busy = true; show('busy', { say: '로그인을 마무리하고 있습니다…' });
+    if (!ready()) { gate.show(); return; }
+    if (!q.code) { if (q.error_code === 'signup_disabled') { gate.show(); show('closed'); } else sorry(q.error === 'access_denied' ? 'cancel' : 'fail'); return; }
+    A.busy = true;
     try {
       const db = await connect(), { data, error } = await within(db.auth.exchangeCodeForSession(q.code), 20000);
       if (error) throw error;
-      A.user = data.user;
+      mark(OK, false); A.user = data.user; // 다른 사람이 동의한 표시가 이어지지 않게
       await check(going?.mode === 'join' && going.v === M.docVersion);
-    } catch (e) { console.warn('로그인 마무리 실패', e?.message); A.st = kept() ? 'unsure' : 'out'; paint(); show('fail'); return; } finally { A.busy = false; }
-    if (A.st === 'in') { box.close(); toast(`${nameOf(A.user)}님, 로그인했습니다.`); } else if (A.st !== 'out') show();
-    else if (A.view === 'busy') show('fail');
+    } catch (e) { console.warn('로그인 마무리 실패', e?.message); A.st = kept() ? 'unsure' : 'out'; paint(); sorry('fail'); return; } finally { A.busy = false; }
+    land();
+    if (A.st === 'in') toast(`${nameOf(A.user)}님, 로그인했습니다.`);
   }
 
   // ───────── 탈퇴: 서버가 로그인 정보로 본인을 확인하고, 화면에 보이던 사람과 같을 때만 지운다
+  async function erase(db) {
+    if (!await sameUser(db)) throw new Error('changed');
+    const { data, error } = await within(db.rpc('delete_my_account', { p_me: A.user.id }));
+    if (error) throw error;
+    if (data !== 'deleted') throw new Error('unexpected');
+  }
+  // 동의 거절: 동의한 적이 한 번도 없는 계정만 지운다. 전에 동의한 회원(약관이 바뀐 경우)은 로그아웃만 한다
+  async function refuse() {
+    if (A.busy) return;
+    A.busy = true; show('busy', { say: '처리하고 있습니다…' });
+    let how = 'fail';
+    try {
+      const db = await connect();
+      if (!await sameUser(db)) how = 'changed';
+      else if ((await readAgree(db, A.user.id)).any) how = 'kept';
+      else { await erase(db); how = 'gone'; }
+    } catch (e) { console.warn('거절한 계정을 지우지 못함', e?.message); }
+    if (how === 'changed') { A.busy = false; A.user = null; box.close(); await check(); land(true); return; } // 다른 탭에서 계정이 바뀜: 아무것도 지우지 않는다
+    if (how === 'gone') forget(); else await signOut();
+    A.busy = false; A.ticks = {};
+    gate.show({ fresh: true, say: how === 'gone' ? '동의하지 않아 방금 만든 계정을 지웠습니다.' : '동의하지 않아 로그아웃했습니다.' });
+    if (how === 'fail') show('refuseFail'); else box.close();
+  }
   async function withdraw() {
     if (A.busy) return;
     A.busy = true; show('busy', { say: '탈퇴를 처리하고 있습니다…' });
     try {
       const db = await connect();
-      if (!await sameUser(db)) throw new Error('changed');
-      const { data, error } = await within(db.rpc('delete_my_account', { p_me: A.user.id }));
-      if (error) throw error;
-      if (data !== 'deleted') throw new Error('unexpected');
-      forget(); show('left');
+      await erase(db);
+      mark(BEFORE, false); forget(); gate.show({ fresh: true }); show('left');
     } catch (e) { console.warn('탈퇴 실패', e?.message); show('leftFail'); } finally { A.busy = false; }
   }
 
   // ───────── 화면
   function paint() {
-    const inn = A.st === 'in' || (A.st === 'unsure' && !!A.user);
+    const inn = A.st === 'in' || (A.st === 'unsure' && !!A.user && has(OK)); // 동의를 확인하지 못한 사람은 회원으로 보이지 않는다
     button.classList.toggle('acct-on', inn); name.textContent = inn ? nameOf(A.user) : '';
     button.setAttribute('aria-label', inn ? `계정: ${nameOf(A.user)}` : A.st === 'agree' ? '계정: 동의가 필요합니다' : '로그인');
-    if (box.open && !A.busy && ['member', 'agree', 'unsure', 'wait'].includes(A.view)) show(); // 열려 있는 창도 상태에 맞춘다
+    if (box.open && !A.busy && ['member', 'agree', 'unsure', 'wait'].includes(A.view)) { if (A.st === 'out') box.close(); else show(); } // 열려 있는 창도 상태에 맞춘다
   }
   const btn = (act, label, cls = 'ghost') => `<button type="button" class="btn ${cls}" data-ac="${act}">${label}</button>`;
   const btns = (...b) => `<div class="ac-btns">${b.join('')}</div>`;
@@ -174,10 +233,9 @@ export function startAccount({ button, toast, leave = async () => true }) {
   const remain = () => `<p>구글 로그인을 이미 마쳤다면 Supabase에 <b>계정 정보(이메일·이름 등)가 남아 있을 수 있습니다.</b> 삭제를 원하면 ${mail()}로 연락해 주세요.</p>`;
   const VIEWS = {
     off: () => ['로그인', '<p>로그인 기능을 아직 연결하지 않았습니다. 로그인하지 않아도 모든 기능을 쓸 수 있습니다.</p>' + links],
-    login: () => ['로그인', '<p>로그인하지 않아도 모든 기능을 쓸 수 있습니다. 로그인해도 이 브라우저의 프로필과 지원서는 서버로 보내지 않습니다.</p>' + btns(btn('login', 'Google로 로그인', 'primary'), M.openSignup ? btn('join', '처음이에요 · 가입하기') : '') + (M.openSignup ? '' : '<p class="muted small" style="margin-top:12px">지금은 새 가입을 받지 않습니다. 이미 가입한 분만 로그인할 수 있습니다.</p>') + links],
-    join: () => ['가입하기', `<p>아래 세 가지에 모두 동의하면 구글 계정으로 가입할 수 있습니다.</p>${agreeRows()}${btns(btn('joinGo', '동의하고 Google로 가입', 'primary'), btn('home', '뒤로'))}`],
-    agree: () => ['동의가 필요합니다', `<p>${esc(nameOf(A.user))}님, 회원 이용을 시작하려면 아래 세 가지에 동의해 주세요.</p>${agreeRows()}${btns(btn('agreeGo', '동의하고 시작', 'primary'), btn('refuse', '동의하지 않고 로그아웃'))}`],
-    refused: () => ['로그아웃했습니다', `<p>동의하지 않아 회원 이용을 시작하지 않았습니다. 비회원으로 모든 기능을 계속 쓸 수 있습니다.</p>${remain()}${btns(btn('close', '확인', 'primary'))}`],
+    join: () => ['처음이신가요?', `<p>아래 세 가지에 모두 동의하면 구글 계정으로 가입할 수 있습니다.</p>${agreeRows()}${btns(btn('joinGo', '동의하고 Google로 계속', 'primary'))}<p class="small" style="margin:12px 0 0">가입한 적이 있다면 <button type="button" class="ac-link" data-ac="already">이미 가입했어요</button></p>`],
+    agree: () => ['동의가 필요합니다', `<p>${esc(nameOf(A.user))}님, ${A.any ? '약관이나 개인정보 안내가 바뀌었습니다. 다시' : '아직 동의 기록이 없습니다. 로그인하려면'} 아래 세 가지에 동의해 주세요.</p>${agreeRows()}${btns(btn('agreeGo', '동의하고 시작', 'primary'), btn('refuse', A.any ? '동의하지 않고 로그아웃' : '동의하지 않고 계정 지우기'))}${A.any ? '' : '<p class="small muted" style="margin:12px 0 0">동의하지 않으면 방금 구글로 만든 공고드림 계정을 지웁니다. 구글 계정과 이 브라우저의 자료는 그대로입니다.</p>'}<p class="small" style="margin:4px 0 0"><button type="button" class="ac-link" style="padding:0" data-ac="guest">로그인 없이 둘러보기</button></p>`],
+    refuseFail: () => ['계정을 지웠는지 확인하지 못했습니다', `<p>동의하지 않아 로그아웃했지만, <b>방금 만든 계정(이메일·이름 등)이 남아 있을 수 있습니다.</b></p><p>삭제를 원하면 ${mail()}로 연락해 주세요. 나중에 다시 로그인해 [동의하지 않고 계정 지우기]를 눌러도 됩니다.</p>${btns(btn('close', '확인', 'primary'))}`],
     member: () => ['내 계정', `<div class="ac-who"><b>${esc(nameOf(A.user))}</b>${esc(A.user?.email)}${A.at ? `<br><span class="muted small">필수 동의: ${esc(dayOf(A.at))}</span>` : ''}</div>
       <p class="small muted" style="margin-top:12px">프로필·스크랩·지원서는 이 브라우저에만 저장됩니다. 다른 기기에서는 보이지 않습니다.</p>${btns(btn('logout', '로그아웃'))}${links}<div class="ac-out"><button type="button" class="ac-link" data-ac="leave1">회원 탈퇴</button></div>`],
     wait: () => ['내 계정', `<p>로그인 상태를 확인하고 있습니다…</p>${btns(btn('logout', '로그아웃'))}`],
@@ -187,57 +245,57 @@ export function startAccount({ button, toast, leave = async () => true }) {
     left: () => ['탈퇴했습니다', `<p>계정과 동의 기록을 지우고 로그아웃했습니다.</p><p>이 브라우저의 프로필·스크랩·지원서는 <b>지우지 않고 그대로 남아 있습니다.</b> 지우려면 [설정 및 데이터 관리]의 [전체 삭제]를 이용해 주세요.</p>${btns(btn('close', '확인', 'primary'))}`],
     leftFail: () => ['탈퇴를 확인하지 못했습니다', `<p>계정이 아직 남아 있을 수 있습니다. 잠시 뒤 다시 시도해 주세요. 계속 안 되면 ${mail()}로 연락해 주세요.</p>${btns(btn('leave2', '다시 시도', 'primary'), btn('home', '닫기'))}`],
     closed: (o) => ['지금은 새 가입을 받지 않습니다', `<p>이미 가입한 분은 로그인할 수 있습니다. 비회원으로도 모든 기능을 쓸 수 있습니다.</p>${o.left ? remain() : ''}${btns(btn('close', '확인', 'primary'))}`],
-    cancel: () => ['로그인을 취소했습니다', `<p>로그인하지 않아도 모든 기능을 쓸 수 있습니다.</p>${btns(btn('home', '다시 로그인', 'primary'), btn('close', '닫기'))}`],
-    fail: () => ['로그인하지 못했습니다', `<p>회원 서버에 연결하지 못했거나 로그인 시간이 지났습니다. 잠시 뒤 다시 시도해 주세요. 다른 기능은 그대로 쓸 수 있습니다.</p>${btns(btn('home', '다시 시도', 'primary'), btn('close', '닫기'))}`],
     agreeFail: () => ['동의를 저장하지 못했습니다', `<p>아직 회원 이용이 시작되지 않았습니다. 잠시 뒤 다시 시도해 주세요.</p>${btns(btn('again', '다시 시도', 'primary'), btn('logout', '로그아웃'))}`],
     where: () => ['이 주소에서는 로그인할 수 없습니다', `<p>로그인은 공식 주소에서만 됩니다. 이 주소에 저장한 프로필과 지원서는 공식 주소에서 보이지 않습니다.</p><p><a href="${esc(M.pages[0])}">${esc(M.pages[0])}</a></p>${btns(btn('close', '확인', 'primary'))}`],
     busy: (o) => ['잠시만 기다려 주세요', `<p role="status">${esc(o.say)}</p>`],
     doc: (o) => [DOCS[o.doc].title, `${DOCS[o.doc].html()}${btns(btn(o.back ? 'back' : 'close', o.back ? '뒤로' : '닫기', 'primary'))}`],
   };
-  const homeView = () => (!ready() ? 'off' : { out: 'login', wait: 'wait', in: 'member', agree: 'agree', unsure: 'unsure' }[A.st]);
+  const homeView = () => (!ready() ? 'off' : { out: 'wait', wait: 'wait', in: 'member', agree: 'agree', unsure: 'unsure' }[A.st]);
   let opts = {};
   function show(view = homeView(), o = {}) {
     A.view = view; opts = o;
     const [title, html] = VIEWS[view](o);
-    box.innerHTML = `<div class="ac-h"><h2 id="acctTitle" tabindex="-1">${title}</h2>${['busy', 'agree'].includes(view) ? '' : '<button type="button" class="x" data-ac="close" aria-label="닫기">✕</button>'}</div>${html}`;
-    gate();
+    box.innerHTML = `<div class="ac-h"><h2 id="acctTitle" tabindex="-1">${title}</h2>${view === 'busy' ? '' : '<button type="button" class="x" data-ac="close" aria-label="닫기">✕</button>'}</div>${html}`;
+    tickGate();
     if (!box.open) box.showModal();
     box.scrollTop = 0; box.querySelector('#acctTitle').focus();
   }
   // 세 가지를 모두 체크해야 다음 단추가 눌린다
   const allTicked = () => ['terms', 'privacy', 'age14'].every((k) => A.ticks?.[k] === true);
-  function gate() { const b = box.querySelector('[data-ac="joinGo"], [data-ac="agreeGo"]'); if (b) b.disabled = !allTicked(); }
+  function tickGate() { const b = box.querySelector('[data-ac="joinGo"], [data-ac="agreeGo"]'); if (b) b.disabled = !allTicked(); }
 
   const DO = {
-    close: () => box.close(), home: () => show(), login: () => go('login'),
-    join: () => { A.ticks = {}; show('join'); }, joinGo: () => { if (allTicked()) go('join'); },
+    close: () => box.close(), home: () => show(), already: () => go('login'), refuse,
+    guest: () => { box.close(); gate.guest(); }, joinGo: () => { if (allTicked()) go('join'); },
     back: () => show(opts.back, opts.backOpts),
     async agreeGo() {
       if (!allTicked() || A.busy) return;
       A.busy = true; show('busy', { say: '동의를 저장하고 있습니다…' });
-      try { A.at = (await writeAgree(await connect())).agreed_at; A.st = 'in'; A.ticks = {}; paint(); box.close(); toast(`${nameOf(A.user)}님, 가입을 마쳤습니다.`); } catch (e) { console.warn('동의 저장 실패', e?.message); show('agreeFail'); } finally { A.busy = false; }
+      try { welcome(await writeAgree(await connect())); A.ticks = {}; paint(); box.close(); gate.enter(); toast(`${nameOf(A.user)}님, 가입을 마쳤습니다.`); } catch (e) { console.warn('동의 저장 실패', e?.message); show('agreeFail'); } finally { A.busy = false; }
     },
-    async refuse() { if (A.busy) return; A.busy = true; show('busy', { say: '로그아웃하고 있습니다…' }); await signOut(); A.busy = false; A.ticks = {}; show('refused'); },
-    async logout() { if (A.busy) return; A.busy = true; show('busy', { say: '로그아웃하고 있습니다…' }); await signOut(); A.busy = false; box.close(); toast('로그아웃했습니다. 이 브라우저의 자료는 그대로 있습니다.'); },
-    async again() { show('wait'); await check(); if (box.open && A.view === 'wait') show(); },
+    async logout() { if (A.busy) return; A.busy = true; show('busy', { say: '로그아웃하고 있습니다…' }); await signOut(); A.busy = false; box.close(); gate.show({ fresh: true, say: '로그아웃했습니다. 이 브라우저의 자료는 그대로 있습니다.' }); },
+    async again() { show('wait'); await check(); if (A.st === 'agree' || gate.on) { if (A.st !== 'agree') box.close(); land(true); } else if (box.open && A.view === 'wait') { if (A.st === 'out') box.close(); else show(); } },
     leave1: () => show('leave1'), leave2: () => show('leave2'), leaveGo: withdraw,
   };
   box.addEventListener('click', (e) => {
     const d = e.target.closest('[data-doc]'), a = e.target.closest('[data-ac]');
     if (d) show('doc', { doc: d.dataset.doc, back: A.view, backOpts: opts }); else if (a) DO[a.dataset.ac]();
   });
-  box.addEventListener('change', (e) => { const k = e.target.dataset?.agree; if (!k) return; (A.ticks ??= {})[k] = e.target.checked; gate(); });
+  box.addEventListener('change', (e) => { const k = e.target.dataset?.agree; if (!k) return; (A.ticks ??= {})[k] = e.target.checked; tickGate(); });
   box.addEventListener('keydown', (e) => { if (e.key === 'Escape') e.stopPropagation(); }); // 뒤에 있는 창까지 닫히지 않게
-  box.addEventListener('cancel', (e) => { if (['busy', 'agree'].includes(A.view)) e.preventDefault(); });
-  button.addEventListener('click', () => { if (A.busy) return; if (A.st === 'agree') A.ticks = {}; show(); });
+  box.addEventListener('cancel', (e) => { if (A.view === 'busy') e.preventDefault(); });
+  button.addEventListener('click', () => { if (A.busy) gate.show({ busy: '로그인하고 있어요' }); else if (A.st === 'out') gate.show(); else if (A.st === 'agree') land(true); else if (A.st === 'unsure' && !has(OK)) land(true); else show(); });
   // 다른 탭에서 로그인·로그아웃·계정 바꾸기를 했을 때 따라간다
   window.addEventListener('storage', (e) => {
     if (e.key !== KEY || A.busy || !ready()) return;
     const id = kept()?.user?.id;
-    if (!id) { if (A.st !== 'out') forget(); if (box.open && A.view !== 'doc') box.close(); } else if (id !== A.user?.id) { A.user = null; if (box.open) box.close(); check(); }
+    if (!id) { if (A.st !== 'out') forget(); if (box.open && A.view !== 'doc') box.close(); } else if (id !== A.user?.id) { A.user = null; if (box.open) box.close(); check().then(() => { if (A.st === 'in') land(); }); }
   });
 
   // ───────── 시작
+  gate.start = start; gate.doc = (d) => show('doc', { doc: d });
+  gate.onGuest = () => { A.run++; if (A.leaving) { A.leaving = false; window.stop(); } if (A.going) A.busy = A.going = false; };
+  window.addEventListener('pageshow', (e) => { if (e.persisted) { A.leaving = false; A.busy = false; if (gate.on) gate.show(); } }); // 구글 화면에서 [뒤로]를 누른 경우
   paint();
   const url = new URL(location.href), NAMES = ['code', 'error', 'error_code', 'error_description', 'sb'];
   const q = Object.fromEntries(NAMES.map((k) => [k, url.searchParams.get(k)]));
@@ -247,5 +305,10 @@ export function startAccount({ button, toast, leave = async () => true }) {
     return comeBack(q);
   }
   if (location.hash === '#terms' || location.hash === '#privacy') show('doc', { doc: location.hash.slice(1) }); // 안내 글로 바로 가는 주소
-  return ready() && kept() ? check() : Promise.resolve();
+  const want = gate.want; gate.want = null;
+  if (ready() && kept()) return check().then(() => land(!gate.isGuest()));
+  if (want === 'start') return start();
+  if (gate.on) gate.show();
+  if (want) gate.doc(want);
+  return Promise.resolve();
 }

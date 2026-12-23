@@ -657,11 +657,84 @@
   details.foot > summary::-webkit-details-marker { display: none; }
   details.foot p { margin: 4px 0 8px; }
   @media (max-width: 420px) { .row2 { grid-template-columns: 1fr; } .result { padding: 18px 16px; } }
+  /* 로그인 페이지: 같은 주소에서 본페이지 위를 덮는다. 걷기 전에는 뒤 화면을 볼 수도 누를 수도 없다 */
+  html.gate-on .app { visibility: hidden; } html.gate-on body { overflow: hidden; }
+  .gate { position: fixed; inset: 0; z-index: 80; overflow-y: auto; background: #fff; display: grid; grid-template: "brand go" 1fr "do go" 1fr / 11fr 9fr; transition: opacity .32s ease, transform .32s ease; }
+  .gate.bye { opacity: 0; transform: translateY(-12px); pointer-events: none; }
+  .gate-brand { grid-area: brand; align-self: stretch; display: flex; flex-direction: column; justify-content: flex-end; padding: 48px 64px 24px; background: var(--navy); color: #fff; }
+  .gate-brand b { font-size: var(--fs-l); letter-spacing: -0.02em; } .gate-brand p { margin: 12px 0 0; font-size: clamp(1.75rem, 3.1vw, 2.75rem); font-weight: 800; line-height: 1.3; letter-spacing: -0.03em; }
+  .gate-do { grid-area: do; margin: 0; padding: 16px 64px 48px; list-style: none; background: var(--navy); color: #fff; }
+  .gate-do li { display: flex; gap: 14px; max-width: 480px; padding: 14px 0; border-top: 1px solid rgba(255,255,255,.2); } .gate-do b { display: block; } .gate-do span { font-size: var(--fs-s); opacity: .85; }
+  .gate-go { grid-area: go; align-self: center; justify-self: center; width: 100%; max-width: 440px; padding: 32px; }
+  .gate-go h2 { margin: 0 0 16px; font-size: var(--fs-l); color: var(--navy); outline: none; } .gate-go .btn { width: 100%; min-height: 52px; }
+  .gate-say { margin: 0 0 16px; padding: 12px 14px; border-radius: 10px; background: var(--info-bg); color: var(--info); } .gate-say.bad { background: #FDECEC; color: var(--red); }
+  .gate-note { margin: 16px 0 4px; color: var(--muted); font-size: var(--fs-s); } #gateGuest { margin-top: 10px; }
+  .gate-link { min-height: 44px; padding: 0 12px 0 0; border: 0; background: none; color: var(--info); text-decoration: underline; font-size: var(--fs-s); }
+  .gate-busy { display: flex; align-items: center; gap: 14px; min-height: 96px; } .gate-busy h2 { margin: 0; }
+  .gate-spin { flex: none; width: 28px; height: 28px; border: 3px solid var(--line); border-top-color: var(--orange); border-radius: 50%; animation: gate-spin .9s linear infinite; } @keyframes gate-spin { to { transform: rotate(360deg); } }
+  @media (max-width: 860px) {
+    .gate { grid-template: "brand" auto "go" auto "do" 1fr / 1fr; } .gate-brand { padding: 28px max(24px, calc(50% - 236px)) 24px; } .gate-brand p { font-size: 1.5rem; margin-top: 8px; }
+    .gate-go { max-width: 520px; padding: 24px 24px 8px; } .gate-do { width: 100%; max-width: 520px; justify-self: center; padding: 0 24px 24px; background: none; color: var(--navy); } .gate-do li { padding: 10px 0; border-color: var(--line); }
+  }
+  @media (prefers-reduced-motion: reduce) { .gate { transition: none; } .gate-spin { animation-duration: 3s; } }
 </style>
 </head>
 <body>
 
 <h1 class="sr">공고드림 · 우리 회사에 맞는 지원사업 찾기</h1>
+<!-- 로그인 페이지. 버튼의 로그인 동작은 account.js, 보이고 걷는 일은 아래 짧은 코드가 맡는다(다른 파일을 못 받아도 '둘러보기'는 작동) -->
+<section class="gate" id="gate" aria-label="공고드림 시작 화면" hidden>
+  <div class="gate-brand"><b>공고드림</b><p>나와 우리 회사에 맞는 지원사업을 찾고 지원서까지 준비하세요</p></div>
+  <div class="gate-go">
+    <div id="gateIdle">
+      <h2 id="gateTitle" tabindex="-1">시작하기</h2>
+      <p class="gate-say" id="gateSay" role="status" hidden></p>
+      <button type="button" class="btn primary" id="gateStart">Google로 시작하기</button>
+    </div>
+    <div class="gate-busy" id="gateBusy" role="status" hidden><span class="gate-spin" aria-hidden="true"></span><h2 id="gateWait"></h2></div>
+    <button type="button" class="btn ghost" id="gateGuest">로그인 없이 둘러보기</button>
+    <p class="gate-note">로그인하면 구글에서 이메일·이름·프로필 사진 주소를 받습니다. 로그인하지 않아도 모든 기능을 쓸 수 있습니다.</p>
+    <button type="button" class="gate-link" data-gate-doc="terms">이용약관</button><button type="button" class="gate-link" data-gate-doc="privacy">개인정보 안내</button>
+  </div>
+  <ul class="gate-do">
+    <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><div><b>맞춤 공고 찾기</b><span>실제 지원사업 공고를 맞는 이유와 함께 보여 줍니다.</span></div></li>
+    <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 10.5V7.5L13.5 3H6v18h5"/><path d="M13.5 3v4.5H18"/><path d="M14 20.5l.6-2.7 5-5 2.1 2.1-5 5z"/></svg><div><b>지원서 작성</b><span>항목별로 쓰고 워드 파일로 내려받습니다.</span></div></li>
+    <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5H5.5v16h13V5h-3"/><path d="M8.5 3.5h7v3.5h-7z"/><path d="M8.5 13.5l2.5 2.5 4.5-4.5"/></svg><div><b>모의 심사</b><span>쓴 지원서에서 빠진 내용을 규칙으로 점검합니다.</span></div></li>
+  </ul>
+</section>
+<script>
+(function () {
+  var GUEST = 'gonggo.guest', root = document.documentElement, $ = function (id) { return document.getElementById(id); }, box = $('gate'), open, timer;
+  function get(s, k) { try { return window[s].getItem(k); } catch (e) { return null; } } // 저장이 막힌 브라우저에서도 멈추지 않게
+  var G = window.gonggoGate = {
+    on: false, want: null, onGuest: null, opened: new Promise(function (ok) { open = ok; }),
+    isGuest: function () { return get('sessionStorage', GUEST) === '1'; },
+    // say: 알릴 말, bad: 실패인지, busy: 기다리는 말, fresh: 둘러보기 기억을 지움(로그아웃·탈퇴)
+    show: function (o) {
+      o = o || {}; var was = G.on; G.on = true; clearTimeout(timer);
+      if (o.fresh) { try { sessionStorage.removeItem(GUEST); } catch (e) { /* 없어도 된다 */ } }
+      $('gateIdle').hidden = !!o.busy; $('gateBusy').hidden = !o.busy; $('gateWait').textContent = o.busy || '';
+      $('gateSay').hidden = !o.say; $('gateSay').textContent = o.say || ''; $('gateSay').className = 'gate-say' + (o.bad ? ' bad' : '');
+      box.hidden = false; box.classList.remove('bye'); root.classList.add('gate-on');
+      if (!was) { box.scrollTop = 0; if (document.readyState !== 'loading') $('gateTitle').focus({ preventScroll: true }); }
+    },
+    enter: function () {
+      open(); if (!G.on) return; G.on = false; root.classList.remove('gate-on'); box.classList.add('bye');
+      timer = setTimeout(function () { box.hidden = true; }, 340);
+      var t = $('viewTitle'); if (t) t.focus({ preventScroll: true });
+    },
+    guest: function () { try { sessionStorage.setItem(GUEST, '1'); } catch (e) { /* 새로고침하면 다시 묻는다 */ } G.want = null; G.enter(); if (G.onGuest) G.onGuest(); }
+  };
+  $('gateGuest').addEventListener('click', G.guest);
+  // account.js가 준비되기 전에 누른 것은 기억했다가 준비되면 이어서 한다
+  $('gateStart').addEventListener('click', function () { if (G.start) G.start(); else { G.want = 'start'; G.show({ busy: '준비하고 있어요' }); } });
+  box.addEventListener('click', function (e) { var d = e.target.closest('[data-gate-doc]'); if (d) { if (G.doc) G.doc(d.dataset.gateDoc); else G.want = d.dataset.gateDoc; } });
+  var q = new URLSearchParams(location.search), kept = get('localStorage', 'gonggo.member.session'), sure = get('localStorage', 'gonggo.member.ok') === '1';
+  if (q.has('code')) G.show({ busy: '로그인하고 있어요' }); // 구글에서 돌아옴
+  else if (!q.has('error') && (G.isGuest() || (kept && sure))) open(); // 둘러보는 중이거나 이미 로그인함: 바로 본페이지
+  else G.show(kept && !q.has('error') ? { busy: '로그인 상태를 확인하고 있어요' } : {});
+})();
+</script>
 <div class="app">
 <!-- ① 왼쪽 메뉴 -->
 <aside class="side" id="side" aria-label="전체 메뉴">
@@ -703,7 +776,7 @@
   </div>
   <div class="tb-icons">
     <button type="button" class="icon-btn" id="btnBell" aria-label="알림" aria-haspopup="dialog" aria-expanded="false" aria-controls="bell"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z"/><path d="M10 20.5h4"/></svg><span class="badge" id="bellN" aria-hidden="true" hidden></span></button>
-    <!-- 계정 아이콘: 누르면 로그인·내 계정 창(account.js) -->
+    <!-- 계정 아이콘: 누르면 로그인 페이지 또는 내 계정 창(account.js) -->
     <button type="button" class="icon-btn" id="btnUser" aria-label="로그인" aria-haspopup="dialog"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c.8-4 3.8-6 7.5-6s6.700 2 7.500 6"/></svg></button>
   </div>
 </header>
@@ -1150,7 +1223,7 @@
   window.gonggoUp = function () { up = true; $('boot').hidden = true; try { sessionStorage.removeItem(KEY); } catch (e) { /* 없어도 된다 */ } };
 })();
 </script>
-<script type="importmap" id="versions">{"imports":{"./account-config.js":"./account-config.js?v=2b5e5134b7","./account-docs.js":"./account-docs.js?v=d702896199","./account.js":"./account.js?v=14c6242125","./ai-client.js":"./ai-client.js?v=b94803f9e5","./ai-config.js":"./ai-config.js?v=682cf72c04","./ai-rules.js":"./ai-rules.js?v=cec38a5c2a","./alerts.js":"./alerts.js?v=b321d08716","./app-docx.js":"./app-docx.js?v=074ca05e9f","./apps.js":"./apps.js?v=25bbb6aead","./assist-demo.js":"./assist-demo.js?v=691ae99809","./assist-final.js":"./assist-final.js?v=e009cfe30b","./assist-live-view.js":"./assist-live-view.js?v=306d519f5c","./assist-live.js":"./assist-live.js?v=3e5d7a13d8","./assist-view.js":"./assist-view.js?v=247bba951c","./assist.js":"./assist.js?v=c466fa1e36","./changes-view.js":"./changes-view.js?v=ee381c8e70","./changes.js":"./changes.js?v=035f0447da","./form-items.js":"./form-items.js?v=5a5aa4016f","./form-read.js":"./form-read.js?v=2003bdd7a0","./form-view.js":"./form-view.js?v=7f9a7a26b1","./judge.js":"./judge.js?v=a45301466b","./notice-check.js":"./notice-check.js?v=993b4b47e3","./people.js":"./people.js?v=2992e65394","./review-ai.js":"./review-ai.js?v=88ffc4eda5","./review-demo.js":"./review-demo.js?v=b3daf95d53","./review-read.js":"./review-read.js?v=3c4271e426","./review-view.js":"./review-view.js?v=3be55fa599","./review.js":"./review.js?v=569f38bb35"}}</script>
+<script type="importmap" id="versions">{"imports":{"./account-config.js":"./account-config.js?v=a983bde158","./account-docs.js":"./account-docs.js?v=b45eb38fa6","./account.js":"./account.js?v=aba889bd10","./ai-client.js":"./ai-client.js?v=b94803f9e5","./ai-config.js":"./ai-config.js?v=682cf72c04","./ai-rules.js":"./ai-rules.js?v=cec38a5c2a","./alerts.js":"./alerts.js?v=b321d08716","./app-docx.js":"./app-docx.js?v=074ca05e9f","./apps.js":"./apps.js?v=25bbb6aead","./assist-demo.js":"./assist-demo.js?v=691ae99809","./assist-final.js":"./assist-final.js?v=e009cfe30b","./assist-live-view.js":"./assist-live-view.js?v=306d519f5c","./assist-live.js":"./assist-live.js?v=3e5d7a13d8","./assist-view.js":"./assist-view.js?v=247bba951c","./assist.js":"./assist.js?v=c466fa1e36","./changes-view.js":"./changes-view.js?v=ee381c8e70","./changes.js":"./changes.js?v=035f0447da","./form-items.js":"./form-items.js?v=5a5aa4016f","./form-read.js":"./form-read.js?v=2003bdd7a0","./form-view.js":"./form-view.js?v=7f9a7a26b1","./judge.js":"./judge.js?v=a45301466b","./notice-check.js":"./notice-check.js?v=993b4b47e3","./people.js":"./people.js?v=2992e65394","./review-ai.js":"./review-ai.js?v=88ffc4eda5","./review-demo.js":"./review-demo.js?v=b3daf95d53","./review-read.js":"./review-read.js?v=3c4271e426","./review-view.js":"./review-view.js?v=3be55fa599","./review.js":"./review.js?v=569f38bb35"}}</script>
 <script type="module">
 import { judgeAll } from './judge.js';
 import { judgePeople, STATUSES, SCHOOLS, WORKS, INCOMES, MEDIANS, UNKNOWN, condName } from './people.js'; // 청년 판정(기업 판정과 따로)
@@ -3055,6 +3128,7 @@ async function init() {
   try { startAccount({ button: $('btnUser'), toast, leave: () => leaveForm('계속') }).catch((e) => console.warn('회원 기능 오류', e)); } catch (e) { console.warn('회원 기능을 켜지 못했습니다', e); } // 실패해도 나머지는 그대로 작동한다
   setInterval(() => { if (S.sheet) { S.pendingRefresh = true; return; } tick(); }, REFRESH_MS);
   const reopened = reopenEd();
+  await window.gonggoGate?.opened; // 저장된 자료에 대해 묻는 창은 로그인 페이지를 지난 뒤에 띄운다
   await afterLoad();
   await reopened;
   await syncPools(true);
