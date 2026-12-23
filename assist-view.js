@@ -1,11 +1,14 @@
 // AI와 함께 작성하기 화면(5단계). 저장 규칙은 assist.js, 저장·공고·프로필은 index.html이 맡는다.
 // 실제 지원서와 가상 체험이 같은 화면을 쓰고, 자료(W)만 다르다. 보내기는 W.ai.send(ai-client.js)만 하고, 이 파일에는 주소도 키도 없다.
 //   W { app, demo, who, step(), ctx() → { profile, facts, notice, conds, rows, judge, ai, overview, url }, save(항목이 바뀌었나), go(할 일),
+//       live? 실제 AI 체험(가상 자료만. assist-live-view.js),
 //       ai { on, mock?, company, keep, why, send(요청, { signal, consent }) } }
 import { STEPS, TEXT_MAX, FIELDS, fieldList, fieldOf, NOTICE_FIELDS, SCOPES, STYLES, NOTE_EG, QA_ST, openAssist, extraText, detailText, SRC_NAME, itemSrc, itemState, measure, linksOf, targets, usedBy, questions, answer, unknowns, known, privacyHit, pieces,
   ASK_FIRST, related, basisName, basisPlace, usedWords, risks, PART_ST, partState, freshNumbers, candidates, addPart, cutPart, uncutPart, movePart, cutsOf, oldsOf, backDraft, lacking, basisNote, PART_KIND, draftOf, basisOf, basisFound, strayNumbers, needCheck, usable, pastOf, applyDraft, undoDraft, restorePast, editPart, isEdited } from './assist.js';
 import { isBasicInfo } from './apps.js';
 import { DEMO_NOTE } from './assist-demo.js';
+import { LIVE_NOTE } from './assist-live-view.js';
+import { baseText } from './assist-live.js';
 import { AiError, scoped, toWrite, buildRequests, readReply, acceptReply, acceptPart } from './ai-client.js';
 import { ACTIONS, SENTENCE, promptOf } from './ai-rules.js';
 import { diffText } from './assist-final.js';
@@ -20,11 +23,11 @@ export function makeAssistView(H) { // H: index.html의 공용 도구 { $, esc, 
   const same = (W, id) => { try { return W.app?.id === id; } catch { return false; } };
   async function generate(W, opts = {}) { // opts { action, ids, consent }. 결과는 초안에만 넣는다
     if (job) throw new AiError('busy');
-    const app = W.app, id = app.id, packs = buildRequests(scoped(app, opts), W.ctx(), newId, !!opts.part), my = job = { id, part: opts.part, ctl: new AbortController(), done: 0, all: packs.length, n: 0, say: [], lost: 0 };
+    const app = W.app, id = app.id, packs = W.live ? W.live.packs(app, opts) : buildRequests(scoped(app, opts), W.ctx(), newId, !!opts.part), my = job = { id, part: opts.part, ctl: new AbortController(), done: 0, all: packs.length, n: 0, say: [], lost: 0 };
     view?.tick();
     const run = async () => {
       for (const pack of packs) {
-        const raw = await W.ai.send(pack.req, { signal: my.ctl.signal, consent: opts.consent });
+        const raw = await W.ai.send(pack.req, { signal: my.ctl.signal, consent: opts.consent, pack });
         if (job !== my || my.ctl.signal.aborted || !same(W, id)) throw new AiError(my.why ?? 'stop');
         const cur = W.app, got = readReply(raw, pack, newId, (x) => cur.items.some((it) => it.id === x)), res = (opts.part ? acceptPart : acceptReply)(cur, pack, got, { part: opts.part, newId, now: now(), by: W.ai.mock ? 'sample' : 'ai', ctx: W.ctx() });
         my.n += res.n; my.done++; my.say.push(...res.warnings); my.fresh = res.ids; my.ids = [...(my.ids ?? []), ...got.items.map((x) => x.id)];
@@ -32,7 +35,7 @@ export function makeAssistView(H) { // H: index.html의 공용 도구 { $, esc, 
       }
     };
     try { // 다른 탭에서 같은 지원서로 만드는 중이면 겹쳐 보내지 않는다
-      if (!W.demo && navigator.locks) await navigator.locks.request(`gonggo-ai:${id}`, { ifAvailable: true }, (l) => { if (!l) throw new AiError('busy'); return run(); }); else await run();
+      if ((!W.demo || W.live) && navigator.locks) await navigator.locks.request(`gonggo-ai:${id}`, { ifAvailable: true }, (l) => { if (!l) throw new AiError('busy'); return run(); }); else await run();
     } catch (e) { my.err = e instanceof AiError ? e : new AiError('shape'); } finally { if (job === my) job = null; }
     if (my.why === 'moved') return my;
     if (same(W, id)) view?.done(my);
@@ -50,7 +53,7 @@ export function makeAssistView(H) { // H: index.html의 공용 도구 { $, esc, 
     // ── 전체 틀
     function draw() {
       const s = a().step;
-      root.innerHTML = `${W.demo ? `<p class="as-demo" role="note">${esc(DEMO_NOTE)}</p><p class="none as-demo2">가상 데이터 체험 · 회사·사람·공고 모두 가상이며, 체험한 내용은 저장하지 않습니다.</p>` : ''}
+      root.innerHTML = `${W.live ? `<p class="as-demo as-live" role="note">${esc(LIVE_NOTE)}</p><p class="none as-demo2">회사·사람·공고는 모두 가상이고, 초안은 버튼을 누른 때 AI가 새로 씁니다. 체험한 내용은 저장하지 않습니다.</p>` : W.demo ? `<p class="as-demo" role="note">${esc(DEMO_NOTE)}</p><p class="none as-demo2">가상 데이터 체험 · 회사·사람·공고 모두 가상이며, 체험한 내용은 저장하지 않습니다.</p>` : ''}
         <div class="as-top"><ol class="as-steps">${STEPS.map((t, i) => `<li><button type="button" data-step="${i + 1}"${s === i + 1 ? ' aria-current="step"' : ''}><span class="no">${i + 1}</span><span>${esc(t)}</span></button></li>`).join('')}</ol>
           <div class="as-prog"><b>${s}단계 / ${STEPS.length}단계 · ${esc(STEPS[s - 1])}</b><span data-count></span></div><div class="as-bar"><i style="width:${s / STEPS.length * 100}%"></i></div></div>
         <div class="as-body" data-body></div>
@@ -96,13 +99,14 @@ export function makeAssistView(H) { // H: index.html의 공용 도구 { $, esc, 
     function step2() {
       const c = W.ctx(), use = Object.fromEntries(list().map((p) => [p.id, p]));
       return `<section class="box"><h3>${esc(W.app.mode === '기업' ? '기업' : '청년')} 프로필의 기본정보</h3><p class="hint">이미 저장된 정보라 다시 적지 않아도 됩니다. AI 작성에 쓸 것만 골라 두세요. 민감할 수 있는 정보는 처음부터 빼 두었습니다.</p>
-        ${c.facts.length ? `<ul class="check-list">${c.facts.map((f) => `<li><label><input type="checkbox" data-use="${esc(f.id)}"${use[f.id]?.on ? ' checked' : ''}${use[f.id]?.locked ? ' disabled' : ''}><span><b>${esc(f.label)}</b>${f.hide ? ` ${tag('민감할 수 있는 정보', 'v')}` : ''}<br><span class="im-v">${esc(f.value)}</span></span></label></li>`).join('')}</ul>` : `<p class="none">${esc(c.profileNone ?? '프로필에 저장된 정보가 없습니다.')}</p>`}
+        ${c.facts.length ? `<ul class="check-list">${c.facts.map((f) => `<li><label><input type="checkbox" data-use="${esc(f.id)}"${use[f.id]?.on ? ' checked' : ''}${use[f.id]?.locked || W.live ? ' disabled' : ''}><span><b>${esc(f.label)}</b>${f.hide ? ` ${tag('민감할 수 있는 정보', 'v')}` : ''}<br><span class="im-v">${esc(f.value)}</span></span></label></li>`).join('')}</ul>` : `<p class="none">${esc(c.profileNone ?? '프로필에 저장된 정보가 없습니다.')}</p>`}
         ${c.lack?.length ? `<p class="none">프로필에 없는 정보: ${esc(c.lack.join(' · '))}. 비워 둔 채로 진행할 수 있습니다.</p>` : ''}
         ${W.demo ? '' : `<div class="btn-row"><button type="button" class="btn ghost" data-ed="import">지원서 본문에 넣기</button></div><p class="none">여기서 골라도 프로필은 바뀌지 않습니다. 프로필을 고치려면 [프로필 관리]를 이용해 주세요.</p>`}</section>`;
     }
 
     // ── 3단계: 질문에 하나씩 답하기 / 칸에 직접 적기
     function step3() {
+      if (W.live) return W.live.step3(W.app);
       const c = W.ctx(), qs = questions(W.app, c), left = qs.filter((x) => !x.st).length;
       const can = fieldList(W.app.mode).filter((f) => f.common && detailText(c.profile, f.key) && !extraText(W.app, f.key)).length;
       return `${can ? `<div class="box as-load"><span>저장해 둔 ${esc(W.app.mode === '기업' ? '기업' : '나의')} 상세정보 <b>${can}개</b>를 불러올 수 있습니다.</span><button type="button" class="btn ghost" data-go="load">골라서 불러오기</button></div>` : ''}
@@ -138,6 +142,7 @@ export function makeAssistView(H) { // H: index.html의 공용 도구 { $, esc, 
     // ── 4단계: 작성 범위·문체·요청
     const pickHint = (k) => (k === 'pick' ? '고른 항목만 씁니다. 다른 항목은 바꾸지 않습니다.' : k === 'focus' ? '고르지 않으면 모든 항목에 적용합니다. 강조할 내용은 아래 추가 요청사항에 적어 주세요.' : '고르지 않으면 이미 글이나 초안이 있는 항목에 모두 적용합니다. 지금 글과 초안은 지우지 않습니다.');
     function step4() {
+      if (W.live) return W.live.step4();
       const d = a().dir, items = W.app.items;
       return `<section class="box"><h3>어디까지 도움을 받을까요</h3><div class="as-opts" role="radiogroup" aria-label="작성 범위">${SCOPES.map(([k, t]) => `<label><input type="radio" name="${id('scope')}" data-scope="${k}"${d.scope === k ? ' checked' : ''}> ${esc(t)}</label>`).join('')}</div>
           <div data-picks${d.scope === 'all' ? ' hidden' : ''}><h4>항목 고르기</h4><p class="hint" data-pickhint>${pickHint(d.scope)}</p><ul class="check-list">${items.filter((it) => !isBasicInfo(it)).map((it) => `<li><label><input type="checkbox" data-pick="${esc(it.id)}"${d.picks.includes(it.id) ? ' checked' : ''}><span>${esc(clip(it.title || '제목 없음', 90))}${it.need ? ` ${tag('필수', 'v')}` : ''}</span></label></li>`).join('')}</ul></div></section>
@@ -157,17 +162,17 @@ export function makeAssistView(H) { // H: index.html의 공용 도구 { $, esc, 
       const lack = un.length ? `<details class="more"><summary><span>미확인 정보 ${un.length}개</span><span class="arrow">▸</span></summary><div class="inner"><ul class="as-ul">${un.map((x) => `<li>${esc(x.q)} <span class="none">(${esc(x.st ? QA_ST[x.st] : '아직 답하지 않음')})</span></li>`).join('')}</ul><p class="none">답하지 않은 내용은 AI가 지어내지 않도록 '미확인'으로 넘기게 설계했습니다.</p></div></details>` : '<p class="none">미확인으로 남은 질문이 없습니다.</p>';
       const need = lacking(W.app), miss = need.length ? `<p class="as-warn">꼭 써야 하는데 본문이 빈 항목 ${need.length}개: ${esc(need.slice(0, 6).map((it) => clip(it.title, 20)).join(', '))}${need.length > 6 ? ' 등' : ''}</p>` : '', prog = '<div data-job></div>';
       if (!ds.length) {
-        return W.ai.on ? `<section class="box"><h3>AI 초안 만들기</h3><p>방식: <b>${esc(ACTIONS[a().dir.scope][0])}</b> · 작성할 항목 ${toWrite(W.app).length}개</p><p class="hint">보내기 전에 전달될 정보를 확인하고 동의를 받습니다. 초안은 지원서 본문에 저절로 들어가지 않습니다.</p>${prog}
+        return W.live ? W.live.step5() : W.ai.on ? `<section class="box"><h3>AI 초안 만들기</h3><p>방식: <b>${esc(ACTIONS[a().dir.scope][0])}</b> · 작성할 항목 ${toWrite(W.app).length}개</p><p class="hint">보내기 전에 전달될 정보를 확인하고 동의를 받습니다. 초안은 지원서 본문에 저절로 들어가지 않습니다.</p>${prog}
             <div class="btn-row"><button type="button" class="btn primary" data-go="send">전달될 정보 확인하고 초안 만들기</button><button type="button" class="btn ghost" data-go="demo">가상 데이터로 체험하기</button></div>${miss}${lack}</section>` : `<section class="box"><h3>AI 초안 만들기 ${tag('준비 중', 'v')}</h3><p>${WAIT}</p><p>지금까지 적은 정보는 저장되어 있어, AI가 연결되면 이어서 쓸 수 있습니다. 그동안은 직접 작성 화면에서 지원서를 쓸 수 있습니다.</p>
-            <div class="btn-row"><button type="button" class="btn ghost" disabled>AI 초안 만들기 (준비 중)</button><button type="button" class="btn ghost" data-go="send">AI에 전달될 정보 미리보기</button><button type="button" class="btn ghost" data-go="demo">가상 데이터로 체험하기</button></div></section>
+            <div class="btn-row"><button type="button" class="btn ghost" disabled>AI 초안 만들기 (준비 중)</button><button type="button" class="btn ghost" data-go="send">AI에 전달될 정보 미리보기</button><button type="button" class="btn ghost" data-go="demo">가상 데이터로 체험하기</button><button type="button" class="btn ghost" data-go="live">실제 AI로 체험하기 (가상 자료만)</button></div></section>
           <section class="box"><h3>준비 상태</h3><p>추가 정보 ${fieldList(W.app.mode).filter((f) => extraText(W.app, f.key)).length}개를 적었고, 이미 글을 쓴 항목은 ${W.app.items.filter((it) => it.text.trim()).length}개입니다.</p><details class="more"><summary><span>항목별로 보기</span><span class="arrow">▸</span></summary><div class="inner"><p class="none">기업명처럼 프로필 기본정보로 채우는 항목은 뺐습니다.</p><ul class="as-done">${targets(W.app).filter((it) => !isBasicInfo(it)).map((it) => { const fs = fieldList(W.app.mode).filter((f) => usedBy(f, { ...W.app, items: [it], assist: { ...W.app.assist, dir: { scope: 'all' } } }).length), ok = fs.filter((f) => ['extra', 'profile'].includes(known(f, W.app, c))); return `<li><span><b>${esc(clip(it.title || '제목 없음', 90))}</b><br><span class="none">${it.text.trim() ? '이미 쓴 글 있음 · ' : ''}${ok.length ? `준비된 정보: ${esc(ok.map((f) => f.label).join(', '))}` : fs.length ? `추가 정보 없음 (도움이 되는 정보: ${esc(fs.slice(0, 3).map((f) => f.label).join(', '))})` : '맞는 추가 정보 칸이 없습니다'}</span></span></li>`; }).join('') || '<li class="none">작성할 항목을 4단계에서 골라 주세요.</li>'}</ul></div></details>${miss}${lack}</section>`;
       }
       const sample = ds.some((it) => draftOf(it).by === 'sample'), pre = sample ? '예시 ' : 'AI ';
       return `<section class="box"><h3>${sample ? '준비된 예시 초안' : 'AI 초안'} ${ds.length}개 항목</h3><p>초안은 지원서에 저절로 들어가지 않습니다. 근거를 확인하고 필요한 문장만 골라 반영하세요.</p>
           ${sample ? '<p class="none">가상 정보로 사람이 미리 써 둔 글입니다. 바꾼 답은 이 글에 반영되지 않으며, 작성 방식을 바꿔 [모의 응답으로 다시 만들기]를 누르면 미리 써 둔 다른 예시를 보여 줍니다.</p>' : '<div class="ai-label">AI로 생성됨 · 참고용 · 최종 판단은 담당자</div>'}
-          ${prog}<div class="btn-row">${W.ai.on ? `<button type="button" class="btn primary" data-go="send">${W.demo ? '모의 응답으로 다시 만들기' : '초안 다시 만들기'}</button>` : ''}<button type="button" class="btn ghost" data-go="applyall">전체 반영</button><button type="button" class="btn ghost" data-go="fork"${W.demo ? ' disabled' : ''}>고른 초안을 새 지원서로 저장</button><button type="button" class="btn ghost" data-go="send">AI에 전달될 정보 미리보기</button></div>
+          ${prog}<div class="btn-row">${W.ai.on ? `<button type="button" class="btn primary" data-go="send">${W.demo && !W.live ? '모의 응답으로 다시 만들기' : '초안 다시 만들기'}</button>` : ''}<button type="button" class="btn ghost" data-go="applyall">전체 반영</button><button type="button" class="btn ghost" data-go="fork"${W.demo ? ' disabled' : ''}>고른 초안을 새 지원서로 저장</button>${W.live ? '' : '<button type="button" class="btn ghost" data-go="send">AI에 전달될 정보 미리보기</button>'}</div>
           <div class="btn-row"><button type="button" class="btn ghost" data-go="check">제출 전 점검</button><button type="button" class="btn ghost" data-go="out">제출용 본문 미리보기</button></div>
-          ${W.demo ? '<p class="none">체험 내용은 저장하지 않으므로 새 지원서로 저장할 수 없습니다.</p>' : ''}${miss}${lack}</section>
+          ${W.live ? `<p class="none" data-left>${esc(W.live.leftText())}</p>` : ''}${W.demo ? '<p class="none">체험 내용은 저장하지 않으므로 새 지원서로 저장할 수 없습니다.</p>' : ''}${miss}${lack}</section>
         <div class="as-tool"><button type="button" class="btn ghost" data-all aria-pressed="${ui.all}">근거 확인 모드 ${ui.all ? '끄기' : '켜기'}</button>${ds.length > 1 ? `<label class="sr" for="${id('jump')}">항목으로 이동</label><select id="${id('jump')}" data-jump><option value="">항목으로 이동</option>${ds.map((it) => `<option value="${esc(it.id)}">${esc(clip(it.title || '제목 없음', 40))}</option>`).join('')}</select>` : ''}</div>
         ${ds.map((it) => `<section class="box dr" data-dr="${esc(it.id)}">${draftHtml(it, list(), pre)}</section>`).join('')}`;
     }
@@ -181,8 +186,10 @@ export function makeAssistView(H) { // H: index.html의 공용 도구 { $, esc, 
         <details class="more" data-chg><summary><span>반영하면 바뀔 모습 보기</span><span class="arrow">▸</span></summary><div class="inner" data-diff></div></details>
         <div class="btn-row"><button type="button" class="btn primary" data-dr-do="add"${parts.some(usable) ? '' : ' disabled'}>고른 내용 ${it.text.trim() ? '뒤에 이어 넣기' : '넣기'}</button>${it.text.trim() && parts.some(usable) ? '<button type="button" class="btn ghost" data-dr-do="swap">지금 글과 바꾸기</button>' : ''}${it.undo ? '<button type="button" class="btn ghost" data-dr-do="undo">반영 취소</button>' : ''}${past ? `<button type="button" class="btn ghost" data-dr-do="past">이전 내용 ${past}개</button>` : ''}${olds ? `<button type="button" class="btn ghost" data-dr-do="olds">이전 초안 ${olds}개</button>` : ''}</div>
         ${tips.length ? `<details class="more"><summary><span>AI의 작성 제안 ${tips.length}개</span><span class="arrow">▸</span></summary><div class="inner"><ul class="as-ul">${tips.map((t) => `<li>${esc(t)}</li>`).join('')}</ul><p class="none">제안일 뿐이며 본문에 넣지 않습니다.</p></div></details>` : ''}
-        ${W.ai.on ? `<div class="fm-acts as-re"><span class="none">이 항목만 다시:</span>${RE.map((k) => `<button type="button" class="lnk${k === 'shorter' && over ? ' hot' : ''}" data-re="${k}">${esc(ACTIONS[k][0])}</button>`).join('')}</div>` : ''}`;
+        ${W.live ? liveRe(it) : W.ai.on ? `<div class="fm-acts as-re"><span class="none">이 항목만 다시:</span>${RE.map((k) => `<button type="button" class="lnk${k === 'shorter' && over ? ' hot' : ''}" data-re="${k}">${esc(ACTIONS[k][0])}</button>`).join('')}</div>` : ''}`;
     }
+    // 실제 AI 체험: 이 항목만 처음부터 다시, 또는 미리 써 둔 가상 글로 고치기 체험. 화면의 글은 보내지 않는다
+    const liveRe = (it) => `<div class="fm-acts as-re"><span class="none">이 항목만 처음부터 다시:</span>${[['normal', '다시 쓰기'], ['short', '더 짧게'], ['long', '더 자세히']].map(([k, t]) => `<button type="button" class="lnk" data-re="pick:${k}">${t}</button>`).join('')}</div>${baseText(W.live.choice.demo, it.id) ? `<div class="fm-acts as-re"><span class="none">미리 써 둔 가상 글로 해 보기:</span>${RE.map((k) => `<button type="button" class="lnk" data-re="${k}">${esc(ACTIONS[k][0])}</button>`).join('')}</div>` : ''}`;
     const cntText = (it, t) => { const m = measure(it, t); return `${m.n.toLocaleString()}${m.unit}${it.limit ? ` / ${it.limit.toLocaleString()}${m.unit}` : ''}${m.over ? ` · 제한보다 ${m.over.toLocaleString()}${m.unit} 많습니다` : ''}`; };
     // 바뀌는 곳: 빠지는 글은 줄을 긋고, 더해지는 글은 밑줄과 바탕색으로. 색만으로 구분하지 않는다
     const diffHtml = (a, b) => `<div class="df">${diffText(a, b).map((x, i, l) => (x.t === 'same' ? esc(x.text) : x.t === 'add' ? `<ins>${esc(x.text)}</ins>` : `<del>${esc(x.text)}</del>${l[i + 1]?.t === 'add' ? '<br>' : ''}`)).join('')}</div><p class="none"><ins>더해지는 글</ins> · <del>빠지는 글</del></p>`;
@@ -192,7 +199,7 @@ export function makeAssistView(H) { // H: index.html의 공용 도구 { $, esc, 
     function partHtml(it, p, l, pick, pre, i, n) {
       const key = `${it.id}|${p.id}`, bs = basisOf(p), no = p.kind === 'missing', st = partState(p, l), chk = st === 'check' || (st === 'idea'), odd = no || p.mine ? [] : strayNumbers(p), fresh = freshNumbers(p), rk = no ? [] : risks(p, l), sample = draftOf(it).by === 'sample', open = ui.all || ui.basis.has(key), edited = isEdited(p);
       const tail = ui.add === key ? addHtml() : '', menuBtn = `<button type="button" class="lnk" data-pt="menu" aria-expanded="${ui.menu === key}" aria-label="문장 ${i + 1} 더 보기">더 보기</button>`;
-      const menu = ui.menu !== key ? '' : `<div class="pt-menu">${no ? '' : `<div class="fm-acts"><span class="none">이 문장만 다시 쓰기</span>${Object.entries(SENTENCE).map(([k, [t]]) => `<button type="button" class="lnk" data-rw="${k}">${t}</button>`).join('')}</div>${ui.askt === key ? `<div class="field"><label>어떻게 바꿀까요?<textarea data-askt rows="2" maxlength="300" spellcheck="false" placeholder="예: 고객 입장에서 써 주세요"></textarea></label><div class="btn-row"><button type="button" class="btn ghost" data-rwgo>이 요청으로 다시 쓰기</button></div></div>` : ''}${W.ai.on ? '' : '<p class="none">AI가 아직 연결되지 않아 요청만 적어 둡니다. 바깥으로 보내지 않습니다.</p>'}`}
+      const menu = ui.menu !== key ? '' : `<div class="pt-menu">${no ? '' : W.live ? '<p class="none">문장 하나만 AI로 다시 쓰기는 이 체험에서 쓸 수 없습니다. 화면의 문장을 무료 AI로 보내지 않기 때문입니다. [고치기]로 직접 고치거나 항목 아래의 [다시 쓰기]를 눌러 주세요.</p>' : `<div class="fm-acts"><span class="none">이 문장만 다시 쓰기</span>${Object.entries(SENTENCE).map(([k, [t]]) => `<button type="button" class="lnk" data-rw="${k}">${t}</button>`).join('')}</div>${ui.askt === key ? `<div class="field"><label>어떻게 바꿀까요?<textarea data-askt rows="2" maxlength="300" spellcheck="false" placeholder="예: 고객 입장에서 써 주세요"></textarea></label><div class="btn-row"><button type="button" class="btn ghost" data-rwgo>이 요청으로 다시 쓰기</button></div></div>` : ''}${W.ai.on ? '' : '<p class="none">AI가 아직 연결되지 않아 요청만 적어 둡니다. 바깥으로 보내지 않습니다.</p>'}`}
         <div class="fm-acts"><button type="button" class="lnk" data-pt="up"${i ? '' : ' disabled'}>위로</button><button type="button" class="lnk" data-pt="down"${i < n - 1 ? '' : ' disabled'}>아래로</button><button type="button" class="lnk" data-pt="add">아래에 문장 추가</button><button type="button" class="lnk danger-t" data-pt="cut">지우기</button></div></div>`;
       if (ui.edit === key) return `<div class="part" data-part="${esc(p.id)}"><textarea data-edit rows="4" maxlength="${TEXT_MAX}" spellcheck="false" aria-label="초안 고치기">${esc(p.text)}</textarea><p class="none">고치면 연결된 근거와 맞는지 다시 확인합니다.</p><div class="btn-row"><button type="button" class="btn primary" data-pt="ok">고친 내용 저장</button><button type="button" class="btn ghost" data-pt="no">취소</button>${edited ? '<button type="button" class="btn ghost" data-pt="first">처음 초안으로</button>' : ''}</div></div>`;
       if (no) return `<div class="part miss" data-part="${esc(p.id)}"><p>${tag(`${PART_ST.missing[0]} ${PART_KIND.missing}`, 'as-miss')}<br>${esc(p.text)}</p><div class="part-f">${menuBtn}</div>${menu}</div>${tail}`;
@@ -256,6 +263,7 @@ export function makeAssistView(H) { // H: index.html의 공용 도구 { $, esc, 
     });
     root.addEventListener('change', (e) => {
       const t = e.target, d = a().dir, flip = (arr, v) => { const i = arr.indexOf(v); if (t.checked && i < 0) arr.push(v); if (!t.checked && i >= 0) arr.splice(i, 1); };
+      if (t.dataset.lv && W.live) { const v = t.value, k = t.dataset.lv; if (W.live.change(t, W.app)) { body(); root.querySelector(`[data-lv="${k}"][value="${v}"]`)?.focus({ preventScroll: true }); } count(); return; }
       if (t.dataset.use) { a().use[t.dataset.use] = t.checked; save(); }
       else if (t.dataset.scope) { d.scope = t.dataset.scope; q('[data-picks]').hidden = d.scope === 'all'; q('[data-pickhint]').textContent = pickHint(d.scope); save(); count(); }
       else if (t.dataset.pick) { flip(d.picks, t.dataset.pick); save(); count(); }
@@ -328,7 +336,7 @@ export function makeAssistView(H) { // H: index.html의 공용 도구 { $, esc, 
         else if (act === 'undo') { if (undoDraft(it, newId, now())) { save(true); redraw(it); toast('반영하기 전 글로 되돌렸습니다.'); } } else applyOne(it, act);
         return;
       }
-      if (at('re')) { openSend(W, { action: at('re').dataset.re, ids: [itemBy(b).id] }); return; }
+      if (at('re')) { const [action, length] = at('re').dataset.re.split(':'); openSend(W, { action, ids: [itemBy(b).id], ...(length ? { length } : {}) }); return; }
       if (at('jobstop')) { if (job) { job.why = 'stop'; job.ctl.abort(); } return; }
       const go = at('go')?.dataset.go;
       if (go === 'check' || go === 'out') H.final(W, go);
@@ -342,12 +350,12 @@ export function makeAssistView(H) { // H: index.html의 공용 도구 { $, esc, 
       const el = q('[data-job]'), on = job && same(W, job.id), x = ui.last;
       for (const b of root.querySelectorAll('[data-go="send"], [data-re]')) b.disabled = !!on;
       if (!el) return;
-      el.innerHTML = on ? `<div class="as-job" role="status"><p class="fm-state"><span class="fm-spin" aria-hidden="true"></span><b>${W.demo ? '모의 응답을 처리하는' : '초안을 만드는'} 중${job.all > 1 ? ` (${job.done}/${job.all} 묶음)` : ''}</b></p><p class="none">쓰던 글은 바뀌지 않습니다. 다른 지원서로 옮기면 멈춥니다.</p><button type="button" class="btn ghost" data-jobstop>멈추기</button></div>`
-        : x ? `<div class="as-job${x.err ? ' bad' : ''}" role="${x.err ? 'alert' : 'status'}"><p><b>${esc(x.err ? x.err.message : x.part ? (x.n ? '고른 문장을 다시 썼습니다. 바꾸기 전 문장은 [지우거나 바꾼 문장]에 있습니다.' : '문장을 바꾸지 않았습니다.') : `항목 ${x.n}개의 초안을 받았습니다.`)}</b></p>${x.err ? `<p class="none">${x.n ? `먼저 받은 항목 ${x.n}개는 아래에 남겨 두었습니다. ` : ''}쓰던 글과 앞선 초안은 그대로입니다.</p>` : ''}${x.say.length ? `<ul class="as-ul">${[...new Set(x.say)].slice(0, 12).map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}</div>` : '';
+      el.innerHTML = on ? `<div class="as-job" role="status"><p class="fm-state"><span class="fm-spin" aria-hidden="true"></span><b>${W.live ? '실제 AI가 초안을 쓰는' : W.demo ? '모의 응답을 처리하는' : '초안을 만드는'} 중${job.all > 1 ? ` (${job.done}/${job.all} 묶음)` : ''}</b></p><p class="none">쓰던 글은 바뀌지 않습니다. ${W.live ? '1분 남짓 걸릴 수 있습니다. 멈추거나 체험을 닫아도 보낸 횟수는 돌아오지 않습니다.' : '다른 지원서로 옮기면 멈춥니다.'}</p><button type="button" class="btn ghost" data-jobstop>멈추기</button></div>`
+        : x ? `<div class="as-job${x.err ? ' bad' : ''}" role="${x.err ? 'alert' : 'status'}"><p><b>${esc(x.err ? x.err.message : x.part ? (x.n ? '고른 문장을 다시 썼습니다. 바꾸기 전 문장은 [지우거나 바꾼 문장]에 있습니다.' : '문장을 바꾸지 않았습니다.') : `항목 ${x.n}개의 초안을 받았습니다.`)}</b></p>${x.err ? `<p class="none">${x.n ? `먼저 받은 항목 ${x.n}개는 아래에 남겨 두었습니다. ` : ''}쓰던 글과 앞선 초안은 그대로입니다.${W.live ? ' 미리 준비된 예시를 AI 결과로 대신 보여 드리지 않습니다.' : ''}</p>` : ''}${W.live ? `<p class="none">${esc(W.live.leftText())}</p>` : ''}${x.say.length ? `<ul class="as-ul">${[...new Set(x.say)].slice(0, 12).map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}</div>` : '';
     }
     view = { tick, done: (my) => { ui.last = my; if (my.part) { const s = ui.picked[my.ids?.[0]], it = W.app.items.find((x) => x.id === my.ids?.[0]); ui.menu = null; ui.askt = null; if (s && it && my.n) { s.delete(my.part); for (const p of draftOf(it).parts) if (my.fresh?.includes(p.id) && !needCheck(p, list())) s.add(p.id); } } else for (const k of my.ids ?? []) delete ui.picked[k]; if (a().step !== 5) { toast(my.err ? my.err.message : `항목 ${my.n}개의 초안을 받았습니다. 5단계에서 확인해 주세요.`, !!my.err); count(); return; } if (my.n && ui.edit == null) { body(); afterAll(); } tick(); count(); } };
     draw(); if (a().step === 5) afterAll(); tick();
-    return { draw: () => { draw(); if (a().step === 5) afterAll(); }, refresh };
+    return { draw: () => { draw(); if (a().step === 5) afterAll(); }, refresh, kept: () => !!W.live && (!!job || drafts().length > 0) };
   }
 
   // ── 이전 내용 복구(직접 작성 화면에서도 쓴다)
@@ -363,6 +371,7 @@ export function makeAssistView(H) { // H: index.html의 공용 도구 { $, esc, 
   }
   // ── AI에 전달될 정보 미리보기와 동의. 여기서 고른 것만 요청에 들어간다. 서버가 없으면 보여 주기만 한다
   function openSend(W, opts = {}) {
+    if (W.live) { const key = W.app.id; W.live.open(opts, () => { if (same(W, key)) generate(W, { ...opts, consent: true }).catch((e) => toast(e instanceof AiError ? e.message : '초안을 만들지 못했습니다.', true)); }); return; }
     const app = () => scoped(W.app, opts), l = pieces(app(), W.ctx()), groups = [...new Set(l.map((p) => p.group))], un = unknowns(app(), W.ctx()), act = ACTIONS[app().assist.dir.scope], ai = W.ai, key = W.app.id;
     const note = W.demo ? `모의 응답입니다. 바깥으로 아무것도 보내지 않고, 미리 써 둔 예시를 실제와 같은 순서로 처리합니다.` : ai.on ? '아래에서 고른 정보만, [AI에 보내기]를 누를 때만 보냅니다. 원본 신청서 파일과 다른 지원서·다른 프로필의 정보는 보내지 않습니다.' : '지금은 AI가 연결되지 않아 아무것도 보내지 않습니다. AI가 연결되면 이 화면에서 확인하고 동의한 정보만, [보내기]를 누를 때만 보냅니다.';
     H.openSheet('as-send', 'AI에 전달될 정보 미리보기', `<p class="ed-note">${esc(note)}</p>${W.demo ? `<p class="none">“${esc(DEMO_NOTE)}”</p>` : ''}

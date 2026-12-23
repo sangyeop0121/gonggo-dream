@@ -392,6 +392,7 @@
   .way button:hover { border-color: var(--navy); background: #F7F8FB; }
   .way b { display: block; margin-bottom: 4px; font-size: 1.125rem; color: var(--navy); }
   .way ul, .as-ul { margin: 6px 0 0; padding-left: 20px; font-size: var(--fs-s); color: var(--muted); }
+  .as-demo.as-live { border-color: #7C9BD6; background: #EAF1FE; color: var(--navy); }
   .as-try { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
   .as-try > div:first-child { flex: 1 1 300px; }
   .as-root { scroll-margin-top: 136px; }
@@ -977,6 +978,7 @@
     <div id="wPick">
       <div class="box" id="pkGo"></div>
       <div class="box as-try"><div><b>AI와 함께 쓰는 흐름 미리 체험하기</b><br><span class="none">가상 회사·청년 자료로 질문, 근거 확인, 초안 반영까지 눌러 볼 수 있습니다. 저장되지 않습니다.</span></div><div class="btn-row"><button type="button" class="btn ghost" data-try="기업">가상 기업으로 체험</button><button type="button" class="btn ghost" data-try="청년">가상 청년으로 체험</button></div></div>
+      <div class="box as-try"><div><b>실제 Gemini AI로 가상 지원서 써 보기</b> <span class="md v" id="lvTag"></span><br><span class="none">위 체험은 미리 써 둔 예시를 보여 주고, 이 체험은 AI가 그때그때 새로 씁니다. 가상 자료만 보내며 시연용 접근 코드가 필요합니다.</span></div><div class="btn-row"><button type="button" class="btn ghost" data-live="기업">가상 기업으로 AI 체험</button><button type="button" class="btn ghost" data-live="청년">가상 청년으로 AI 체험</button></div></div>
       <div class="box pk">
         <h2>누구의 지원서를 어떤 공고에 쓸까요</h2>
         <div class="row2"><div class="field"><label for="pkWho">작성 대상 프로필</label><select id="pkWho"></select></div>
@@ -1091,13 +1093,15 @@ import { judgeAll } from './judge.js';
 import { judgePeople, STATUSES, SCHOOLS, WORKS, INCOMES, MEDIANS, UNKNOWN, condName } from './people.js'; // 청년 판정(기업 판정과 따로)
 import { isDate, endTime, endMs, curDue, alertItems, alertOn, applyAlerts, readAlerts, dropAlert, setAlert } from './alerts.js'; // 스크랩한 공고의 마감 계산·알림
 import { APP_STATUS, TITLE_MAX, ITEM_TITLE_MAX, LIMIT_MAX, basicOf, isBasicInfo, newItem, missingBasics, countText, readLimit, readQuestions, wholeText, FORMS, FORM_KEYS, basicItems, isApp, appsOf, findApp, statusOf, ownerOfApp, checkApps, newApp, addApp, putApp, copyItems, leaveProfile } from './apps.js'; // 지원서 양식·저장 규칙
-import { STEPS, newAssist, openAssist, canAssist, detailText, detailCount, putDetail, measure, byOf, BY_NAME, ITEM_ST, itemSrc, SRC_NAME, keepPast, pastOf } from './assist.js'; // AI와 함께 작성하기: 저장 규칙
+import { STEPS, newAssist, openAssist, canAssist, detailText, detailCount, putDetail, measure, byOf, BY_NAME, ITEM_ST, itemSrc, SRC_NAME, keepPast, pastOf, noticePieces } from './assist.js'; // AI와 함께 작성하기: 저장 규칙
 import { makeAssistView } from './assist-view.js'; // AI와 함께 작성하기: 화면
 import { makeFinal } from './assist-final.js'; // 제출 전 점검·제출용 본문
 import { serverState, serverSend } from './ai-client.js'; // 지원서 AI 요청·응답 검사(주소가 없으면 보내지 않는다)
 import { AI_SERVER } from './ai-config.js';
 import { makeFormView } from './form-view.js'; // 신청 양식 불러오기: 파일 읽기(form-read.js)·항목 나누기(form-items.js)·확인 화면
 import { demoApp, demoSend } from './assist-demo.js'; // 가상 데이터 체험
+import { liveApp } from './assist-live.js'; // 실제 AI 체험(가상 자료만)
+import { makeLive } from './assist-live-view.js';
 
 // ───────── 기본 값
 // data: 사용자 데이터 저장함(백업·복원 대상). user는 v0.6.7까지, company·my는 v0.6까지 쓰던 이름(처음 열 때 data로 옮기고 원본은 그대로 둠)
@@ -4115,6 +4119,7 @@ $('pkQ').addEventListener('input', (e) => { PK.q = e.target.value; PK.max = 20; 
 $('wPick').addEventListener('click', (e) => {
   const go = e.target.closest('[data-app-go]')?.dataset.appGo, to = e.target.closest('[data-go]')?.dataset.go;
   if (go) { openApp(go); return; }
+  if (e.target.closest('[data-live]')) { openDemo(e.target.closest('[data-live]').dataset.live, true); return; }
   if (e.target.closest('[data-try]')) { openDemo(e.target.closest('[data-try]').dataset.try); return; }
   if (e.target.closest('[data-app-all]')) { showView('docs'); return; }
   if (e.target.closest('[data-pk-more]')) { PK.max += 20; renderPick(); return; }
@@ -4220,7 +4225,7 @@ function edWork() {
       else if (to === 'form') openFm();
       else if (to === 'item') { setWay(false); const t = $(`t-${app}`); t?.closest('.it').scrollIntoView({ block: 'start' }); t?.focus({ preventScroll: true }); }
       else if (to === 'items') { setWay(false); $('h-add').closest('section').scrollIntoView({ block: 'start' }); $('addTitle').focus({ preventScroll: true }); toast('항목을 고친 뒤 위의 [AI와 함께 작성]을 누르면 이어집니다.'); }
-      else if (to === 'demo') { const m = ED.app.mode; if (await leaveEd()) { closeEd(); openDemo(m); } }
+      else if (to === 'demo' || to === 'live') { const m = ED.app.mode; if (await leaveEd()) { closeEd(); openDemo(m, to === 'live'); } }
       else if (to === 'fork') forkEd(app, '초안 반영');
     } };
 }
@@ -4285,8 +4290,6 @@ async function backFm() { // 되돌리기도 지금 상태를 남기고 자리�
 function setWay(ai) { if (!ED) return; if (ai && canAssist(ED.app) && !ED.app.assist) { openAssist(ED.app, 'self'); touch(); } ED.ai = ai; keepOpen(); drawWay(); if (!ai) for (const t of document.querySelectorAll('#edItems textarea')) grow(t); }
 // 화면에 쓸 자료: 공고(받아온 것만) · 판정 · 프로필. 없는 내용은 비워 둔다
 const LOOK = '공고 원문 확인 필요';
-const NT = [['target', '지원 대상'], ['conditions', '지원 자격'], ['support', '지원 내용'], ['amount', '지원금'], ['summary', '공고 개요'], ['documents', '제출 서류'], ['howToApply', '신청 방법'], ['period', '신청 기간']];
-const noticePieces = (u) => NT.map(([k, label]) => ({ id: `notice:${k}`, label, text: String(u[k] ?? '').replace(/\r/g, '').trim() })).filter((x) => x.text);
 function noticeRows(v) {
   const u = v.use, t = (k) => String(u[k] ?? '').replace(/\r/g, '').trim(), lines = t('summary').split(/\n|☞/).map((x) => x.trim()).filter(Boolean), pick = (re) => lines.filter((x) => re.test(x)).join('\n');
   const money = pick(/\d[\d,.]*\s*(?:만|백만|천만|억|천)?\s*원|융자|보조금/), own = pick(/자부담|자기\s?부담|기업\s?부담|매칭/), from = '공고 개요에 있는 문장 그대로', row = (label, text, x = {}) => ({ label, text, ...x });
@@ -4320,20 +4323,25 @@ function assistFacts(a) { // 프로필에서 쓸 정보. 장애 관련 정보는
   return [...facts.map((f) => ({ id: `pf:${f.key}`, label: f.label, value: f.key === 'biz:traits' ? f.value.split('\n').filter((x) => x !== dis).join('\n') : f.value })).filter((f) => f.value), ...(words.length ? [{ id: 'pf:keywords', label: '관심 분야 및 키워드', value: words.join(', ') }] : []), ...(info?.disabledOwned === true ? [{ id: 'pf:disabled', label: '장애인 기업 여부', value: dis, hide: true }] : [])];
 }
 // ── 가상 데이터 체험: 화면 안에서만 움직인다. 저장본을 읽지도 쓰지도 않는다
-async function openDemo(mode) {
+async function openDemo(mode, ai = false) { // ai: 실제 AI 체험. 아니면 미리 써 둔 예시
   if (!await leaveEd()) return;
   if (ED) closeEd();
   AV.stop(null, 'stop');
-  const x = demoApp(mode), n = x.app.notice, v = { use: n, title: n.title, agency: n.agency, start: n.start, due: { end: n.end, text: n.period }, url: null };
+  const kind = mode === '기업' ? 'biz' : 'youth', x = ai ? liveApp(kind) : demoApp(mode), n = x.app.notice, live = ai ? makeLive({ $, esc, clip, openSheet, closeSheet }, kind, () => demoView?.draw()) : null, v = { use: n, title: n.title, agency: n.agency, start: n.start, due: { end: n.end, text: n.period }, url: null };
   $('wPick').hidden = true; $('wDemo').hidden = false;
-  $('wDemo').innerHTML = `<div class="ed-way"><button type="button" class="btn ghost" data-demo="기업" aria-pressed="${mode === '기업'}">가상 기업</button><button type="button" class="btn ghost" data-demo="청년" aria-pressed="${mode === '청년'}">가상 청년</button><button type="button" class="btn ghost" data-demo="">체험 닫기</button></div><div class="as-root"></div>`;
-  demoView = AV.mount($('wDemo').querySelector('.as-root'), { demo: true, ai: { on: true, mock: true, send: demoSend }, app: x.app, who: () => x.who, save() {}, redraw: () => demoView?.draw(), go: (to) => { if (to !== 'item') closeDemo(true); },
+  $('wDemo').innerHTML = `<div class="ed-way"><button type="button" class="btn ghost" data-demo="기업"${ai ? ' data-ai' : ''} aria-pressed="${mode === '기업'}">가상 기업</button><button type="button" class="btn ghost" data-demo="청년"${ai ? ' data-ai' : ''} aria-pressed="${mode === '청년'}">가상 청년</button><button type="button" class="btn ghost" data-demo="">체험 닫기</button></div><div class="as-root"></div>`;
+  demoView = AV.mount($('wDemo').querySelector('.as-root'), { demo: true, live, ai: live ? { on: true, send: live.send } : { on: true, mock: true, send: demoSend }, app: x.app, who: () => x.who, save() {}, redraw: () => demoView?.draw(), go: (to) => { if (to === 'demo') moveDemo(mode, false); else if (to !== 'item') moveDemo(''); },
     ctx: () => ({ profile: null, facts: x.facts, notice: noticePieces(n), rows: noticeRows(v).map((r) => ('link' in r ? { ...r, none: '가상 공고라 원문이 없습니다' } : r)), overview: n.summary, conds: x.conds, judge: x.judge, ai: null, due: { end: longDay(n.end), text: n.period }, docs: n.documents, ver: { why: '가상 공고라 견주지 않습니다.' }, asOf: '가상 공고 · 실제로 있는 사업이 아닙니다.' }) });
   if (S.view !== 'write') showView('write');
   window.scrollTo({ top: 0 });
 }
 function closeDemo(back = false) { if ($('wDemo').hidden) return; AV.stop(null, 'stop'); demoView = null; $('wDemo').hidden = true; $('wDemo').innerHTML = ''; if (!ED) { $('wPick').hidden = false; renderPick(); } if (back) { window.scrollTo({ top: 0 }); $('viewTitle').focus({ preventScroll: true }); } }
-$('wDemo').addEventListener('click', (e) => { const m = e.target.closest('[data-demo]')?.dataset.demo; if (m === '') closeDemo(true); else if (m) openDemo(m); });
+async function moveDemo(mode, ai) { // 실제 AI로 받은 초안은 다시 받으려면 횟수가 들므로, 떠나기 전에 한 번 묻는다
+  if (demoView?.kept?.() && await ask('체험을 마칠까요?', '실제 AI로 받은 초안은 저장되지 않아 사라집니다. 다시 받으려면 이용 횟수가 듭니다.', [{ id: 'go', label: '마치기', cls: 'primary' }, CANCEL]) !== 'go') return;
+  if (mode === '') closeDemo(true); else openDemo(mode, ai);
+}
+$('wDemo').addEventListener('click', (e) => { const b = e.target.closest('[data-demo]'); if (b) moveDemo(b.dataset.demo, 'ai' in b.dataset); });
+$('lvTag').textContent = serverState() === 'trial' ? '가상 자료만' : '서버 설정 전';
 // 위쪽 정보와 공고 참고사항. 공고를 새로 읽으면 이 부분만 다시 그린다
 const formRef = (a) => { // 불러온 양식에서 찾은 참고 내용(작성 항목이 아닌 것)
   const x = formExtra(a), part = (k, h) => { const l = x.filter((y) => y.k === k); return l.length ? `<h4>${h}</h4><div class="txt">${esc(l.map((y) => `· ${y.text}${y.score ? ` (${y.score}점)` : ''}`).join('\n'))}</div>` : ''; };

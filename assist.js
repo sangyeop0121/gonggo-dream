@@ -226,6 +226,9 @@ export function privacyHit(text) {
 // facts: [{ id, label, value, hide }], notice: [{ id, label, text }], url·when: 공고 주소와 조회 시각  → [{ id, type, group, label, text, on, hide, why?, where?, url?, at? }]
 const PLAN = new Set(['c:entry', 'c:career', 'a:plan', 'a:ask', 'a:own', 'a:use', 'a:when', 'a:effect', 'a:hire', 'a:grow'].map((k) => `ex:${k}`));
 export const isPlan = (id) => PLAN.has(id); // 앞으로의 계획을 적는 칸: 이미 한 일로 쓰면 안 된다
+// 받아온 공고에서 근거로 쓸 칸. 화면과 가상 AI 체험(assist-live.js)이 같이 쓴다
+const NT = [['target', '지원 대상'], ['conditions', '지원 자격'], ['support', '지원 내용'], ['amount', '지원금'], ['summary', '공고 개요'], ['documents', '제출 서류'], ['howToApply', '신청 방법'], ['period', '신청 기간']];
+export const noticePieces = (u) => NT.map(([k, label]) => ({ id: `notice:${k}`, label, text: String(u[k] ?? '').replace(/\r/g, '').trim() })).filter((x) => x.text);
 export function pieces(app, { facts = [], notice = [], conds = [], url, when } = {}) {
   const a = app.assist, out = [], act = a?.dir?.scope, add = (id, type, group, label, text, hide = false, x = {}) => {
     text = str(text).trim();

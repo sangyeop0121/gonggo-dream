@@ -115,3 +115,4 @@
 - 실제 AI에 보내기 전에 **보낼 정보를 보여 주고 사용자 동의**를 받는다. 민감할 수 있는 정보는 기본으로 뺀다.
 - **공고 분석 AI와 지원서 작성 AI는 키·한도·비용을 나눈다**(공고 분석이 무료 한도를 넘긴 적 있음). 유료 사용은 사전 승인.
 - AI 지원서 파일: `assist.js`(저장 규칙·질문·근거 확인), `assist-view.js`(5단계 화면), `assist-demo.js`(가상 체험 예시). 초안은 본문(`items[].text`)에 저절로 넣지 않고, 사용자가 고른 것만 이전 내용을 남긴 뒤 넣는다.
+- 실제 AI 체험(가상 자료만): `assist-live.js`·`assist-live-view.js`, 서버는 `supabase/`. `index.ts`는 `node scripts/build-assistant.mjs`로만 만들고 직접 고치지 않는다. 설정 순서는 `docs/supabase-setup.md`.

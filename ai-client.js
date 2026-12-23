@@ -17,7 +17,13 @@ const SAY = {
   busy: '이미 초안을 만드는 중입니다. 끝난 뒤 다시 눌러 주세요.', none: '작성할 항목이 없습니다. 4단계에서 항목을 골라 주세요.', base: '이미 쓴 글이 있는 항목이 없습니다. 글을 먼저 쓰거나 다른 작성 방식을 골라 주세요.', note: '강조할 내용을 4단계의 추가 요청사항에 적어 주세요.',
   big: '보낼 내용이 너무 많습니다. 작성할 항목이나 정보를 줄여 주세요.', offline: '인터넷 연결을 확인해 주세요. 보내지 못했습니다.', timeout: '응답이 너무 늦어 멈췄습니다. 잠시 뒤 다시 시도해 주세요.', limit: '오늘 쓸 수 있는 AI 사용량을 모두 썼습니다. 내일 다시 시도하거나 직접 작성해 주세요.',
   auth: 'AI 서버가 요청을 받지 않았습니다. 관리자에게 알려 주세요.', server: 'AI 서버에 문제가 생겼습니다. 잠시 뒤 다시 시도해 주세요.', shape: 'AI가 알아볼 수 없는 답을 보내 쓰지 않았습니다. 다시 시도해 주세요.', stop: '초안 만들기를 멈췄습니다.', moved: '다른 지원서로 이동해 초안 만들기를 멈췄습니다.',
+  // 가상 자료로 하는 실제 AI 체험(liveSend)
+  setup: 'AI 서버 설정이 아직 끝나지 않아 쓸 수 없습니다. 관리자가 설정을 마치면 쓸 수 있습니다.', closed: '지금은 실제 AI 체험을 꺼 두었습니다. 직접 작성과 미리 준비된 가상 체험은 그대로 쓸 수 있습니다.', key: 'AI 인증키 설정에 문제가 있어 쓸 수 없습니다. 관리자에게 알려 주세요.',
+  gate: 'AI 서버의 앞단 설정(Verify JWT)이 요청을 막았습니다. 관리자에게 알려 주세요.', origin: '허용되지 않은 주소에서 연 화면이라 AI 서버가 거절했습니다.', code: '시연용 접근 코드가 맞지 않습니다. 코드를 다시 확인해 주세요.', bad: 'AI 서버가 허용하지 않는 요청이라 거절했습니다. 고른 내용을 확인한 뒤 다시 시도해 주세요.', old: '화면과 AI 서버의 가상 자료가 서로 달라 보내지 않았습니다. 새로고침해도 같으면 관리자에게 알려 주세요.',
+  user: '오늘 쓸 수 있는 횟수를 모두 썼습니다. 아래 시각이 지나면 다시 쓸 수 있습니다.', total: '오늘 전체 이용 횟수가 모두 찼습니다. 아래 시각이 지나면 다시 쓸 수 있습니다.', minute: '지금 이용이 몰려 잠시 멈췄습니다. 횟수는 줄지 않았습니다. 1분 뒤 다시 시도해 주세요.', running: '앞서 보낸 요청을 AI 서버가 아직 처리하고 있습니다. 1~2분 뒤 다시 시도해 주세요.', count: '이용 횟수를 확인하지 못해 AI를 부르지 않았습니다. 잠시 뒤 다시 시도해 주세요.',
+  free: 'Gemini의 무료 한도를 넘어 답을 받지 못했습니다. 유료로 바꾸지 않고 멈췄습니다. 나중에 다시 시도해 주세요.', gemini: 'Gemini 서버에 문제가 생겨 답을 받지 못했습니다. 잠시 뒤 다시 시도해 주세요.', blocked: 'Gemini가 안전 규칙에 따라 답하지 않았습니다. 다른 작성 방식을 골라 주세요.', cut: 'AI의 답이 중간에 끊겨 쓰지 않았습니다. 항목 수를 줄여 다시 시도해 주세요.', nobase: 'AI의 답에 확인되는 근거가 하나도 없어 쓰지 않았습니다. 다시 시도해 주세요.',
 };
+export const SAID = (code) => (Object.hasOwn(SAY, code) ? code : 'server'); // 서버가 보낸 오류 이름은 아는 것만 쓴다
 export class AiError extends Error { constructor(code) { super(SAY[code] ?? SAY.server); this.code = code; } }
 
 // ── 보내도 되는가. 실제 지원서는 'real' 서버이고 받는 회사와 보관 기간이 정해져 있을 때만
@@ -29,17 +35,32 @@ export async function serverSend(req, { signal, consent } = {}, s = AI_SERVER) {
   const st = serverState(s);
   if (st !== 'on') throw new AiError(st);
   if (consent !== true) throw new AiError('consent');
+  return post(s, req, signal, (r) => (r.status === 429 ? 'limit' : r.status === 401 || r.status === 403 ? 'auth' : r.status === 408 || r.status === 504 ? 'timeout' : r.status === 413 ? 'big' : 'server'));
+}
+async function post(s, data, signal, why) { // 한 번만 보낸다. 저절로 다시 보내지 않는다
   const ctl = new AbortController(), stop = () => ctl.abort(); let late = false;
   const timer = setTimeout(() => { late = true; ctl.abort(); }, s.timeout);
   signal?.addEventListener('abort', stop);
   try {
     if (signal?.aborted) throw new AiError('stop');
-    const r = await fetch(s.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(req), signal: ctl.signal, credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', redirect: 'error' });
-    if (!r.ok) throw new AiError(r.status === 429 ? 'limit' : r.status === 401 || r.status === 403 ? 'auth' : r.status === 408 || r.status === 504 ? 'timeout' : r.status === 413 ? 'big' : 'server');
+    const r = await fetch(s.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data), signal: ctl.signal, credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', redirect: 'error' });
+    if (!r.ok) { const w = await why(r); throw Object.assign(new AiError(w.code ?? w), w.left ? { left: w.left } : {}); }
     const t = await r.text();
     if (t.length > LIMITS.reply) throw new AiError('shape');
     try { return JSON.parse(t); } catch { throw new AiError('shape'); }
   } catch (e) { throw e instanceof AiError ? e : new AiError(late ? 'timeout' : signal?.aborted ? 'stop' : 'offline'); } finally { clearTimeout(timer); signal?.removeEventListener('abort', stop); }
+}
+// 가상 자료로 하는 실제 AI 체험: 고른 ID만 보낸다. 지원서·프로필·답변·파일은 이 함수에 넘기지도 않는다
+//   보내는 것 { v, do:'write'|'check', visitor(이 브라우저의 무작위 번호), code(시연용 접근 코드), adult, consent, sum, choice } → { v, sum, reply?, left:{ user, total, user_max, total_max, reset } }
+export async function liveSend(ask, { signal } = {}, s = AI_SERVER) {
+  if (serverState(s) !== 'trial') throw new AiError('setup');
+  if (ask.do === 'write' && (ask.consent !== true || ask.adult !== true)) throw new AiError('consent');
+  const { choice: c } = ask, x = await post(s, { v: 1, do: ask.do, visitor: ask.visitor, code: ask.code, adult: ask.adult === true, consent: ask.consent === true, sum: ask.sum, choice: { demo: c.demo, action: c.action, items: c.items, style: c.style, length: c.length, focus: c.focus, more: c.more } }, signal, async (r) => {
+    let e; try { e = JSON.parse((await r.text()).slice(0, 2000)); } catch { /* 앱의 서버가 아닌 앞단의 답 */ }
+    return e?.v === 1 && typeof e.error === 'string' ? { code: SAID(e.error), left: isObj(e.left) ? e.left : null } : r.status === 401 ? 'gate' : r.status === 404 ? 'setup' : r.status === 504 || r.status === 546 ? 'timeout' : 'server';
+  });
+  if (x?.v !== 1 || x.sum !== ask.sum || !isObj(x.left) || (ask.do === 'write' && !isObj(x.reply))) throw new AiError('shape');
+  return x;
 }
 
 // ── 요청 만들기. opts { action, ids, part?, note?, style? }: 한 항목(part가 있으면 한 문장)만 다시 요청할 때. 저장된 작성 방향은 바꾸지 않는다
