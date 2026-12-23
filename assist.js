@@ -96,7 +96,7 @@ export const FIELDS = {
       ['a:plan', '활동 계획', '예: 1~2월 기초 과정, 3월 작품 제작', ['youth:plan', 'youth:goal'], /계획|일정|활동/, { q: '지원을 받으면 언제 무엇을 할 예정인가요?', same: 'youth:plan' }],
       ['a:use', '지원금 활용 계획', '예: 교육비 40만 원, 교재비 5만 원', ['youth:budget'], /지원금|활용|사용|예산/, { q: '지원금을 주로 어디에 쓸 예정인가요?', same: 'youth:budget' }],
       ['a:effect', '참여 후 기대효과', '예: 취업에 쓸 작품 3편 완성', ['youth:effect'], /효과|성과/, { q: '활동이 끝난 뒤 어떤 목표를 이루고 싶나요?', same: 'youth:effect' }],
-      ['a:grow', '향후 성장 계획', '예: 작품을 모아 하반기 채용에 지원', ['youth:future'], /향후|성장|이후/]] },
+      ['a:grow', '향후 성장 계획', '예: 작품을 모아 하반기 채용에 지원', ['youth:future'], /향후|성장|이후/, { q: '배우거나 활동한 것을 그다음에 어떻게 이어 갈 계획인가요?', same: 'youth:future' }]] },
   ],
 };
 const FIELD_MAP = Object.fromEntries(Object.entries(FIELDS).map(([m, gs]) => [m, gs.flatMap((g) => g.f.map(([key, label, eg, to, re, x = {}]) => ({ key, label, eg, to, re, group: g.h, common: g.common, ...x })))]));
@@ -225,10 +225,37 @@ export function privacyHit(text) {
 // facts: [{ id, label, value, hide }], notice: [{ id, label, text }]  → [{ id, type, group, label, text, on, hide, why? }]
 // facts: [{ id, label, value, hide }], notice: [{ id, label, text }], url·when: 공고 주소와 조회 시각  → [{ id, type, group, label, text, on, hide, why?, where?, url?, at? }]
 const PLAN = new Set(['c:entry', 'c:career', 'a:plan', 'a:ask', 'a:own', 'a:use', 'a:when', 'a:effect', 'a:hire', 'a:grow'].map((k) => `ex:${k}`));
-export const isPlan = (id) => PLAN.has(id); // 앞으로의 계획을 적는 칸: 이미 한 일로 쓰면 안 된다
+export const isPlan = (id) => PLAN.has(id) || str(id).startsWith('calc:'); // 앞으로의 계획을 적는 칸: 이미 한 일로 쓰면 안 된다
 // 받아온 공고에서 근거로 쓸 칸. 화면과 가상 AI 체험(assist-live.js)이 같이 쓴다
 const NT = [['target', '지원 대상'], ['conditions', '지원 자격'], ['support', '지원 내용'], ['amount', '지원금'], ['summary', '공고 개요'], ['documents', '제출 서류'], ['howToApply', '신청 방법'], ['period', '신청 기간']];
 export const noticePieces = (u) => NT.map(([k, label]) => ({ id: `notice:${k}`, label, text: String(u[k] ?? '').replace(/\r/g, '').trim() })).filter((x) => x.text);
+// ── 입력값으로 계산한 값: 합계·비중·자부담 비율·줄어드는 정도. AI에게 셈을 맡기지 않고 프로그램이 계산해, 식까지 자료로 넘긴다
+// 전송에서 뺀 자료(on이 아닌 것)는 쓰지 않는다. 두 수의 관계가 분명할 때만 계산하고, 애매하면 만들지 않는다
+const UNIT_WON = { 억: 1e8, 천만: 1e7, 백만: 1e6, 만: 1e4, 천: 1e3 }, sayWon = (n) => (n >= 1e8 ? `${Math.floor(n / 1e8).toLocaleString()}억${n % 1e8 ? ` ${Math.round((n % 1e8) / 1e4).toLocaleString()}만` : ''} 원` : n % 1e4 === 0 ? `${(n / 1e4).toLocaleString()}만 원` : `${n.toLocaleString()}원`), pct = (x) => `${+x.toFixed(1)}%`;
+function costs(t) { // '시제품 보완에 2,000만 원, 시험 운영 1,000만원' → [{ name, v }]
+  return [...str(t).matchAll(/([^,.;·\n]*?)((?:\d[\d,]*(?:\.\d+)?\s*(?:억|천만|백만|만|천)?\s*)+)원/g)].map((m) => ({ name: m[1].replace(/^\s*중\s+/, '').replace(/^\s*(?:그리고|또한|및|와|과|을|를|은|는)\s+/, '').replace(/(?:에|으로|로|은|는|:|=)?\s*(?:약|총|현금|현물)?\s*$/, '').trim(), v: Math.round([...m[2].replace(/,/g, '').matchAll(/(\d+(?:\.\d+)?)\s*(억|천만|백만|만|천)?/g)].reduce((n, x) => n + +x[1] * (UNIT_WON[x[2]] ?? 1), 0)) })).filter((x) => x.v >= 1000);
+}
+export function calcsOf(list) {
+  const on = list.filter((p) => p.on && ['extra', 'answer'].includes(p.type)), get = (k) => on.find((p) => p.id === `ex:${k}`)?.text ?? '', out = [], put = (id, label, text) => out.push({ id: `calc:${id}`, label, text });
+  const use = costs(get('a:use')).filter((x) => x.name && !/총|합계|전체|지원금/.test(x.name)), ask = costs(get('a:ask')), own = costs(get('a:own')), sum = use.reduce((n, x) => n + x.v, 0), grant = ask.length === 1 ? ask[0].v : ask.length ? null : sum, fit = use.length > 0 && sum === grant;
+  if (use.length > 1) put('use', '지원금 쓸 곳의 합계', `${use.map((x) => `${x.name} ${sayWon(x.v)}`).join(' + ')} = ${sayWon(sum)}${grant && !fit ? `. 희망 지원금 ${sayWon(grant)}과 ${sayWon(Math.abs(grant - sum))} 차이가 나므로 확인이 필요합니다` : ''}`);
+  if (use.length > 1 && fit) for (const [i, x] of use.entries()) put(`share${i}`, '지원금에서 차지하는 비중', `${x.name} ${sayWon(x.v)} ÷ ${sayWon(sum)} = ${+(x.v / sum * 100).toFixed(1) === Math.round(x.v / sum * 1000) / 10 && x.v / sum * 1000 % 1 === 0 ? '' : '약 '}${pct(x.v / sum * 100)}`);
+  if (grant && own.length === 1 && (fit || !use.length)) { const all = grant + own[0].v; put('own', '총사업비와 자부담 비율', `지원금 ${sayWon(grant)} + 자부담 ${sayWon(own[0].v)} = 총사업비 ${sayWon(all)}, 자부담 비율은 ${own[0].v / all * 1000 % 1 === 0 ? '' : '약 '}${pct(own[0].v / all * 100)}`); }
+  // 줄거나 느는 정도: ① 한 칸에 '40분에서 15분으로' ② 문제 칸의 지금 값과 예상 성과 칸의 목표 값(단위와 이야기가 같고, 각각 하나뿐일 때만)
+  const U = '(분|시간|일|건|명|곳|개|편|회|만\\s?원|원|%)', aim = get('a:effect'), words = (t) => new Set((t.match(/[가-힣]{2,}/g) ?? []).map((w) => w.slice(0, 2)).filter((w) => !/하루|매일|시간|평균|목표|계획|이내|이하|이상|합니|있습|입니|직원|줄이|늘리/.test(w)));
+  let pair = null; const m = aim.replace(/,/g, '').match(new RegExp(`(\\d+(?:\\.\\d+)?)\\s*${U}에서\\s*(\\d+(?:\\.\\d+)?)\\s*${U}\\s*(이내|이하|이상)?`));
+  if (m && m[2] === m[4]) pair = { a: +m[1], b: +m[3], u: m[2], lim: m[5] ?? '' };
+  else if (!m && aim) {
+    const goal = [...aim.replace(/,/g, '').matchAll(new RegExp(`(\\d+(?:\\.\\d+)?)\\s*${U}\\s*(이내|이하|까지|으로|로|이상)?`, 'g'))];
+    if (goal.length === 1) { const g = goal[0], near = words(aim), nows = ['c:problem', 'a:hard', 'a:before', 'c:dev', 'c:result', 'c:now'].flatMap((k) => { const t = get(k); return [...words(t)].some((w) => near.has(w)) ? [...t.replace(/,/g, '').matchAll(new RegExp(`(\\d+(?:\\.\\d+)?)\\s*${U}`, 'g'))].filter((x) => x[2] === g[2]).map((x) => +x[1]) : []; }), one = [...new Set(nows)]; if (one.length === 1) pair = { a: one[0], b: +g[1], u: g[2], lim: /이내|이하|이상/.test(g[3] ?? '') ? g[3] : '' }; }
+  }
+  if (pair && pair.a > 0 && pair.a !== pair.b) {
+    const { a, b, u, lim } = pair, gap = +Math.abs(a - b).toFixed(2);
+    if (b < a && u !== '%') put('cut', '목표를 이루면 줄어드는 정도', `지금 ${a}${u}에서 목표 ${b}${u}${/이내|이하/.test(lim) ? ` ${lim}` : ''}: (${a}${u} - ${b}${u}) ÷ ${a}${u} = ${gap / a * 1000 % 1 < 1e-9 ? '' : '약 '}${pct(gap / a * 100)}${/이내|이하/.test(lim) ? ' 이상' : ''} 감소, 줄어드는 양은 ${gap}${u}${/이내|이하/.test(lim) ? ' 이상' : ''}`);
+    else if (b > a && u !== '%') put('grow', '목표를 이루면 늘어나는 정도', `지금 ${a}${u}에서 목표 ${b}${u}: ${b}${u} - ${a}${u} = ${gap}${u} 증가, ${b}${u} ÷ ${a}${u} = ${Number.isInteger(b / a) ? '' : '약 '}${+(b / a).toFixed(1)}배`);
+  }
+  return out;
+}
 export function pieces(app, { facts = [], notice = [], conds = [], url, when } = {}) {
   const a = app.assist, out = [], act = a?.dir?.scope, add = (id, type, group, label, text, hide = false, x = {}) => {
     text = str(text).trim();
@@ -247,14 +274,15 @@ export function pieces(app, { facts = [], notice = [], conds = [], url, when } =
   for (const it of targets(app)) add(`it:${it.id}`, 'mine', '지원서에 이미 쓴 글', it.title || '제목 없음', it.text);
   if (ACTIONS[act]?.[2]) for (const it of targets(app)) if (!it.text.trim() && draftOf(it)) add(`dr:${it.id}`, 'draft', '다시 쓸 초안', it.title || '제목 없음', draftOf(it).parts.filter(usable).map((p) => p.text.trim()).join('\n'));
   for (const it of targets(app)) if (!basicOf(it.key) && !isBasicInfo(it) && (it.q || it.guide)) add(`fq:${it.id}`, 'file', '신청서 질문과 작성 안내', it.title || '제목 없음', [it.q, it.guide].filter(Boolean).join('\n'), false, { where: it.from?.page ? `${it.from.page}쪽` : '' });
+  for (const c of calcsOf(out)) add(c.id, 'calc', '입력값으로 계산한 값', c.label, c.text);
   add('dir:note', 'typed', '작성 요청', '추가 요청사항', a?.dir?.note);
   return out;
 }
 
 // ── 초안과 근거
-export const BASIS_NAME = { notice: '수집된 공고 정보(요약)', extra: '사용자 추가 답변', answer: '사용자 추가 답변', file: '첨부파일', mine: '기존 지원서 내용', typed: '내가 적은 내용' };
+export const BASIS_NAME = { notice: '수집된 공고 정보(요약)', extra: '사용자 추가 답변', answer: '사용자 추가 답변', file: '첨부파일', mine: '기존 지원서 내용', calc: '입력값으로 계산한 값', typed: '내가 적은 내용' };
 // 근거의 종류를 화면에 쓰는 이름으로. 공고 원문을 보고 옮겨 적은 것과 받아온 공고 정보를 나눈다
-export const basisName = (b, mode) => (str(b.ref).startsWith('nt:') ? '공고 원문을 보고 내가 옮긴 내용' : str(b.ref).startsWith('fq:') ? '신청서 작성 안내' : str(b.ref).startsWith('fm:') ? '신청서 평가 기준' : b.type === 'profile' ? `${mode} 프로필` : isPlan(b.ref) ? '사용자 추가 답변 · 앞으로의 계획' : BASIS_NAME[b.type] ?? '출처 모름');
+export const basisName = (b, mode) => (b.type === 'calc' ? BASIS_NAME.calc : str(b.ref).startsWith('nt:') ? '공고 원문을 보고 내가 옮긴 내용' : str(b.ref).startsWith('fq:') ? '신청서 작성 안내' : str(b.ref).startsWith('fm:') ? '신청서 평가 기준' : b.type === 'profile' ? `${mode} 프로필` : isPlan(b.ref) ? '사용자 추가 답변 · 앞으로의 계획' : BASIS_NAME[b.type] ?? '출처 모름');
 // 자료 안의 위치. 쪽수는 파일에서 읽은 것만 쓰고, 없으면 어느 칸인지로 알려 준다
 export const basisPlace = (b, mode) => { const t = str(b.label), r = str(b.ref); return str(b.where) || (r.startsWith('nt:') ? `1단계 '내가 입력'의 ${t} 칸` : b.type === 'notice' ? `공고 정보의 ${t} 칸` : b.type === 'profile' ? `${mode} 프로필의 ${t} 칸` : r.startsWith('ex:') ? `추가 정보의 ${t} 칸` : r.startsWith('qa:') ? '추가 질문의 답변' : r.startsWith('it:') ? `지원서의 '${t}' 항목` : ''); };
 // 근거 문장 가운데 초안 문장에도 나오는 말(글자가 같은 부분만). 뜻이 같은지는 판단하지 않는다
@@ -264,6 +292,7 @@ export function usedWords(text, quote) {
   return out.slice(0, 8);
 }
 export const BASIS_NOTE = { notice: '받아온 공고 글에서 가져온 문장입니다. 제출 전 원문을 확인해 주세요.', file: '첨부파일에서 가져온 문장입니다. 제출 전 원본을 확인해 주세요.' };
+BASIS_NOTE.calc = '적어 주신 값으로 프로그램이 계산했습니다. 원래 값이 바뀌면 계산도 달라집니다.';
 export const basisNote = (type) => BASIS_NOTE[type] ?? '사용자가 직접 제공한 정보입니다. 외부에서 확인된 자료가 아닙니다.';
 export const PART_KIND = { ai: 'AI 초안', check: '추가 확인 필요', missing: '정보 부족 · 작성하지 못함' };
 export function draftOf(it) { // 알아볼 수 있는 초안만. 모양이 틀리면 화면에 쓰지 않고 저장본에 그대로 둔다
@@ -340,6 +369,7 @@ export function risks(p, list = []) { // 프로그램이 글자로 찾은 확인
   const bs = basisOf(p), said = bs.map((b) => b.quote).join('\n'), t = p.text, out = [];
   for (const [name, re] of CLAIMS) if (re.test(t) && !re.test(said)) out.push(`근거에 없는 이야기: ${name}`);
   if (DONE.test(t) && bs.length && bs.every((b) => isPlan(b.ref))) out.push('앞으로의 계획을 이미 한 일처럼 썼을 수 있습니다');
+  else if (bs.length && bs.every((b) => isPlan(b.ref) && !/현재|지금/.test(b.quote)) && /(?:고\s?있습니다|[했었았였됐]습니다)/.test(t) && !/계획|목표|예정|겠|하고자|려고|희망/.test(t)) out.push('계획으로 적은 자료를 지금의 사실처럼 썼을 수 있습니다');
   for (const [name, re] of CLAIMS.slice(0, 3)) if (re.test(t) && !/없|않/.test(t) && bs.some((b) => (re.test(b.quote) || re.test(str(b.label))) && /없음|없습|않|준비\s?중|미보유/.test(b.quote))) out.push(`자료에는 ${name}이(가) 없거나 준비 중이라고 적혀 있습니다`);
   if (/특허/.test(t) && /등록|보유/.test(t) && /출원/.test(said) && !/등록/.test(said)) out.push('자료에는 특허 출원으로 적혀 있는데 등록·보유로 썼습니다');
   out.push(...twisted(p), ...versus(t, list));

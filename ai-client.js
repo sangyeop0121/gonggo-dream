@@ -85,7 +85,7 @@ export function buildRequests(app, ctx, newId, sentence = false) { // → [{ req
     const req = { v: 1, rules: RULES_V, id: newId('q:'), appId: app.id, mode: app.mode, notice: { title: str(app.notice?.title), agency: str(app.notice?.agency) },
       request: { action: act, style: [...app.assist.dir.style], note: has.get('dir:note')?.text ?? '' },
       items: part.map((it) => { const b = baseOf(it), q = has.has(`fq:${it.id}`); return { id: it.id, title: it.title, ...(sentence ? { sentence: true } : {}), ...(q && it.q ? { q: it.q } : {}), ...(q && it.guide ? { guide: it.guide } : {}), kind: it.kind === 'table' ? 'table' : 'write', need: it.need === true, limit: it.limit ?? null, min: it.min ?? null, by: byOf(it), ...(it.pages?.text ? { pages: it.pages.text } : {}), ...(it.kind === 'table' && it.tb ? { table: { head: it.tb.head, rows: it.tb.rows ?? [] } } : {}), ...(it.crit ? { crit: it.crit } : {}), ...(b && act !== 'all' && act !== 'pick' ? { base: b[1], baseFrom: b[0] } : {}) }; }),
-      sources: src.map((p, n) => ({ id: `s${n + 1}`, type: isPlan(p.id) ? 'plan' : TYPE[p.type] ?? 'fact', label: p.label, text: p.text })),
+      sources: src.map((p, n) => ({ id: `s${n + 1}`, type: p.type === 'calc' ? 'calc' : isPlan(p.id) ? 'plan' : TYPE[p.type] ?? 'fact', label: p.label, text: p.text })),
       unknown: unknowns(app, ctx).map((x) => x.q) };
     if (JSON.stringify(req).length > LIMITS.input) throw new AiError('big');
     out.push({ req, map, was: Object.fromEntries(part.map((it) => [it.id, it.text])) });
@@ -129,6 +129,15 @@ export function readReply(raw, { req, map }, newId, known = () => false) {
 const grams = (t) => { const s = t.replace(/[\s.,·]/g, ''); return new Set(Array.from({ length: Math.max(0, s.length - 1) }, (_, i) => s.slice(i, i + 2))); };
 export function alike(a, b) { const x = grams(a), y = grams(b); if (x.size < 12 || y.size < 12) return 0; let n = 0; for (const g of x) if (y.has(g)) n++; return 2 * n / (x.size + y.size); }
 const lines = (t) => str(t).split(/(?<=[.?!])\s+|\n/).map((x) => x.trim()).filter((x) => x.length >= 15);
+// 받은 초안이 쓸모 있는 글인지 글자로 살펴본다: 자료를 그대로 옮긴 문장, 뜻 없는 다짐, 너무 짧은 답. 뜻까지 평가하지는 못하므로 안내만 한다
+const HOLLOW = /최선을\s?다|열심히|좋은\s?기회|훌륭한\s?인재|이바지|기여하겠습니다|큰\s?도움이\s?될\s?것|적극\s?활용하|경쟁력을\s?(?:강화|높)|시너지|극대화|만전을\s?기/;
+export function useful(it, parts, action = 'all') {
+  const l = parts.filter((p) => usable(p) && !p.mine), out = [], copy = l.filter((p) => p.basis?.length === 1 && alike(p.text, p.basis[0].quote) >= 0.88), empty = l.filter((p) => HOLLOW.test(p.text) && !p.basis?.some((b) => HOLLOW.test(b.quote))), text = l.map((p) => p.text).join(' ');
+  if (['all', 'pick', 'improve', 'longer'].includes(action) && copy.length && copy.length * 2 >= l.length) out.push(`적어 주신 문장을 거의 그대로 옮긴 문장이 ${copy.length}개입니다. 왜 필요한지, 공고와 어떻게 이어지는지를 추가 정보에 적으면 더 설득력 있게 쓸 수 있습니다.`);
+  if (empty.length) out.push(`내용 없이 다짐만 하는 표현이 있습니다: '${empty[0].text.match(HOLLOW)[0]}'. 실제로 할 일이나 확인한 사실로 바꿔 주세요.`);
+  if (['all', 'pick', 'longer'].includes(action) && it.kind !== 'table' && it.limit >= 200 && text && text.length < it.limit * 0.25 && !parts.some((p) => p.kind === 'missing')) out.push(`답이 제한(${it.limit.toLocaleString()}자)에 비해 많이 짧습니다. 이 항목과 관련된 사실을 추가 정보에 더 적은 뒤 다시 요청해 보세요.`);
+  return out;
+}
 export const draftText = (d) => (d?.parts ?? []).filter(usable).map((p) => p.text.trim()).join('\n');
 
 // 한 문장만 바꾸기: 다른 문장은 그대로 두고, 바꾸기 전 문장은 draft.cut에 남긴다 → { n, warnings[], ids[] }
@@ -156,6 +165,7 @@ export function acceptReply(app, { req, was }, got, { newId, now, by = 'ai', ctx
     if (it.kind === 'table' && it.tb?.head?.length && text) { const rows = text.split('\n').filter((r) => r.trim()), bad = rows.filter((r) => r.split('|').length !== it.tb.head.length).length; if (bad) warn.push(`표의 칸 수가 맞지 않는 줄이 ${bad}개 있습니다. 양식의 칸은 ${it.tb.head.length}개입니다.`); }
     if (it.text !== was[it.id]) warn.push('요청한 뒤 이 항목의 글을 고쳤습니다. 초안은 고치기 전 글을 보고 쓴 것입니다.');
     if (it.need && !text) warn.push('꼭 써야 하는 항목인데 초안이 비어 있습니다.');
+    warn.push(...useful(it, x.parts, req.request.action));
     keepDraft(it);
     it.draft = { id: newId('d:'), by, at: now, action: req.request.action, parts: x.parts, ...(warn.length ? { warn } : {}), ...(x.tips.length ? { tips: x.tips } : {}) };
     n++;
