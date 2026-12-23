@@ -116,3 +116,5 @@
 - **공고 분석 AI와 지원서 작성 AI는 키·한도·비용을 나눈다**(공고 분석이 무료 한도를 넘긴 적 있음). 유료 사용은 사전 승인.
 - AI 지원서 파일: `assist.js`(저장 규칙·질문·근거 확인), `assist-view.js`(5단계 화면), `assist-demo.js`(가상 체험 예시). 초안은 본문(`items[].text`)에 저절로 넣지 않고, 사용자가 고른 것만 이전 내용을 남긴 뒤 넣는다.
 - 실제 AI 체험(가상 자료만): `assist-live.js`·`assist-live-view.js`, 서버는 `supabase/`. `index.ts`는 `node scripts/build-assistant.mjs`로만 만들고 직접 고치지 않는다. 설정 순서는 `docs/supabase-setup.md`.
+- AI 모의 심사위원: `review.js`(기준·규칙 점검·비교), `review-read.js`(쓴 지원서에서 답 찾기), `review-ai.js`(가상 심사 자료·지시문·답 검사, 서버와 함께 씀), `review-demo.js`(사람이 쓴 예시), `review-view.js`(화면). **내 지원서는 규칙 점검만 하고 보내지 않는다.** 실제 AI는 가상 지원서만. 결과는 `reviews`에 지원서와 따로 저장.
+- JS 파일을 고치면 커밋하기 전에 `node scripts/version.mjs`를 실행한다(`index.html`의 버전 번호를 새로 적음). 안 하면 배포 직후 옛 파일이 섞여 화면이 멈출 수 있다. 확인은 `--check`.
