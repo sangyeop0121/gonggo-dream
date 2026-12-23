@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>회원 2명 분리 시험</title>
+<style>body{font-family:system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;max-width:720px;margin:24px auto;padding:0 16px;line-height:1.6;color:#1d2433}button,input{font:inherit;min-height:44px;padding:0 14px}input{width:100%;box-sizing:border-box;margin:8px 0}code{background:#eef0f3;padding:2px 6px;word-break:break-all}li{margin:6px 0}.ok{color:#1A7F4B;font-weight:700}.bad{color:#C62828;font-weight:700}</style></head>
+<body>
+<!-- 내 컴퓨터(127.0.0.1)에서만 작동한다. 로그인한 상태로 열어, 실제 서버에 '상대방 기록'을 요청해 보고 막히는지 확인한다. 순서는 docs/login-setup.md -->
+<h1>회원 2명 분리 시험</h1>
+<p id="me">확인하는 중…</p>
+<div id="go" hidden>
+<label for="other">상대 계정의 회원 번호</label><input id="other" autocomplete="off" placeholder="다른 창에 나온 회원 번호를 붙여넣으세요">
+<button id="run">시험하기</button></div>
+<ol id="out"></ol><p id="sum"></p>
+<script src="../vendor/supabase/supabase.js"></script>
+<script type="module">
+import { MEMBER as M } from '../account-config.js';
+const $ = (id) => document.getElementById(id), UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+let all = true;
+const line = (ok, text) => { all &&= ok; const li = document.createElement('li'), b = document.createElement('span'); b.className = ok ? 'ok' : 'bad'; b.textContent = ok ? '좋음 ' : '문제 있음 '; li.append(b, text); $('out').append(li); };
+const denied = (e) => e?.code === '42501'; // 권한 없음. 연결 실패 같은 다른 오류는 '막힘'으로 치지 않는다
+async function start() {
+  if (location.hostname !== '127.0.0.1') { $('me').textContent = '이 시험은 내 컴퓨터(127.0.0.1)에서만 할 수 있습니다.'; return; }
+  if (!M.key) { $('me').textContent = '공개용 키가 아직 비어 있습니다.'; return; }
+  const db = supabase.createClient(M.url, M.key, { auth: { storageKey: 'gonggo.member.session', flowType: 'pkce', detectSessionInUrl: false } });
+  const anon = supabase.createClient(M.url, M.key, { auth: { storageKey: 'gonggo.member.check', persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+  const { data } = await db.auth.getUser(), me = data?.user;
+  if (!me) { $('me').textContent = '먼저 앱에서 로그인한 뒤 이 화면을 새로 고쳐 주세요.'; return; }
+  $('me').innerHTML = '지금 계정: <code></code><br>내 회원 번호: <code></code>'; const c = $('me').querySelectorAll('code'); c[0].textContent = me.email; c[1].textContent = me.id;
+  $('go').hidden = false;
+  $('run').onclick = async () => {
+    const other = $('other').value.trim(); $('out').replaceChildren(); all = true;
+    if (!UUID.test(other) || other === me.id) { $('sum').textContent = '내 번호가 아닌, 상대 계정의 회원 번호를 넣어 주세요.'; return; }
+    const mine = await db.from('member_consents').select('user_id'); line(!mine.error && mine.data.length > 0 && mine.data.every((r) => r.user_id === me.id), `조건 없이 모두 요청해도 내 기록만 옴 (${mine.data?.length ?? '오류'}줄)`);
+    const his = await db.from('member_consents').select('user_id').eq('user_id', other); line(!his.error && his.data.length === 0, '상대 기록을 콕 집어 요청해도 보이지 않음');
+    const add = await db.from('member_consents').insert({ user_id: other, doc_version: '2000-01-01', terms: true, privacy: true, age14: true }); line(denied(add.error), '상대 이름으로 기록을 더할 수 없음');
+    const fix = await db.from('member_consents').update({ doc_version: '2000-01-02' }).eq('user_id', other); line(denied(fix.error), '상대 기록을 고칠 수 없음');
+    const out = await db.rpc('delete_my_account', { p_me: other }); line(denied(out.error), '상대 계정을 탈퇴시킬 수 없음');
+    const no = await anon.from('member_consents').select('user_id'); line(denied(no.error), '로그인하지 않으면 아무 기록도 볼 수 없음');
+    $('sum').textContent = all ? '6개 모두 좋음입니다. 상대 계정 창에서도 똑같이 해 주세요.' : '문제가 있습니다. 합치지 말고 이 화면을 Claude에게 알려 주세요.'; $('sum').className = all ? 'ok' : 'bad';
+  };
+}
+start().catch((e) => { $('me').textContent = `확인하지 못했습니다: ${e.message}`; });
+</script></body></html>

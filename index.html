@@ -703,8 +703,8 @@
   </div>
   <div class="tb-icons">
     <button type="button" class="icon-btn" id="btnBell" aria-label="알림" aria-haspopup="dialog" aria-expanded="false" aria-controls="bell"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z"/><path d="M10 20.5h4"/></svg><span class="badge" id="bellN" aria-hidden="true" hidden></span></button>
-    <!-- 계정 아이콘: 로그인 기능이 생기면 아래 hidden만 지우면 다시 보인다 -->
-    <button type="button" class="icon-btn" id="btnUser" aria-label="계정" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c.8-4 3.8-6 7.5-6s6.700 2 7.500 6"/></svg></button>
+    <!-- 계정 아이콘: 누르면 로그인·내 계정 창(account.js) -->
+    <button type="button" class="icon-btn" id="btnUser" aria-label="로그인" aria-haspopup="dialog"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c.8-4 3.8-6 7.5-6s6.700 2 7.500 6"/></svg></button>
   </div>
 </header>
 
@@ -1046,7 +1046,7 @@
   <!-- ⑧ 설정·데이터 관리 -->
   <section class="box settings" id="settings" data-pane="settings" aria-label="설정 및 데이터 관리" hidden>
     <div class="set-inner">
-      <p class="privacy" style="margin:0">프로필·관심 공고·점검표 체크·지원서는 이 브라우저에만 저장되며 어디로도 보내지 않습니다. 바뀔 때마다 자동으로 저장합니다.<br><span id="dataStatus"></span><br><span id="dataSize"></span></p>
+      <p class="privacy" style="margin:0">프로필·관심 공고·점검표 체크·지원서는 로그인해도 이 브라우저에만 저장되며 어디로도 보내지 않습니다. 바뀔 때마다 자동으로 저장합니다.<br><span id="dataStatus"></span><br><span id="dataSize"></span></p>
       <div class="set-item" data-biz>
         <b>샘플 데이터 넣기</b>
         <span class="hint">가상 기업 프로필 1개, 관심 공고 2개, 점검표 일부 체크를 한 번에 더하고 결과 화면으로 갑니다. 이미 등록한 프로필과 기록은 지우지 않습니다. (가상 데이터)</span>
@@ -1150,7 +1150,7 @@
   window.gonggoUp = function () { up = true; $('boot').hidden = true; try { sessionStorage.removeItem(KEY); } catch (e) { /* 없어도 된다 */ } };
 })();
 </script>
-<script type="importmap" id="versions">{"imports":{"./ai-client.js":"./ai-client.js?v=b94803f9e5","./ai-config.js":"./ai-config.js?v=682cf72c04","./ai-rules.js":"./ai-rules.js?v=cec38a5c2a","./alerts.js":"./alerts.js?v=b321d08716","./app-docx.js":"./app-docx.js?v=074ca05e9f","./apps.js":"./apps.js?v=25bbb6aead","./assist-demo.js":"./assist-demo.js?v=691ae99809","./assist-final.js":"./assist-final.js?v=e009cfe30b","./assist-live-view.js":"./assist-live-view.js?v=306d519f5c","./assist-live.js":"./assist-live.js?v=3e5d7a13d8","./assist-view.js":"./assist-view.js?v=247bba951c","./assist.js":"./assist.js?v=c466fa1e36","./changes-view.js":"./changes-view.js?v=ee381c8e70","./changes.js":"./changes.js?v=035f0447da","./form-items.js":"./form-items.js?v=5a5aa4016f","./form-read.js":"./form-read.js?v=2003bdd7a0","./form-view.js":"./form-view.js?v=7f9a7a26b1","./judge.js":"./judge.js?v=a45301466b","./notice-check.js":"./notice-check.js?v=993b4b47e3","./people.js":"./people.js?v=2992e65394","./review-ai.js":"./review-ai.js?v=88ffc4eda5","./review-demo.js":"./review-demo.js?v=b3daf95d53","./review-read.js":"./review-read.js?v=3c4271e426","./review-view.js":"./review-view.js?v=3be55fa599","./review.js":"./review.js?v=569f38bb35"}}</script>
+<script type="importmap" id="versions">{"imports":{"./account-config.js":"./account-config.js?v=2b5e5134b7","./account-docs.js":"./account-docs.js?v=d702896199","./account.js":"./account.js?v=14c6242125","./ai-client.js":"./ai-client.js?v=b94803f9e5","./ai-config.js":"./ai-config.js?v=682cf72c04","./ai-rules.js":"./ai-rules.js?v=cec38a5c2a","./alerts.js":"./alerts.js?v=b321d08716","./app-docx.js":"./app-docx.js?v=074ca05e9f","./apps.js":"./apps.js?v=25bbb6aead","./assist-demo.js":"./assist-demo.js?v=691ae99809","./assist-final.js":"./assist-final.js?v=e009cfe30b","./assist-live-view.js":"./assist-live-view.js?v=306d519f5c","./assist-live.js":"./assist-live.js?v=3e5d7a13d8","./assist-view.js":"./assist-view.js?v=247bba951c","./assist.js":"./assist.js?v=c466fa1e36","./changes-view.js":"./changes-view.js?v=ee381c8e70","./changes.js":"./changes.js?v=035f0447da","./form-items.js":"./form-items.js?v=5a5aa4016f","./form-read.js":"./form-read.js?v=2003bdd7a0","./form-view.js":"./form-view.js?v=7f9a7a26b1","./judge.js":"./judge.js?v=a45301466b","./notice-check.js":"./notice-check.js?v=993b4b47e3","./people.js":"./people.js?v=2992e65394","./review-ai.js":"./review-ai.js?v=88ffc4eda5","./review-demo.js":"./review-demo.js?v=b3daf95d53","./review-read.js":"./review-read.js?v=3c4271e426","./review-view.js":"./review-view.js?v=3be55fa599","./review.js":"./review.js?v=569f38bb35"}}</script>
 <script type="module">
 import { judgeAll } from './judge.js';
 import { judgePeople, STATUSES, SCHOOLS, WORKS, INCOMES, MEDIANS, UNKNOWN, condName } from './people.js'; // 청년 판정(기업 판정과 따로)
@@ -1170,6 +1170,7 @@ import { dropReview } from './review.js';
 import { diffNotice, histSince, sigOf, adviceOf, chgOf, baseOf, logOf, doneOf, markAdvice, confirmChange, demoChange, same } from './changes.js'; // 공고 변경 감지·지원서 수정 안내(규칙만)
 import { makeChangeView } from './changes-view.js';
 import { makeReviewView } from './review-view.js'; // AI 모의 심사위원(내 지원서는 규칙 점검, 가상 지원서만 실제 AI)
+import { startAccount } from './account.js'; // 회원: 구글 로그인·동의·탈퇴(사용자 자료는 다루지 않는다)
 
 // ───────── 기본 값
 // data: 사용자 데이터 저장함(백업·복원 대상). user는 v0.6.7까지, company·my는 v0.6까지 쓰던 이름(처음 열 때 data로 옮기고 원본은 그대로 둠)
@@ -3051,6 +3052,7 @@ async function init() {
   S.selectedId = typeof restore(LS.notice) === 'string' ? restore(LS.notice) : null;
   await refresh();
   window.gonggoUp(); // 첫 화면이 나왔다. 이 뒤의 오류는 시작 지킴이가 다루지 않는다
+  try { startAccount({ button: $('btnUser'), toast, leave: () => leaveForm('계속') }).catch((e) => console.warn('회원 기능 오류', e)); } catch (e) { console.warn('회원 기능을 켜지 못했습니다', e); } // 실패해도 나머지는 그대로 작동한다
   setInterval(() => { if (S.sheet) { S.pendingRefresh = true; return; } tick(); }, REFRESH_MS);
   const reopened = reopenEd();
   await afterLoad();
@@ -3139,8 +3141,6 @@ $('sideBg').addEventListener('click', () => closeMenu());
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
 phone.addEventListener('change', () => closeMenu(false));
 $('modeSel').addEventListener('change', (e) => switchMode(e.target.value));
-// 계정 아이콘은 로그인 기능이 생길 때까지 숨겨 둔다(#btnUser의 hidden). 다시 켤 때 이 안내를 로그인 화면으로 바꾼다
-$('btnUser').addEventListener('click', () => toast('아직 로그인 기능이 없습니다.'));
 
 // ───────── 모드 바꾸기 · 청년 모드
 const fromAny = (info) => (isPeople() ? personFrom(info) : fromStored(info));
