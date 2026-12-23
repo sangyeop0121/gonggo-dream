@@ -321,7 +321,7 @@ const FORMS = {
 };
 const BASIC = new Map(Object.values(FORMS).flatMap((f) => f.groups.flatMap(([group, list]) => list.map(([key, title, guide]) => [key, { key, group, title, guide }]))));
 const basicOf = (key) => BASIC.get(key) ?? null;
-const isBasicInfo = (it) => basicOf(it.key)?.group === '기본정보' || it.kind === 'info'; // 기업 기본정보: 다른 프로필로 옮기지 않는다
+const isBasicInfo = (it) => basicOf(it.key)?.group === '기본정보' || ['info', 'num', 'pick'].includes(it.kind); // 기본정보·숫자·고르는 칸: 사실만 적는 자리라 AI가 쓰지 않고, 다른 프로필로 옮기지 않는다
 const newItem = (newId, x = {}) => ({ id: newId('i:'), key: null, group: '추가 항목', title: '', limit: null, text: '', ...x });
 const basicItems = (mode, newId) => FORMS[mode].groups.flatMap(([group, list]) => list.map(([key, title]) => newItem(newId, { key, group, title })));
 const missingBasics = (app) => FORMS[app.mode].groups.flatMap(([, list]) => list.map(([key]) => basicOf(key))).filter((b) => !app.items.some((it) => it.key === b.key));

@@ -64,11 +64,35 @@ async function inflate(bytes, T, loose = false) {
       if (n > MAX.part) stop('bomb', '압축을 풀면 지나치게 커지는 파일이라 멈췄습니다. 신청서 부분만 따로 저장해 불러와 주세요.');
       out.push(value);
     }
-  } catch (e) { r.cancel().catch(() => {}); if (e instanceof FormError) throw e; if (!(loose && n)) stop('broken', BROKEN); } // loose: HWP는 끝에 남는 바이트가 있을 수 있어 푼 데까지 쓰고 뒤에서 짜임을 확인한다
+  } catch (e) { r.cancel().catch(() => {}); if (e instanceof FormError) throw e; if (!loose) stop('broken', BROKEN); const all = unpack(bytes); T.grow(Math.max(0, all.length - n)); return all; } // loose: HWP는 끝에 남는 바이트가 있을 때가 있다. 그러면 브라우저 기능은 오류를 내며 아직 읽지 않은 뒷부분을 버리므로, 직접 끝까지 푼다
   const all = new Uint8Array(n); let at = 0;
   for (const c of out) { all.set(c, at); at += c.length; }
   return all;
 }
+function unpack(b) { // 압축(deflate) 직접 풀기: 마지막 묶음까지만 풀고 뒤에 남는 바이트는 무시한다. 중간에 끊긴 파일은 읽은 척하지 않고 멈춘다
+  let out = new Uint8Array(Math.min(MAX.part, Math.max(65536, b.length * 6))), n = 0, p = 0, hold = 0, have = 0;
+  const bad = () => stop('broken', BROKEN), room = (k) => { if (n + k > MAX.part) stop('bomb', '압축을 풀면 지나치게 커지는 파일이라 멈췄습니다. 신청서 부분만 따로 저장해 불러와 주세요.'); if (n + k > out.length) { const o = new Uint8Array(Math.min(MAX.part, Math.max(n + k, out.length * 2))); o.set(out.subarray(0, n)); out = o; } };
+  const bits = (k) => { while (have < k) { if (p >= b.length) bad(); hold |= b[p++] << have; have += 8; } const v = hold & ((1 << k) - 1); hold >>>= k; have -= k; return v; };
+  const tree = (lens) => { const count = new Uint16Array(16), at = new Uint16Array(16), sym = new Uint16Array(lens.length); for (const l of lens) count[l]++; count[0] = 0; for (let i = 1; i < 16; i++) at[i] = at[i - 1] + count[i - 1]; lens.forEach((l, i) => { if (l) sym[at[l]++] = i; }); return { count, sym }; };
+  const next = (t) => { let code = 0, first = 0, i = 0; for (let l = 1; l < 16; l++) { code |= bits(1); const c = t.count[l]; if (code - c < first) return t.sym[i + code - first]; i += c; first = (first + c) << 1; code <<= 1; } return bad(); };
+  const LB = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258], LX = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
+  const DB = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577], ORDER = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+  for (let end = 0; !end;) {
+    end = bits(1); const kind = bits(2);
+    if (kind === 0) { hold = have = 0; const len = b[p] | (b[p + 1] << 8), inv = b[p + 2] | (b[p + 3] << 8); p += 4; if (len !== (~inv & 0xffff) || p + len > b.length) bad(); room(len); out.set(b.subarray(p, p + len), n); n += len; p += len; continue; }
+    if (kind === 3) bad();
+    let lit, dist;
+    if (kind === 1) { lit = tree(Array.from({ length: 288 }, (_, i) => (i < 144 ? 8 : i < 256 ? 9 : i < 280 ? 7 : 8))); dist = tree(Array(30).fill(5)); } else {
+      const nl = bits(5) + 257, nd = bits(5) + 1, nc = bits(4) + 4, cl = Array(19).fill(0), ls = []; for (let i = 0; i < nc; i++) cl[ORDER[i]] = bits(3);
+      const ct = tree(cl); while (ls.length < nl + nd) { const s = next(ct); if (s < 16) ls.push(s); else { const v = s === 16 ? ls.at(-1) ?? bad() : 0, k = s === 16 ? 3 + bits(2) : s === 17 ? 3 + bits(3) : 11 + bits(7); for (let i = 0; i < k; i++) ls.push(v); } }
+      if (ls.length > nl + nd) bad();
+      lit = tree(ls.slice(0, nl)); dist = tree(ls.slice(nl));
+    }
+    for (;;) { const s = next(lit); if (s < 256) { room(1); out[n++] = s; continue; } if (s === 256) break; if (s > 285) bad(); const len = LB[s - 257] + bits(LX[s - 257]), d = next(dist); if (d > 29) bad(); const back = DB[d] + bits(d < 4 ? 0 : (d >> 1) - 1); if (back > n) bad(); room(len); for (let i = 0; i < len; i++, n++) out[n] = out[n - back]; }
+  }
+  return out.subarray(0, n);
+}
+
 function zipOpen(b, T) {
   const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
   let e = b.length - 22;
@@ -144,6 +168,7 @@ function tableOf(cells, T, page) {
   return { k: 't', rows, cols, ...(merged ? { merged } : {}), ...(page ? { page } : {}) };
 }
 const cellText = (bs) => bs.map((b) => (b.k === 'p' ? b.text : b.rows.map((r) => r.map((x) => x.t.replace(/\n/g, ' ')).join(' | ')).join('\n'))).join('\n');
+const subOf = (bs) => (bs.some((b) => b.k === 't') ? { sub: bs } : {}); // 칸 안에 든 표는 짜임을 잃지 않게 따로도 넘긴다
 const para = (out, text, T, page) => { for (const l of clean(text).split('\n')) { const t = l.replace(/[ \t]+/g, ' ').trim(); if (t) { T.count(t); out.push({ k: 'p', text: t, ...(page ? { page } : {}) }); } } };
 
 // ── HWPX: 압축 파일 안의 Contents/section*.xml
@@ -177,9 +202,9 @@ async function readHwpx(z, T, notes) {
     kids(tb, 'tr').forEach((tr, ri) => kids(tr, 'tc').forEach((tc, ci) => {
       const a = kid(tc, 'cellAddr'), s = kid(tc, 'cellSpan'), bs = [];
       for (const p of kids(kid(tc, 'subList'), 'p')) walkP(p, bs);
-      cells.push({ t: cellText(bs), r: num(at(a, 'rowAddr'), ri), c: num(at(a, 'colAddr'), ci), rs: Math.max(1, num(at(s, 'rowSpan'), 1)), cs: Math.max(1, num(at(s, 'colSpan'), 1)), ...(bs.some((b) => b.k === 't') ? { nest: true } : {}) });
+      cells.push({ t: cellText(bs), r: num(at(a, 'rowAddr'), ri), c: num(at(a, 'colAddr'), ci), rs: Math.max(1, num(at(s, 'rowSpan'), 1)), cs: Math.max(1, num(at(s, 'colSpan'), 1)), ...subOf(bs) });
     }));
-    const t = tableOf(cells, T); if (cells.some((c) => c.nest)) t.rough = '표 안에 다른 표가 들어 있음';
+    const t = tableOf(cells, T); if (cells.some((c) => c.sub)) t.rough = '표 안에 다른 표가 들어 있음';
     if (cells.length) out.push(t);
     const cap = kid(tb, 'caption'); if (cap) for (const p of cap.getElementsByTagNameNS('*', 'p')) walkP(p, out);
   };
@@ -221,12 +246,12 @@ async function readDocx(z, T, notes) {
         const pr = kid(tc, 'tcPr'), cs = Math.max(1, num(at(kid(pr, 'gridSpan'), 'val'), 1)), vm = kid(pr, 'vMerge');
         if (vm && at(vm, 'val') !== 'restart') { const up = open.get(c); if (up) up.rs++; c += cs; continue; }
         const bs = []; body(tc, bs);
-        const x = { t: cellText(bs), r: ri, c, rs: 1, cs, ...(bs.some((b) => b.k === 't') ? { nest: true } : {}) };
+        const x = { t: cellText(bs), r: ri, c, rs: 1, cs, ...subOf(bs) };
         cells.push(x); if (vm) open.set(c, x); else open.delete(c); c += cs;
       }
       ri++;
     }
-    const t = tableOf(cells, T); if (cells.some((c) => c.nest)) t.rough = '표 안에 다른 표가 들어 있음';
+    const t = tableOf(cells, T); if (cells.some((c) => c.sub)) t.rough = '표 안에 다른 표가 들어 있음';
     if (cells.length) out.push(t);
   };
   const body = (el, out) => { for (const c of kids(el)) if (c.localName === 'p') walkP(c, out); else if (c.localName === 'tbl') table(c, out); else if (/^(?:sdt|sdtContent|ins|smartTag|customXml)$/.test(c.localName)) body(c, out); };
@@ -292,7 +317,7 @@ async function readHwp(c, T, notes) {
           let e = j + 1; while (e < end && !(rec[e].tag === T_LIST && rec[e].lv === lv)) e++;
           const o = rec[j].a, bs = [];
           paras(j + 1, e, bs);
-          if (rec[j].n >= 16) cells.push({ t: cellText(bs), c: v.getUint16(o + 8, true), r: v.getUint16(o + 10, true), cs: Math.max(1, v.getUint16(o + 12, true)), rs: Math.max(1, v.getUint16(o + 14, true)) });
+          if (rec[j].n >= 16) cells.push({ t: cellText(bs), c: v.getUint16(o + 8, true), r: v.getUint16(o + 10, true), cs: Math.max(1, v.getUint16(o + 12, true)), rs: Math.max(1, v.getUint16(o + 14, true)), ...subOf(bs) });
           if (bs.some((b) => b.k === 't')) rough = '표 안에 다른 표가 들어 있음';
           j = e;
         }
