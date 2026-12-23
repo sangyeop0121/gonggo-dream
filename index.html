@@ -344,6 +344,172 @@
     .ref-off .ed-main { grid-row: 2; }
     .ed-toc, .ed-grid:not(.ref-off) .ed-ref { position: sticky; top: 136px; max-height: calc(100vh - 152px); overflow-y: auto; }
   }
+  /* 초안 만들기 진행·결과 */
+  .as-job { margin: 10px 0; padding: 12px 14px; border: 1px solid #C9D1DF; border-left: 4px solid var(--navy); border-radius: 10px; background: #F7F8FB; overflow-wrap: anywhere; }
+  .as-job.bad { border-color: #E8B4B4; border-left-color: var(--red); background: #FFF6F6; }
+  .as-root .as-dw { margin: 0 0 10px; padding: 8px 12px 8px 28px; border-radius: 10px; background: #FFFBF2; color: var(--check); }
+  .as-re { align-items: center; margin-top: 8px; } .as-re .hot { color: var(--orange); }
+  /* 신청 양식 불러오기 */
+  .fm-root .way { margin-top: 0; }
+  .fm-root a.btn { display: inline-flex; align-items: center; text-decoration: none; }
+  .fm-drop { padding: 20px 12px; border: 2px dashed #A9B6CC; border-radius: 14px; background: #F7F8FB; text-align: center; }
+  @media (hover: none) and (pointer: coarse) { .fm-drop > p:first-child { display: none; } }
+  .fm-drop.over { border-color: var(--orange); background: #FFF6EF; }
+  .fm-pick { position: relative; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .fm-pick:focus-within { outline: 3px solid #F3A46B; outline-offset: 2px; }
+  .fm-file { margin-top: 14px; } .fm-file dd { overflow-wrap: anywhere; }
+  .fm-state { display: flex; align-items: center; gap: 8px; }
+  .fm-spin { width: 16px; height: 16px; border: 3px solid #D5DDEA; border-top-color: var(--orange); border-radius: 50%; animation: fm-spin 1s linear infinite; }
+  @keyframes fm-spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .fm-spin { animation: none; } }
+  .fm-bad { color: var(--red); }
+  .fm-err { margin-top: 14px; padding: 12px; border: 1px solid #E8B4B4; border-radius: 12px; background: #FFF6F6; }
+  .fm-err b { color: var(--red); }
+  .fm-list { margin: 0 0 12px; padding: 0; list-style: none; }
+  .fm-g { margin: 16px 0 6px !important; overflow-wrap: anywhere; }
+  .fm-it { margin-bottom: 8px; padding: 10px 12px; border: 1px solid var(--line); border-left: 4px solid var(--navy); border-radius: 10px; scroll-margin: 90px; overflow-wrap: anywhere; }
+  .fm-it.off { border-left-color: #C9D1DF; background: #F7F8FB; }
+  .fm-h label, .fm-pf, .fm-how label { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+  .fm-h label > span { min-width: 0; }
+  .fm-h input, .fm-pf input, .fm-how input { flex: none; width: 20px; height: 20px; margin-top: 2px; accent-color: var(--navy); }
+  .fm-pf { margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; background: #F0F4FA; font-size: var(--fs-s); }
+  .fm-it .hint, .fm-it .as-warn { margin: 6px 0 0 !important; }
+  .fm-acts { display: flex; flex-wrap: wrap; gap: 0 4px; margin-top: 4px; }
+  .fm-acts .lnk:disabled { opacity: .35; cursor: not-allowed; }
+  .fm-src { margin-top: 6px; padding: 8px 10px; border-radius: 10px; background: #FFFBF2; font-size: var(--fs-s); }
+  .fm-root .fm-src .txt { margin-top: 4px; padding: 0; background: none; }
+  .fm-tb { margin-top: 6px; padding: 8px 10px; border-radius: 10px; background: #F0F4FA; font-size: var(--fs-s); overflow-wrap: anywhere; }
+  .fm-raw { position: relative; max-height: 420px; overflow-y: auto; padding: 10px 12px; border-radius: 10px; background: #F7F8FB; font-size: var(--fs-s); overflow-wrap: anywhere; white-space: pre-line; }
+  .fm-raw p { margin: 0 0 6px !important; } .fm-raw .tb { padding-left: 8px; border-left: 3px solid #C9D1DF; } .fm-raw .hit { background: #FFE9D6; }
+  .fm-how { display: grid; gap: 10px; margin: 12px 0; }
+  .fm-how label { padding: 14px; border: 1.5px solid #C9D1DF; border-radius: 12px; }
+  .fm-how label:has(input:checked) { border-color: var(--navy); background: #F7F8FB; }
+  /* AI와 함께 작성하기 */
+  .ed-way { display: flex; gap: 8px; margin: 0 0 12px; }
+  .ed-way .btn { flex: 1; min-width: 0; }
+  .way { display: grid; gap: 12px; margin-top: 12px; }
+  .way button { display: block; width: 100%; padding: 16px; border: 1.5px solid #C9D1DF; border-radius: 14px; background: #fff; color: #1d2433; text-align: left; }
+  .way button:hover { border-color: var(--navy); background: #F7F8FB; }
+  .way b { display: block; margin-bottom: 4px; font-size: 1.125rem; color: var(--navy); }
+  .way ul, .as-ul { margin: 6px 0 0; padding-left: 20px; font-size: var(--fs-s); color: var(--muted); }
+  .as-demo.as-live { border-color: #7C9BD6; background: #EAF1FE; color: var(--navy); }
+  .as-try { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .as-try > div:first-child { flex: 1 1 300px; }
+  .as-root { scroll-margin-top: 136px; }
+  #wDemo .as-root { scroll-margin-top: 76px; }
+  .as-root h3 { margin: 0 0 8px; font-size: 1.0625rem; color: var(--navy); }
+  .as-root .box > h3:not(:first-child) { margin-top: 20px; }
+  .as-root h4 { margin: 12px 0 6px; font-size: var(--fs-s); color: var(--navy); }
+  .as-root .box p { margin: 0 0 8px; }
+  .as-root .hint, .as-root .none { font-size: var(--fs-s); color: var(--muted); }
+  .as-root .none { font-weight: 400; }
+  .as-root .btn-row { margin: 10px 0; }
+  .as-root .btn:disabled, .actions .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .as-root .field { margin-bottom: 14px; }
+  .as-root .field textarea { min-height: 76px; }
+  .as-root textarea[readonly] { background: #F7F8FB; }
+  .as-root .txt, .as-past .txt { white-space: pre-line; padding: 8px 10px; border-radius: 10px; background: #F7F8FB; font-size: .9375rem; }
+  .as-root textarea { scroll-margin: 140px 0 90px; }
+  .as-demo2 { margin: 0 0 12px; }
+  .as-demo { position: sticky; top: 72px; z-index: 8; margin: 12px 0 8px; padding: 8px 14px; border: 1.5px solid #E6B85C; border-radius: 12px; background: var(--check-bg); color: var(--check); font-size: var(--fs-s); font-weight: 600; }
+  .as-top { padding: 12px 16px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+  .as-steps { display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; }
+  .as-steps li { flex: 1; min-width: 0; }
+  .as-steps button { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; padding: 0 4px; border: 0; border-radius: 10px; background: none; color: var(--muted); font-size: var(--fs-s); font-weight: 600; }
+  .as-steps button:hover { background: var(--bg); }
+  .as-steps .no { flex: none; width: 24px; height: 24px; line-height: 24px; border-radius: 50%; background: var(--bad-bg); text-align: center; font-weight: 700; }
+  .as-steps [aria-current] { color: var(--navy); font-weight: 800; }
+  .as-steps [aria-current] .no { background: var(--navy); color: #fff; }
+  .as-prog { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin-top: 8px; font-size: var(--fs-s); color: var(--muted); }
+  .as-prog b { color: var(--navy); }
+  .as-bar { height: 6px; margin-top: 6px; border-radius: 6px; background: var(--bad-bg); overflow: hidden; }
+  .as-bar i { display: block; height: 100%; background: var(--orange); }
+  .as-body > .box, .as-body > .hint, .as-tabs { margin-top: 12px; }
+  .as-dl { margin: 0; }
+  .as-row { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 4px 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .as-row:first-child { border-top: 0; }
+  .as-row dt { font-size: var(--fs-s); font-weight: 700; color: var(--navy); }
+  .as-row dd { margin: 0; min-width: 0; }
+  .as-row .txt { padding: 0; background: none; }
+  .as-row small { color: var(--muted); }
+  .as-load { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+  .as-tabs { border-bottom: 1px solid var(--line); }
+  .as-qn { font-size: var(--fs-s); color: var(--muted); }
+  .as-qt { display: block; margin: 4px 0 10px; font-size: 1.125rem; font-weight: 800; line-height: 1.5; color: var(--navy); }
+  .as-q textarea, .part textarea { display: block; width: 100%; min-height: 110px; font: inherit; line-height: 1.7; padding: 10px 12px; border: 1.5px solid #C9D1DF; border-radius: 10px; resize: vertical; field-sizing: content; }
+  .as-q .err { color: var(--red); font-size: var(--fs-s); font-weight: 600; }
+  .as-eg { padding: 10px 12px; border-radius: 10px; background: #F0F4FA; font-size: var(--fs-s); }
+  .as-warn { margin: 6px 0 0; font-size: var(--fs-s); font-weight: 600; color: var(--check); }
+  .as-done { margin: 0; padding: 0; list-style: none; }
+  .as-done li { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .as-done li > span { min-width: 0; }
+  .as-done li:first-child { border-top: 0; }
+  .as-done .lnk { flex: none; }
+  .as-g > summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; min-height: 44px; margin: -8px 0; cursor: pointer; list-style: none; }
+  .as-g > summary::-webkit-details-marker { display: none; }
+  .as-g[open] > summary { margin-bottom: 12px; }
+  .as-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0 12px; }
+  .as-opts label { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+  .as-opts input, .part input[type=checkbox] { flex: none; width: 20px; height: 20px; accent-color: var(--navy); }
+  .as-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .as-chips .btn { font-size: var(--fs-s); font-weight: 600; }
+  .as-cmp { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 16px; }
+  .part { margin-bottom: 8px; padding: 10px 12px; border: 1px solid var(--line); border-left: 4px solid var(--info); border-radius: 10px; }
+  .part.chk { border-left-color: #D79A2B; background: #FFFBF2; }
+  .part.miss { border-left-color: #A9B0BC; background: #F7F8FB; }
+  .part label { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+  .part-f { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin-top: 4px; padding-left: 30px; }
+  .as-root .as-note { margin: 4px 0 0; padding-left: 30px; font-size: var(--fs-s); color: var(--check); }
+  .md.as-miss { color: var(--bad); background: var(--bad-bg); }
+  .as-key { display: flex; flex-wrap: wrap; gap: 6px; }
+  .basis-box { margin-top: 6px; padding: 10px 12px; border-radius: 10px; background: #F0F4FA; font-size: var(--fs-s); }
+  .basis-box > div + div { margin-top: 10px; padding-top: 10px; border-top: 1px solid #D5DDEA; }
+  .basis-box q { display: block; margin: 4px 0; font-weight: 600; }
+  .basis-box small { color: var(--muted); }
+  .as-cmp.one { grid-template-columns: minmax(0, 1fr); }
+  .basis-box .bs-w { margin: 0; }
+  .as-tool { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; }
+  .as-tool select { flex: 0 1 260px; min-width: 0; min-height: 44px; padding: 0 10px; border: 1.5px solid #C9D1DF; border-radius: 10px; background: #fff; font: inherit; font-size: var(--fs-s); }
+  .pt-menu { margin-top: 6px; padding-top: 4px; border-top: 1px solid var(--line); }
+  .pt-menu .field textarea { min-height: 60px; }
+  .lnk.danger-t { color: var(--red); }
+  .lnk:disabled { opacity: .4; cursor: not-allowed; }
+  .df { white-space: pre-wrap; overflow-wrap: anywhere; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; line-height: 1.7; }
+  .as-root ins { background: #E3F1E6; text-decoration: underline; text-decoration-color: #2E7D46; text-underline-offset: 3px; }
+  .as-root del { background: #FBE9E7; color: var(--muted); }
+  dialog.ask:has(#askMore:not([hidden])) { width: 92vw; max-width: min(680px, 94vw); }
+  #askMore { margin-bottom: 14px; } #askMore .df { max-height: 42vh; overflow-y: auto; }
+  .fin-tabs { flex-wrap: wrap; margin: 0 0 12px; }
+  .fin-sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0 0 8px; padding: 0; list-style: none; }
+  .fin-sum li { padding: 10px; border: 1px solid var(--line); border-radius: 12px; text-align: center; }
+  .fin-sum b { display: block; font-size: var(--fs-l); color: var(--navy); } .fin-sum .bad b { color: var(--orange); }
+  .fin-sum span { font-size: var(--fs-s); color: var(--muted); }
+  .fin-g { margin-top: 18px; } .fin-g .as-ul { margin: 0; padding-left: 1.2em; font-size: var(--fs-s); color: var(--muted); }
+  .fin-why { font-size: var(--fs-s); color: var(--check); } .fin-ok .fin-why { color: var(--muted); }
+  .fin-b { flex: none; display: flex; flex-direction: column; align-items: flex-end; } .fin-pre { white-space: pre-line; }
+  .fin-doc { margin-top: 12px; padding: 24px; border: 1px solid var(--line); border-radius: 12px; background: #fff; box-shadow: 0 2px 10px rgba(27,42,74,.06); }
+  .fin-doc h2 { margin: 0 0 18px; } .fin-doc section + section { margin-top: 22px; }
+  .fin-t { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.8; }
+  .fin-f { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; border-top: 1px dashed var(--line); }
+  .as-nav { position: sticky; bottom: 0; z-index: 9; display: flex; gap: 8px; margin-top: 16px; padding: 10px 0; background: var(--bg); }
+  .as-nav .btn { min-height: 48px; }
+  .as-nav .primary { flex: 1; }
+  .as-past { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .as-past .btn { margin-top: 8px; }
+  .it-set textarea { min-height: 60px; }
+  .it-set select { min-height: 44px; width: 100%; padding: 0 8px; border: 1.5px solid #C9D1DF; border-radius: 10px; background: #fff; }
+  @media (max-width: 720px) {
+    .as-demo { top: 60px; padding: 6px 12px; }
+    .as-steps button { flex-direction: column; gap: 2px; min-height: 56px; font-size: .6875rem; line-height: 1.2; }
+    .as-cmp { grid-template-columns: minmax(0, 1fr); }
+    .as-row { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+    .as-top { padding: 10px 8px; } .as-prog, .as-bar { margin-left: 6px; margin-right: 6px; }
+    .part-f { padding-left: 0; }
+    .fin-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fin-doc { padding: 14px; }
+    .fin .as-done li { flex-direction: column; } .fin-b { flex-direction: row; align-self: flex-end; }
+    .as-tool .btn, .as-tool select { flex: 1 1 100%; }
+    .as-q .btn-row .btn { flex: 1 1 45%; padding: 0 8px; }
+  }
   @media (max-width: 1099px) { .ed-bar { top: 56px; } .ed-clash { top: 118px; } }
   @media (max-width: 720px) {
     .ed-bar { flex-wrap: wrap; gap: 6px 10px; padding: 6px 0; }
@@ -441,6 +607,7 @@
   .saved { position: fixed; right: 12px; bottom: 12px; font-size: var(--fs-s); background: var(--navy); color: #fff; padding: 4px 10px; border-radius: 8px; opacity: .88; z-index: 31; }
   .saved[hidden] { display: none; }
   .saved.bad { background: var(--red); opacity: 1; }
+  body:has([data-pane="write"]:not([hidden]) > div:not([hidden]) .as-root:not([hidden]) .as-nav) .saved:not(.bad) { display: none; } /* 아래 고정 단추를 가리지 않게. 저장 상태는 위에 보인다 */
   .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: 56px; background: #1d2433; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: var(--fs-s); z-index: 60; max-width: 90vw; }
   .toast[hidden] { display: none; }
   .toast.bad { background: var(--red); }
@@ -810,6 +977,8 @@
   <div data-pane="write" hidden>
     <div id="wPick">
       <div class="box" id="pkGo"></div>
+      <div class="box as-try"><div><b>AI와 함께 쓰는 흐름 미리 체험하기</b><br><span class="none">가상 회사·청년 자료로 질문, 근거 확인, 초안 반영까지 눌러 볼 수 있습니다. 저장되지 않습니다.</span></div><div class="btn-row"><button type="button" class="btn ghost" data-try="기업">가상 기업으로 체험</button><button type="button" class="btn ghost" data-try="청년">가상 청년으로 체험</button></div></div>
+      <div class="box as-try"><div><b>실제 Gemini AI로 가상 지원서 써 보기</b> <span class="md v" id="lvTag"></span><br><span class="none">위 체험은 미리 써 둔 예시를 보여 주고, 이 체험은 AI가 그때그때 새로 씁니다. 가상 자료만 보내며 시연용 접근 코드가 필요합니다.</span></div><div class="btn-row"><button type="button" class="btn ghost" data-live="기업">가상 기업으로 AI 체험</button><button type="button" class="btn ghost" data-live="청년">가상 청년으로 AI 체험</button></div></div>
       <div class="box pk">
         <h2>누구의 지원서를 어떤 공고에 쓸까요</h2>
         <div class="row2"><div class="field"><label for="pkWho">작성 대상 프로필</label><select id="pkWho"></select></div>
@@ -820,6 +989,7 @@
       <div class="basis" id="pkBasis"></div>
       <div class="list alone" id="pkList"></div>
     </div>
+    <div id="wDemo" hidden></div>
     <div id="wEdit" hidden></div>
   </div>
 
@@ -903,6 +1073,7 @@
   <h2 id="askTitle"></h2>
   <p id="askMsg"></p>
   <div class="field" id="askPickBox" hidden><label for="askPick" id="askPickLbl">기업 프로필</label><select id="askPick"></select><div class="hint" id="askNote"></div></div>
+  <div id="askMore" class="as-root" hidden></div>
   <div class="btn-row" id="askBtns"></div>
 </dialog>
 
@@ -921,7 +1092,16 @@
 import { judgeAll } from './judge.js';
 import { judgePeople, STATUSES, SCHOOLS, WORKS, INCOMES, MEDIANS, UNKNOWN, condName } from './people.js'; // 청년 판정(기업 판정과 따로)
 import { isDate, endTime, endMs, curDue, alertItems, alertOn, applyAlerts, readAlerts, dropAlert, setAlert } from './alerts.js'; // 스크랩한 공고의 마감 계산·알림
-import { APP_STATUS, TITLE_MAX, ITEM_TITLE_MAX, LIMIT_MAX, basicOf, isBasicInfo, newItem, missingBasics, countText, readLimit, readQuestions, wholeText, appsOf, findApp, statusOf, ownerOfApp, checkApps, newApp, addApp, putApp, copyItems, leaveProfile } from './apps.js'; // 지원서 양식·저장 규칙
+import { APP_STATUS, TITLE_MAX, ITEM_TITLE_MAX, LIMIT_MAX, basicOf, isBasicInfo, newItem, missingBasics, countText, readLimit, readQuestions, wholeText, FORMS, FORM_KEYS, basicItems, isApp, appsOf, findApp, statusOf, ownerOfApp, checkApps, newApp, addApp, putApp, copyItems, leaveProfile } from './apps.js'; // 지원서 양식·저장 규칙
+import { STEPS, newAssist, openAssist, canAssist, detailText, detailCount, putDetail, measure, byOf, BY_NAME, ITEM_ST, itemSrc, SRC_NAME, keepPast, pastOf, noticePieces } from './assist.js'; // AI와 함께 작성하기: 저장 규칙
+import { makeAssistView } from './assist-view.js'; // AI와 함께 작성하기: 화면
+import { makeFinal } from './assist-final.js'; // 제출 전 점검·제출용 본문
+import { serverState, serverSend } from './ai-client.js'; // 지원서 AI 요청·응답 검사(주소가 없으면 보내지 않는다)
+import { AI_SERVER } from './ai-config.js';
+import { makeFormView } from './form-view.js'; // 신청 양식 불러오기: 파일 읽기(form-read.js)·항목 나누기(form-items.js)·확인 화면
+import { demoApp, demoSend } from './assist-demo.js'; // 가상 데이터 체험
+import { liveApp } from './assist-live.js'; // 실제 AI 체험(가상 자료만)
+import { makeLive } from './assist-live-view.js';
 
 // ───────── 기본 값
 // data: 사용자 데이터 저장함(백업·복원 대상). user는 v0.6.7까지, company·my는 v0.6까지 쓰던 이름(처음 열 때 data로 옮기고 원본은 그대로 둠)
@@ -998,7 +1178,7 @@ function showSaved() {
 //   noticeKey = '출처:공고번호'. profileId가 null이면 '미지정'. 모르는 항목은 지우지 않고 그대로 둔다
 //   scraps[].due · alerts{} : 마감일 변경과 알림. 모양은 alerts.js에 적어 둔다
 //   apps[] : 지원서. 모양은 apps.js에 적어 둔다
-//   profiles[] { id(바뀌지 않음), mode, order(표시 순서), info, nameNo?(이름이 없을 때의 번호), sample? }
+//   profiles[] { id(바뀌지 않음), mode, order(표시 순서), info, nameNo?(이름이 없을 때의 번호), sample?, detail?(지원서에 되풀이해 쓰는 상세정보. assist.js) }
 //   scraps[].saves[] { mode, profileId, demoId?(가상 회사), savedAt, moved? } : 공고 하나에 기업마다 하나씩
 //   checks[] { noticeKey, profileId, itemId, text, done, ctx?, moved?[{ from, done, text, checkedAt, kept? }] } : moved는 다른 기업에서 옮겨 온 기록
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -3356,8 +3536,8 @@ async function deleteProfile(pid) {
   const scraps = doc.scraps.filter((x) => isScrap(x) && x.saves.some((s) => ownerOfSave(s) === pid));
   const checks = doc.checks.filter((x) => isObj(x) && x.profileId === pid && (x.done || x.moved?.length));
   const docs = appsOf(doc).filter((a) => a.profileId === pid);
-  const has = scraps.length + checks.length + docs.length > 0;
-  const head = `삭제할 ${noun === '기업' ? '기업' : '프로필'}: ${name}\n연결된 스크랩 공고 ${scraps.length}건${isPeople() ? '' : ` · 점검표 기록 ${checks.length}개`} · 지원서 ${docs.length}개`;
+  const has = scraps.length + checks.length + docs.length > 0, more = detailCount(p, m);
+  const head = `삭제할 ${noun === '기업' ? '기업' : '프로필'}: ${name}\n연결된 스크랩 공고 ${scraps.length}건${isPeople() ? '' : ` · 점검표 기록 ${checks.length}개`} · 지원서 ${docs.length}개${more ? `\n지원서용 상세정보 ${more}개(프로필과 함께 삭제됩니다)` : ''}`;
   const how = await ask(`${noun} 프로필을 삭제할까요?`, `${head}\n\n삭제하면 되돌릴 수 없습니다. 필요하면 먼저 [설정 및 데이터 관리]에서 백업해 두세요.${has && !others.length ? `\n옮길 다른 ${noun} 프로필이 없어 자료를 옮길 수 없습니다.` : ''}${docs.length ? `\n\n지원서를 보관하면 글은 [내 지원서]에 그대로 남고, 스크랩${isPeople() ? '' : '·점검표'}만 함께 삭제됩니다. 다른 프로필로 옮기면 스크랩${isPeople() ? '' : '·점검표'}·지원서가 모두 옮겨집니다.` : ''}`,
     docs.length ? [{ id: 'keep', label: '지원서는 보관하고 프로필 삭제', cls: 'primary' }, { id: 'move', label: '다른 프로필로 모두 옮기고 삭제', disabled: !others.length }, { id: 'drop', label: '지원서까지 함께 삭제', cls: 'danger' }, CANCEL] : [...(has ? [{ id: 'move', label: '다른 프로필로 자료 옮기고 삭제', cls: 'primary', disabled: !others.length }] : []), { id: 'drop', label: has ? '자료도 함께 삭제' : '삭제', cls: 'danger' }, CANCEL]);
   if (how !== 'move' && how !== 'drop' && how !== 'keep') return;
@@ -3585,6 +3765,7 @@ function dueLabel(v) {
   const d = daysLeft({ applyEnd: v.due.end });
   return `${bits.join('')}<span class="due${d <= 1 ? ' now' : d <= 3 ? ' urgent' : ''}">${d === 0 ? '오늘 마감' : `D-${d}`}</span>`;
 }
+const leftText = (v) => { if (v.state === '마감') return '마감됨'; if (!v.due?.end) return ''; const d = daysLeft({ applyEnd: v.due.end }); return d === 0 ? '오늘 마감' : `D-${d}`; };
 function scrapCard(v) {
   const period = v.due?.text || [v.start, v.due?.end].filter(Boolean).join(' ~ ') || '적혀 있지 않음';
   return `<article class="row" role="button" tabindex="0" data-scrap="${esc(v.id)}" aria-label="${esc(v.title)} — 눌러서 자세히 보기">
@@ -3838,16 +4019,18 @@ const DIFFS = [['title', '공고명'], ['start', '시작일'], ['end', '마감�
 function appView(a) {
   const id = appId(a), p = POOL[a.mode], n = p?.by.get(id) ?? null, was = isObj(a.notice) ? a.notice : {}, virtual = isVirtual(id);
   const now = n && !n.unconfirmed ? snapOf(n, p.data) : null, use = now ?? was, notes = [];
+  let changed = [];
   const due = { end: isDate(use.end) ? use.end : null, text: String(use.period ?? ''), state: use.state ?? null }, state = scrapState(due, use.start);
   if (p?.stale) notes.push('최신 공고를 읽지 못했습니다. 최신 내용인지 확인할 수 없습니다.');
   else if (n?.unconfirmed) notes.push('공고 내용이 바뀌었는지 확인하는 중이라 작성 당시 정보로 보여 줍니다.');
   else if (p && !n) notes.push(virtual && !p.data.virtual ? '가상 공고였습니다. 실제 공고가 연결되어 목록에서 빠졌습니다. 작성 당시 정보로 보여 줍니다.' : state === '마감' ? '신청이 끝나 공고 목록에서 빠졌습니다. 작성 당시 정보로 보여 줍니다.' : '지금 공고 목록에 없습니다. 마감됐는지는 확인되지 않았습니다. 작성 당시 정보로 보여 줍니다.');
   else if (now) {
     const diff = DIFFS.filter(([k]) => String(now[k] ?? '').trim() !== String(was[k] ?? '').trim());
+    changed = diff.filter(([k]) => k !== 'period' || diff.length === 1).map(([, t]) => t);
     if (diff.length) notes.push(`작성 당시와 달라진 공고 내용: ${diff.filter(([k]) => k !== 'period' || diff.length === 1).map(([k, t]) => (k === 'end' ? `마감일(${was.end ? longDay(was.end) : '날짜 없음'} → ${now.end ? longDay(now.end) : '날짜 없음'})` : t)).join(', ')}. 지원서에 쓴 내용은 바꾸지 않았습니다.`);
   }
   if (state === '마감') notes.unshift('신청이 마감된 공고입니다. 지원서는 계속 보고 고치고 복사할 수 있습니다.');
-  return { a, id, mode: a.mode, n, due, start: use.start ?? null, state, notes, virtual, use, was, asOf: now ? p.data.updatedAt : was.asOf, title: use.title ?? `공고번호 ${id}`, agency: use.agency ?? '', url: safeUrl(use.url ?? was.url), who: appWho(a) };
+  return { a, id, mode: a.mode, n, known: !!now && !p?.stale, diff: changed, due, start: use.start ?? null, state, notes, virtual, use, was, asOf: now ? p.data.updatedAt : was.asOf, title: use.title ?? `공고번호 ${id}`, agency: use.agency ?? '', url: safeUrl(use.url ?? was.url), who: appWho(a) };
 }
 
 // ── 만들기
@@ -3864,7 +4047,20 @@ async function startApp({ mode, owner, id, notice }) { // 같은 프로필·공�
   }
   const base = `${clip(notice.title || '공고', 80)} 지원서`, titles = appsOf(doc).map((a) => a.title);
   let title = base; for (let i = 2; titles.includes(title); i++) title = `${base} (${i})`;
-  await makeApp({ mode, owner, noticeKey: key, notice, title });
+  const way = await askWay();
+  if (way) await makeApp({ mode, owner, noticeKey: key, notice, title, assist: way === 'ai' ? newAssist('ai') : undefined });
+}
+// 작성 방식 고르기: 직접 쓰기 | AI와 함께(지금은 준비 단계까지). 닫으면 만들지 않는다
+function askWay() {
+  return new Promise((done) => {
+    let way = null;
+    openSheet('app-way', '어떻게 작성할까요', `<div class="way"><button type="button" data-way="self"><b>직접 작성하기</b>항목마다 내가 바로 씁니다.<ul><li>기본 양식 또는 실제 신청서의 질문으로 쓰기</li><li>쓰는 대로 자동 저장</li></ul></button>
+      <button type="button" data-way="ai"><b>AI와 함께 작성하기 <span class="md v">AI 글 생성은 준비 중</span></b>공고 확인부터 초안 검토까지 5단계로 준비합니다.<ul><li>저장된 프로필을 다시 쓰고, 부족한 정보만 질문으로 채우기</li><li>지금은 AI가 글을 쓰지 않고, 어디로도 보내지 않습니다</li></ul></button></div>
+      <p class="none">나중에 언제든 바꿀 수 있고, 쓴 내용은 그대로 남습니다.</p>`);
+    for (const b of $('sheetBody').querySelectorAll('[data-way]')) b.addEventListener('click', () => { way = b.dataset.way; closeSheet(); });
+    const seen = new MutationObserver(() => { if (S.sheet === 'app-way') return; seen.disconnect(); done(way); });
+    seen.observe($('sheetBg'), { attributes: true, attributeFilter: ['hidden'] });
+  });
 }
 async function makeApp(x) { // 저장까지 된 것을 확인한 뒤에 연다
   const app = newApp({ newId, profileName: ownerName(S.doc, x.owner, x.mode), now: new Date().toISOString(), ...x });
@@ -3923,6 +4119,8 @@ $('pkQ').addEventListener('input', (e) => { PK.q = e.target.value; PK.max = 20; 
 $('wPick').addEventListener('click', (e) => {
   const go = e.target.closest('[data-app-go]')?.dataset.appGo, to = e.target.closest('[data-go]')?.dataset.go;
   if (go) { openApp(go); return; }
+  if (e.target.closest('[data-live]')) { openDemo(e.target.closest('[data-live]').dataset.live, true); return; }
+  if (e.target.closest('[data-try]')) { openDemo(e.target.closest('[data-try]').dataset.try); return; }
   if (e.target.closest('[data-app-all]')) { showView('docs'); return; }
   if (e.target.closest('[data-pk-more]')) { PK.max += 20; renderPick(); return; }
   if (to === 'pk:all') { PK.scope = 'all'; renderPick(); return; }
@@ -3952,19 +4150,21 @@ async function openApp(id) {
   const a = findApp(docNow(), id);
   if (!a) { toast('삭제된 지원서입니다.', true); renderDocs(); return false; }
   loadEd(a);
+  closeDemo();
   delete scrollKeep.write;
   if (S.view === 'write') window.scrollTo({ top: 0 }); else showView('write');
   await poolFor(a.mode);
   if (ED?.id === id) drawEdHead();
   return true;
 }
-function loadEd(a) {
-  ED = { id: a.id, rev: a.rev, mine: [], app: copyOf(a), dirty: false, err: null, at: a.updatedAt, timer: null, since: 0 };
+function loadEd(a, ai = ED?.id === a.id ? ED.ai : a.assist?.way === 'ai') { // ai: 'AI와 함께 작성하기' 화면으로 볼지
+  AV.stop(a.id); const fm = ED?.id === a.id && !!ED.fm; fmView?.stop(); fmView = null;
+  ED = { ai, fm, id: a.id, rev: a.rev, mine: [], app: copyOf(a), dirty: false, err: null, at: a.updatedAt, timer: null, since: 0 };
   keepOpen();
   drawEd();
 }
-function keepOpen() { try { if (ED) sessionStorage.setItem(ED_KEY, JSON.stringify({ id: ED.id, here: S.view === 'write' })); else sessionStorage.removeItem(ED_KEY); } catch { /* 없어도 된다 */ } }
-function closeEd() { if (!ED) return; clearTimeout(ED.timer); ED = null; keepOpen(); $('wEdit').hidden = true; $('wEdit').innerHTML = ''; $('wPick').hidden = false; renderPick(); }
+function keepOpen() { try { if (ED) sessionStorage.setItem(ED_KEY, JSON.stringify({ id: ED.id, ai: ED.ai, here: S.view === 'write' })); else sessionStorage.removeItem(ED_KEY); } catch { /* 없어도 된다 */ } }
+function closeEd() { if (!ED) return; clearTimeout(ED.timer); AV.stop(); ED = null; asView = null; fmView?.stop(); fmView = null; keepOpen(); $('wEdit').hidden = true; $('wEdit').innerHTML = ''; $('wPick').hidden = false; renderPick(); }
 function drawEd() {
   const a = ED.app, wide = matchMedia('(min-width: 1100px)').matches;
   $('wPick').hidden = true; $('wEdit').hidden = false;
@@ -3972,12 +4172,15 @@ function drawEd() {
     <div class="ed-bar"><div class="ed-name"><label class="sr" for="edTitle">지원서 제목</label><input type="text" id="edTitle" maxlength="${TITLE_MAX}" placeholder="지원서 제목" autocomplete="off"></div>
       <span class="ed-state" id="edState"></span><button type="button" class="btn primary" id="edSave">저장</button></div>
     <div class="ed-clash" id="edClash" role="alert" hidden></div>
-    <p class="privacy">공고드림에서 제공하는 작성용 기본 양식입니다. 실제 제출 전 해당 공고의 공식 신청 양식을 확인해 주세요.<br>작성 내용은 이 브라우저에만 저장되며 어디로도 보내지 않습니다. 중요한 지원서는 [설정 및 데이터 관리]에서 백업해 두세요.</p>
+    <div class="ed-way" role="group" aria-label="작성 방식"><button type="button" class="btn ghost" data-ed="self">직접 작성</button><button type="button" class="btn ghost" data-ed="ai"></button></div>
+    <div id="fmRoot" class="as-root fm-root" hidden></div>
+    <div id="asRoot" class="as-root" hidden></div>
+    <div id="edSelf"><p class="privacy">${formSay(a)}<br>작성 내용은 이 브라우저에만 저장되며 어디로도 보내지 않습니다. 중요한 지원서는 [설정 및 데이터 관리]에서 백업해 두세요.</p>
     <div class="ed-grid" id="edGrid">
       <details class="ed-side ed-toc" id="edToc"${wide ? ' open' : ''}><summary><span>작성 항목 <span class="none" id="edDone"></span></span><span class="arrow">▸</span></summary><nav aria-label="작성 항목 목차" id="edNav"></nav></details>
       <details class="ed-side ed-ref" id="edRef"${wide ? ' open' : ''}><summary><span>공고 참고사항</span><span class="arrow">▸</span></summary><div id="edRefBody"></div></details>
       <div class="ed-main">
-        <div class="btn-row ed-tools"><button type="button" class="btn ghost" data-ed="import">프로필에서 불러오기</button><button type="button" class="btn ghost" data-ed="copyall">전체 내용 복사</button><button type="button" class="btn ghost" data-ed="prune">빈 기본 항목 지우기</button></div>
+        <div class="btn-row ed-tools"><button type="button" class="btn ghost" data-ed="form">신청 양식 불러오기</button>${formBefore(a) ? '<button type="button" class="btn ghost" data-ed="formback">양식 바꾸기 전으로</button>' : ''}<button type="button" class="btn ghost" data-ed="import">프로필에서 불러오기</button><button type="button" class="btn ghost" data-ed="copyall">전체 내용 복사</button><button type="button" class="btn ghost" data-ed="check">제출 전 점검</button><button type="button" class="btn ghost" data-ed="out">제출용 본문 미리보기</button><button type="button" class="btn ghost" data-ed="prune">빈 기본 항목 지우기</button></div>
         <p class="hint">모든 항목은 선택입니다. 필요 없는 항목은 비워 두거나 지워도 됩니다.</p>
         <div id="edItems"></div>
         <section class="box ed-add" aria-labelledby="h-add"><h2 id="h-add">작성 항목 추가</h2>
@@ -3990,12 +4193,160 @@ function drawEd() {
             <div class="inline"><label><input type="checkbox" id="addSplit" checked> 한 줄마다 항목 하나로 나누기</label></div>
             <button type="button" class="btn ghost" data-ed="paste">질문 추가</button><p class="hint">'500자 이내'처럼 적힌 글자 수는 제한으로 함께 넣습니다. 맞는지 확인해 주세요.</p></div></details>
         </section>
-      </div></div>`;
+      </div></div></div>`;
   $('edTitle').value = a.title;
   $('edRef').addEventListener('toggle', () => $('edGrid')?.classList.toggle('ref-off', !$('edRef').open));
-  drawEdHead(); drawItems(); edState();
+  asView = null; drawEdHead(); drawItems(); edState(); drawWay(); if (ED.fm) openFm();
 }
+// ── AI와 함께 작성하기: 같은 지원서를 단계별 화면으로 본다. 저장·충돌 확인은 직접 작성과 같은 길을 쓴다
+let asView = null, demoView = null;
+const AV = makeAssistView({ $, esc, clip, toast, ask, openSheet, closeSheet, get CANCEL() { return CANCEL; }, newId, grow: (t) => grow(t), stamp: (t) => stamp(t), stClass: ST_CLASS, final: (W, tab) => FN.open(W, tab) });
+const FN = makeFinal({ $, esc, clip, toast, ask, openSheet, closeSheet, get CANCEL() { return CANCEL; }, copyText: (t) => copyText(t), stamp: (t) => stamp(t) });
+function drawWay() {
+  const a = ED.app, ok = canAssist(a), on = ED.ai && ok;
+  if (ED.ai && !ok) toast('더 새로운 버전에서 준비한 내용이라 열 수 없습니다. 원본은 그대로 두었습니다.', true);
+  ED.ai = on; if (ED.fm) return;
+  for (const [k, v] of [['self', !on], ['ai', on]]) document.querySelector(`.ed-way [data-ed="${k}"]`).setAttribute('aria-pressed', String(v));
+  document.querySelector('.ed-way [data-ed="ai"]').textContent = a.assist && ok ? `AI와 함께 작성 · ${a.assist.step}/${STEPS.length}단계` : 'AI와 함께 작성';
+  $('edSelf').hidden = on; $('edHead').hidden = on; $('asRoot').hidden = !on;
+  if (!on) { asView = null; return; }
+  if (asView) asView.draw(); else asView = AV.mount($('asRoot'), edWork());
+}
+const edNow = () => ({ ...ED.app, ...(({ profileId, demoId, kept }) => ({ profileId, demoId, kept }))(findApp(S.doc, ED.id) ?? ED.app) }); // 누구의 지원서인지는 늘 저장본을 따른다
+function edWork() {
+  return { demo: false, ai: { on: serverState() === 'on', company: AI_SERVER.company, keep: AI_SERVER.keep, send: serverSend }, get app() { return ED?.app; }, who: () => appWho(edNow()), ctx: () => assistCtx(edNow()), redraw: () => asView?.draw(),
+    save: (items) => { if (items) drawItems(); touch(); if (ED.app.assist) document.querySelector('.ed-way [data-ed="ai"]').textContent = `AI와 함께 작성 · ${ED.app.assist.step}/${STEPS.length}단계`; },
+    putDetail: (picks) => { // 결과: true | 'part'(다른 창에서 바뀜) | 실패 안내 글
+      const pid = whoLive(edNow()), ok = saveSafe((d) => putDetail(d, pid, picks, new Date().toISOString())), p = profileOf(S.doc, pid);
+      return !ok ? FAIL_MSG : picks.every((x) => detailText(p, x.key) === x.text) ? true : 'part';
+    },
+    go: async (to, app) => {
+      if (to === 'write') setWay(false);
+      else if (to === 'form') openFm();
+      else if (to === 'item') { setWay(false); const t = $(`t-${app}`); t?.closest('.it').scrollIntoView({ block: 'start' }); t?.focus({ preventScroll: true }); }
+      else if (to === 'items') { setWay(false); $('h-add').closest('section').scrollIntoView({ block: 'start' }); $('addTitle').focus({ preventScroll: true }); toast('항목을 고친 뒤 위의 [AI와 함께 작성]을 누르면 이어집니다.'); }
+      else if (to === 'demo' || to === 'live') { const m = ED.app.mode; if (await leaveEd()) { closeEd(); openDemo(m, to === 'live'); } }
+      else if (to === 'fork') forkEd(app, '초안 반영');
+    } };
+}
+// ── 신청 양식 불러오기: 확인한 항목만 지원서에 넣는다. 바꾸기 직전 상태(before)를 한 번 남긴다
+let fmView = null;
+const FV = makeFormView({ $, esc, clip, toast, ask, newId, get CANCEL() { return CANCEL; } });
+const formFiles = (a) => (Array.isArray(a.form?.files) ? a.form.files.filter((f) => isObj(f) && typeof f.name === 'string') : []);
+const formExtra = (a) => (Array.isArray(a.form?.extra) ? a.form.extra.filter((x) => isObj(x) && typeof x.text === 'string') : []);
+const formBefore = (a) => (isObj(a.before) && isObj(a.before.form) && isApp({ ...a, items: a.before.items }) ? a.before : null);
+const formSay = (a) => (a.form?.kind === 'file' ? `사용자가 불러온 양식${formFiles(a).length ? `(${esc(formFiles(a).map((f) => clip(f.name, 60)).join(', '))})` : ''}의 항목입니다. 공식 양식인지는 앱이 확인하지 않았습니다. 제출 전 공고 원문의 양식과 비교해 주세요.` : a.form?.kind === 'user' ? '사용자가 직접 넣은 항목으로 쓰는 지원서입니다. 제출 전 해당 공고의 공식 신청 양식과 비교해 주세요.' : '공고드림에서 제공하는 작성용 기본 양식입니다. 실제 제출 전 해당 공고의 공식 신청 양식을 확인해 주세요.');
+function formFacts(a) { // 양식의 기본정보 칸에 넣을 수 있는 프로필 값. 민감할 수 있는 정보와 별칭은 넣지 않는다
+  const facts = profileFacts(a);
+  if (!facts) return [];
+  return isPeople(a.mode) ? facts.filter((f) => !f.hide).map((f) => ({ pk: `y:${f.k}`, value: f.value })) : [...facts, ...siteFact(a)].map((f) => ({ pk: f.key, value: f.value }));
+}
+function siteFact(a) { // 추가 사업장: 프로필에 적어 둔 곳만. '없음'도 사용자가 고른 답이다
+  const o = whoLive(a), x = (o?.startsWith('demo:') ? S.companies.find((c) => c.id === o.slice(5)) : profileOf(S.doc, o)?.info)?.extraSites;
+  const value = x?.status === 'no' ? '없음' : x?.status === 'yes' && Array.isArray(x.list) ? x.list.map(siteLabel).join('\n') : '';
+  return value ? [{ key: 'biz:sites', label: '추가 사업장', value }] : [];
+}
+function openFm() {
+  if (!ED) return;
+  ED.fm = true;
+  const a = edNow(), form = (it) => ({ key: null, group: it.group, title: it.title, limit: it.limit ?? null, ...Object.fromEntries(FORM_KEYS.filter((k) => it[k] != null).map((k) => [k, copyOf(it[k])])) });
+  const others = () => appsOf(S.doc).filter((x) => x.id !== ED.id && x.mode === a.mode).map((x) => ({ id: x.id, title: x.title, form: { kind: x.form?.kind === 'file' ? 'file' : 'user', files: formFiles(x), extra: formExtra(x) }, fields: x.items.filter((it) => itemSrc(it) !== 'basic').map(form) })).filter((x) => x.fields.length).map((x) => ({ ...x, n: x.fields.length }));
+  showFm(true);
+  fmView = FV.mount($('fmRoot'), { get app() { return ED.app; }, url: appView(a).url, facts: () => formFacts(a), others,
+    basics: () => basicItems(a.mode, newId).map(({ key, group, title, limit }) => ({ key, group, title, limit })),
+    used: (hash) => { const x = appsOf(S.doc).filter((y) => formFiles(y).some((f) => f.hash === hash)); return x.length ? { here: x.some((y) => y.id === ED?.id), title: x[0].title } : null; },
+    apply: applyFm, close: closeFm }, FV.kept(ED.id));
+}
+function showFm(on) { // 양식 화면을 보는 동안에는 작성 칸을 잠시 가린다
+  $('fmRoot').hidden = !on; for (const el of document.querySelectorAll('#wEdit > .ed-bar, #wEdit > .ed-way')) el.hidden = on;
+  if (on) for (const id of ['edSelf', 'asRoot', 'edHead']) $(id).hidden = true;
+}
+function closeFm() { if (!ED) return; ED.fm = false; fmView?.stop(); fmView = null; $('fmRoot').replaceWith(Object.assign(document.createElement('div'), { id: 'fmRoot', className: 'as-root fm-root', hidden: true })); showFm(false); drawWay(); $('edTitle').focus({ preventScroll: true }); window.scrollTo({ top: 0 }); }
+async function applyFm({ how, fields, form, drop, n }) { // 저장된 것을 확인한 뒤에만 true
+  if (!saveEd()) { toast('지금 지원서를 저장하지 못해 양식을 적용하지 않았습니다. 화면 위의 안내를 확인해 주세요.', true); return false; }
+  const a = ED.app, at = new Date().toISOString(), old = { items: a.items, form: a.form, before: a.before }, made = fields.map((f) => newItem(newId, f)), swap = how !== 'add', basic = { kind: 'basic', id: FORMS[a.mode].id, v: FORMS[a.mode].v };
+  const extra = form ? [...(swap ? [] : formExtra(a)), ...form.extra] : [];
+  const next = !form ? (swap ? basic : a.form) : { kind: !swap && a.form?.kind === 'file' ? 'file' : form.kind, id: 'loaded', v: 1, files: [...(swap ? [] : formFiles(a)), ...form.files].filter((f, i, l) => l.findIndex((x) => x.hash === f.hash) === i), extra: extra.filter((x, i) => extra.findIndex((y) => y.k === x.k && y.text === x.text) === i).slice(0, 200) };
+  if (how === 'copy') {
+    const wrote = a.items.filter((it) => it.text.trim()), kept = copyItems({ items: wrote }, new Set(wrote.map((it) => it.id)), newId).map((it) => ({ ...it, group: '이전 지원서에 쓴 글(참고)', ...(form ? {} : { key: null }) }));
+    const { before, ...rest } = copyOf(a), titles = appsOf(S.doc).map((x) => x.title), base = `${clip(a.title.trim() || '지원서', TITLE_MAX - 12)} (새 양식`; let title = `${base})`; for (let i = 2; titles.includes(title); i++) title = `${base} ${i})`;
+    const app = { ...rest, id: newId('a:'), rev: newId('r:'), title, form: next, items: [...made, ...kept], status: APP_STATUS[0], createdAt: at, updatedAt: at, copiedFrom: { id: a.id, title: a.title, at }, ...(rest.assist ? { assist: { ...rest.assist, dir: { ...rest.assist.dir, scope: 'all', picks: [] } } } : {}) };
+    if (saveSafe((d) => addApp(d, app)) !== true || !findApp(S.doc, app.id)) { toast(FAIL_MSG, true); return false; }
+    ED.fm = false; loadEd(app, ED.ai); window.scrollTo({ top: 0 }); toast(`새 지원서를 만들어 항목 ${n}개를 넣었습니다. 기존 지원서는 그대로 있습니다.`); return true;
+  }
+  a.before = { at, why: how, form: old.form, items: copyOf(old.items) };
+  a.form = next; a.items = swap ? made : [...(drop ? a.items.filter((it) => !(it.key && !it.text.trim())) : a.items), ...made];
+  ED.dirty = true;
+  if (!saveEd()) { Object.assign(a, old); if (!old.before) delete a.before; if (ED.err === 'fail' || ED.err === 'memory') { ED.err = null; ED.dirty = false; } edState(); toast('저장 공간이 모자라 양식을 적용하지 못했습니다. 지원서는 그대로입니다. 백업한 뒤 오래된 지원서를 지워 주세요.', true); return false; }
+  ED.fm = false; loadEd(findApp(S.doc, a.id), ED.ai); window.scrollTo({ top: 0 }); if (!swap && !ED.ai) boxOf(made[0])?.scrollIntoView({ block: 'start' }); toast(swap ? `새 양식의 항목 ${n}개로 바꿨습니다. [양식 바꾸기 전으로]를 누르면 되돌릴 수 있습니다.` : `새 항목 ${n}개를 추가했습니다. 쓰던 글은 그대로 있습니다.`);
+  return true;
+}
+async function backFm() { // 되돌리기도 지금 상태를 남기고 자리를 맞바꾼다(잃는 글이 없다)
+  const b = formBefore(ED.app), id = ED.id; if (!b) return;
+  if (await ask('양식을 바꾸기 전으로 되돌릴까요?', `${stamp(b.at)}에 양식을 적용하기 직전의 항목 ${b.items.length}개로 돌아갑니다. 지금 항목과 쓴 글은 대신 보관해 두어, 한 번 더 누르면 다시 돌아올 수 있습니다.`, [{ id: 'go', label: '되돌리기', cls: 'primary' }, CANCEL]) !== 'go' || ED?.id !== id || !saveEd()) return;
+  const a = ED.app; Object.assign(a, { form: copyOf(b.form), items: copyOf(b.items), before: { at: new Date().toISOString(), why: 'back', form: a.form, items: copyOf(a.items) } });
+  ED.dirty = true; if (saveEd()) { loadEd(findApp(S.doc, id), ED.ai); toast('양식을 바꾸기 전 상태로 되돌렸습니다.'); }
+}
+function setWay(ai) { if (!ED) return; if (ai && canAssist(ED.app) && !ED.app.assist) { openAssist(ED.app, 'self'); touch(); } ED.ai = ai; keepOpen(); drawWay(); if (!ai) for (const t of document.querySelectorAll('#edItems textarea')) grow(t); }
+// 화면에 쓸 자료: 공고(받아온 것만) · 판정 · 프로필. 없는 내용은 비워 둔다
+const LOOK = '공고 원문 확인 필요';
+function noticeRows(v) {
+  const u = v.use, t = (k) => String(u[k] ?? '').replace(/\r/g, '').trim(), lines = t('summary').split(/\n|☞/).map((x) => x.trim()).filter(Boolean), pick = (re) => lines.filter((x) => re.test(x)).join('\n');
+  const money = pick(/\d[\d,.]*\s*(?:만|백만|천만|억|천)?\s*원|융자|보조금/), own = pick(/자부담|자기\s?부담|기업\s?부담|매칭/), from = '공고 개요에 있는 문장 그대로', row = (label, text, x = {}) => ({ label, text, ...x });
+  return [row('공고명', v.title, { top: 1 }), row('주관기관', v.agency, { top: 1 }), row('수행기관', t('operator'), { top: 1 }), row('신청 기간', v.due.text || [v.start, v.due.end].filter(Boolean).join(' ~ '), { top: 1, none: LOOK }), row('마감일', v.due.end ? longDay(v.due.end) : '', { top: 1, none: `날짜로 정해지지 않음 · ${LOOK}` }),
+    row('지원 대상', t('target'), { top: 1, none: LOOK }), row('지원 자격', t('conditions'), { top: 1, none: `따로 받아오지 않는 정보 · ${LOOK}` }), row('원문 링크', '', { top: 1, link: v.url }),
+    row('지원 내용', t('support'), { none: t('summary') ? '따로 받아오지 않습니다. 아래 공고 개요를 확인해 주세요.' : LOOK }), row('지원 규모', '', { none: `따로 받아오지 않는 정보 · ${LOOK}` }), row('지원금', t('amount') || money, { from: t('amount') || !money ? '' : from, none: LOOK }), row('자부담 조건', own, { from: own ? from : '', none: LOOK }), row('평가 기준', '', { none: `받아오지 않는 정보 · ${LOOK}` }),
+    row('제출 서류', t('documents'), { none: `따로 받아오지 않는 정보 · ${LOOK}` }), row('신청 방법', t('howToApply'), { none: LOOK }), row('첨부파일 링크', '', { none: '받아오지 않는 정보 · 공고 원문에서 내려받아 주세요' })];
+}
+function assistCtx(a) {
+  const v = appView(a), live = whoLive(a), people = isPeople(a.mode), profile = live && !live.startsWith('demo:') ? profileOf(S.doc, live) : null, conds = [];
+  const j = v.n && live ? peek(a.mode, live, [v.n], ([r]) => { // 공고에서 확인되는 조건 가운데 회사·개인 정보로 확인하지 못한 것 → 질문
+    if (!r) return null;
+    const cq = (kind, t, q, from) => { const id = `cond:${finger(kind + t)}`; if (!conds.some((c) => c.id === id)) conds.push({ id, q, from }); };
+    if (r.status === '확인 필요' || r.status === '적합 후보') for (const x of r.reasons) if (x.effect === '확인 필요' && !SCHEDULE_RE.test(x.text)) cq('why', x.text, `앱이 확인하지 못한 조건이 있습니다. "${clip(x.text, 220)}" 여기에 해당하나요?`, '앱의 자격 판정');
+    if (!people) { const c = judgeCompany(); for (const x of aiConditions(v.n)) if (x.quoteOk === true && String(x.quote ?? '').trim() && ['직접 확인', '일부만 맞음', '확인 필요'].includes(condJudge(x, r, c).verdict)) cq('ai', x.quote, `공고에 이런 조건이 있습니다. "${clip(x.quote.trim(), 220)}" 여기에 해당하나요?`, '공고 원문에 있는 문장'); }
+    return { status: r.status, why: whyLine(r), reasons: r.reasons.map((x) => `${x.effect}: ${x.text}`) };
+  }) : null;
+  const facts = assistFacts(a), have = new Set((facts ?? []).map((f) => f.id));
+  const wants = people ? fieldsOf(a.mode).map((f) => [f.k, f.label, PRIVATE.includes(f.k)]) : [...['name', 'region', 'founded', 'size', 'industry', 'revenue', 'employees', 'traits'].map((k) => [`biz:${k}`, basicOf(`biz:${k}`).title]), ['keywords', '관심 분야 및 키워드']];
+  return { profile, facts: facts ?? [], profileNone: facts ? undefined : '연결된 프로필이 없거나 정보를 읽을 수 없습니다. 추가 정보에 직접 적어 주세요.', lack: facts ? wants.filter(([k, , hide]) => !hide && !have.has(`pf:${k}`)).map(([, t]) => t) : [],
+    notice: noticePieces(v.use), rows: noticeRows(v), overview: String(v.use.summary ?? '').replace(/\s*☞\s*/g, '\n☞ ').trim(), url: v.url, when: v.asOf, conds, judge: j, docs: String(v.use.documents ?? ''), due: { end: v.due.end ? longDay(v.due.end) : null, text: v.due.text, left: leftText(v) },
+    ver: { known: v.known, diff: v.diff, was: v.was.version ?? null, now: v.known ? v.use.version ?? null : null, why: v.n ? '공고 내용이 바뀌었는지 확인하는 중입니다.' : POOL[a.mode] ? '지금 공고 목록에 없어 견줄 수 없습니다. 원문을 확인해 주세요.' : '공고 목록을 읽지 못해 견줄 수 없습니다.' }, ai: strArr(aiOf(v.n)?.summary3).slice(0, 3).length ? strArr(aiOf(v.n).summary3).slice(0, 3) : null,
+    judgeNone: !live ? '연결된 프로필이 없어 판정하지 않았습니다.' : v.n ? '판정할 수 없습니다.' : POOL[a.mode] ? '지금 공고 목록에 없어 판정하지 않았습니다.' : '확인 중…',
+    asOf: [`${v.virtual ? '가상 공고 · ' : ''}${kstLabel(v.asOf) ? `${kstLabel(v.asOf)} ${v.use.source || MODES[a.mode].from || '기업마당'} 조회 기준` : '조회 시각 정보 없음'} · 첨부파일은 읽지 않았습니다.`, ...v.notes].join(' ') };
+}
+function assistFacts(a) { // 프로필에서 쓸 정보. 장애 관련 정보는 따로 떼어 민감할 수 있는 정보로 둔다
+  const facts = profileFacts(a);
+  if (!facts) return null;
+  if (isPeople(a.mode)) return facts.map((f) => ({ id: `pf:${f.k}`, label: f.label, value: f.value, hide: f.hide || f.k === 'name' }));
+  const o = whoLive(a), info = o.startsWith('demo:') ? S.companies.find((c) => c.id === o.slice(5)) : profileOf(S.doc, o)?.info, words = strArr(info?.keywords), dis = '장애인 기업';
+  return [...facts.map((f) => ({ id: `pf:${f.key}`, label: f.label, value: f.key === 'biz:traits' ? f.value.split('\n').filter((x) => x !== dis).join('\n') : f.value })).filter((f) => f.value), ...(words.length ? [{ id: 'pf:keywords', label: '관심 분야 및 키워드', value: words.join(', ') }] : []), ...(info?.disabledOwned === true ? [{ id: 'pf:disabled', label: '장애인 기업 여부', value: dis, hide: true }] : [])];
+}
+// ── 가상 데이터 체험: 화면 안에서만 움직인다. 저장본을 읽지도 쓰지도 않는다
+async function openDemo(mode, ai = false) { // ai: 실제 AI 체험. 아니면 미리 써 둔 예시
+  if (!await leaveEd()) return;
+  if (ED) closeEd();
+  AV.stop(null, 'stop');
+  const kind = mode === '기업' ? 'biz' : 'youth', x = ai ? liveApp(kind) : demoApp(mode), n = x.app.notice, live = ai ? makeLive({ $, esc, clip, openSheet, closeSheet }, kind, () => demoView?.draw()) : null, v = { use: n, title: n.title, agency: n.agency, start: n.start, due: { end: n.end, text: n.period }, url: null };
+  $('wPick').hidden = true; $('wDemo').hidden = false;
+  $('wDemo').innerHTML = `<div class="ed-way"><button type="button" class="btn ghost" data-demo="기업"${ai ? ' data-ai' : ''} aria-pressed="${mode === '기업'}">가상 기업</button><button type="button" class="btn ghost" data-demo="청년"${ai ? ' data-ai' : ''} aria-pressed="${mode === '청년'}">가상 청년</button><button type="button" class="btn ghost" data-demo="">체험 닫기</button></div><div class="as-root"></div>`;
+  demoView = AV.mount($('wDemo').querySelector('.as-root'), { demo: true, live, ai: live ? { on: true, send: live.send } : { on: true, mock: true, send: demoSend }, app: x.app, who: () => x.who, save() {}, redraw: () => demoView?.draw(), go: (to) => { if (to === 'demo') moveDemo(mode, false); else if (to !== 'item') moveDemo(''); },
+    ctx: () => ({ profile: null, facts: x.facts, notice: noticePieces(n), rows: noticeRows(v).map((r) => ('link' in r ? { ...r, none: '가상 공고라 원문이 없습니다' } : r)), overview: n.summary, conds: x.conds, judge: x.judge, ai: null, due: { end: longDay(n.end), text: n.period }, docs: n.documents, ver: { why: '가상 공고라 견주지 않습니다.' }, asOf: '가상 공고 · 실제로 있는 사업이 아닙니다.' }) });
+  if (S.view !== 'write') showView('write');
+  window.scrollTo({ top: 0 });
+}
+function closeDemo(back = false) { if ($('wDemo').hidden) return; AV.stop(null, 'stop'); demoView = null; $('wDemo').hidden = true; $('wDemo').innerHTML = ''; if (!ED) { $('wPick').hidden = false; renderPick(); } if (back) { window.scrollTo({ top: 0 }); $('viewTitle').focus({ preventScroll: true }); } }
+async function moveDemo(mode, ai) { // 실제 AI로 받은 초안은 다시 받으려면 횟수가 들므로, 떠나기 전에 한 번 묻는다
+  if (demoView?.kept?.() && await ask('체험을 마칠까요?', '실제 AI로 받은 초안은 저장되지 않아 사라집니다. 다시 받으려면 이용 횟수가 듭니다.', [{ id: 'go', label: '마치기', cls: 'primary' }, CANCEL]) !== 'go') return;
+  if (mode === '') closeDemo(true); else openDemo(mode, ai);
+}
+$('wDemo').addEventListener('click', (e) => { const b = e.target.closest('[data-demo]'); if (b) moveDemo(b.dataset.demo, 'ai' in b.dataset); });
+$('lvTag').textContent = serverState() === 'trial' ? '가상 자료만' : '서버 설정 전';
 // 위쪽 정보와 공고 참고사항. 공고를 새로 읽으면 이 부분만 다시 그린다
+const formRef = (a) => { // 불러온 양식에서 찾은 참고 내용(작성 항목이 아닌 것)
+  const x = formExtra(a), part = (k, h) => { const l = x.filter((y) => y.k === k); return l.length ? `<h4>${h}</h4><div class="txt">${esc(l.map((y) => `· ${y.text}${y.score ? ` (${y.score}점)` : ''}`).join('\n'))}</div>` : ''; };
+  return x.length ? `<p class="none">아래는 사용자가 불러온 양식에 적힌 내용입니다.</p>${part('docs', '양식의 제출서류')}${part('crit', '양식의 평가 기준')}${part('sign', '직접 서명·날인할 곳')}${part('consent', '직접 확인할 동의·서약')}${part('eg', '작성 예시(내 실적이 아님)')}` : '';
+};
 function drawEdHead() {
   if (!ED) return;
   const a = ED.app, v = appView({ ...a, ...(({ profileId, demoId, kept }) => ({ profileId, demoId, kept }))(findApp(S.doc, ED.id) ?? a) }), live = whoLive(findApp(S.doc, ED.id) ?? a);
@@ -4008,28 +4359,42 @@ function drawEdHead() {
     ${[say, ...v.notes].filter(Boolean).map((t) => `<p class="ed-note">${esc(t)}</p>`).join('')}
     <div class="ed-links"><label>작성 상태 <select id="edStatus">${APP_STATUS.map((s) => `<option${statusOf(a) === s ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select></label>${v.url ? `<a class="lnk" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">공고 원문 ↗</a>` : ''}<button type="button" class="lnk" data-ed="other">다른 공고로 새로 쓰기</button></div>`);
   $('edStatus').value = statusOf(a);
+  if (ED.ai) asView?.refresh();
   const u = v.use, rows = [['지원 대상', u.target], ['신청 자격', u.conditions], ['지원 내용', [u.support, u.amount].filter(Boolean).join('\n')], ['공고 개요', u.summary], ['신청기간', v.due.text], ['제출 서류', u.documents], ['신청 방법', u.howToApply]];
   const none = rows.filter(([h, t]) => h !== '공고 개요' && !String(t ?? '').trim()).map(([h]) => h);
   setHtml($('edRefBody'), `${rows.filter(([, t]) => String(t ?? '').trim()).map(([h, t]) => `<h4>${esc(h)}</h4><div class="txt">${esc(String(t).replace(/\s*☞\s*/g, '\n☞ ').trim())}</div>`).join('') || '<p class="none">저장된 공고 정보가 없습니다.</p>'}
     ${none.length ? `<p class="none">받아온 정보에 따로 없는 항목: ${esc(none.join(' · '))}. 원문에서 확인해 주세요.</p>` : ''}
-    <p class="none">${esc(kstLabel(v.asOf) ? `${kstLabel(v.asOf)} 조회 기준` : '조회 시각 정보 없음')} · 작성 당시 공고 버전 ${v.was.version ? esc(v.was.version) : '정보 없음'}<br>첨부 파일과 공식 양식은 읽지 않았습니다.</p>
+    ${formRef(a)}<p class="none">${esc(kstLabel(v.asOf) ? `${kstLabel(v.asOf)} 조회 기준` : '조회 시각 정보 없음')} · 작성 당시 공고 버전 ${v.was.version ? esc(v.was.version) : '정보 없음'}<br>공고의 첨부 파일은 받아오지 않습니다.</p>
     ${v.url ? `<a class="lnk" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">공고 원문 바로가기 ↗</a>` : '<p class="none">원문 주소가 없습니다.</p>'}`);
 }
 const itemOf = (el) => ED?.app.items.find((it) => it.id === el?.closest?.('[data-it]')?.dataset.it) ?? null;
+const textOf = (el) => el.querySelector(':scope > textarea');
 const boxOf = (it) => [...document.querySelectorAll('#edItems [data-it]')].find((x) => x.dataset.it === it.id);
 // 맞춤법 검사는 끈다: 브라우저 설정에 따라 쓴 글이 바깥 서버로 갈 수 있다
+const okTb = (it) => (isObj(it.tb) && Array.isArray(it.tb.head) && it.tb.head.length ? { head: strArr(it.tb.head), rows: strArr(it.tb.rows), more: Math.min(20, Number(it.tb.more) || 0) } : null);
+const itLoaded = (it) => { // 불러온 양식의 조건: 분량 표시, 표 짜임, 기준이 다른 프로필 정보
+  const tb = okTb(it), pg = isObj(it.pages) && typeof it.pages.text === 'string' ? it.pages.text : '', tags = [it.opt ? it.cond || '선택·해당자만' : '', it.min ? `${Number(it.min).toLocaleString()}${byOf(it) === 'byte' ? '바이트' : '자'} 이상` : '', pg].filter(Boolean);
+  return `${tags.length ? `<p class="hint">${tags.map((t) => `<span class="md">${esc(clip(String(t), 60))}</span>`).join(' ')}</p>` : ''}${pg ? '<p class="hint">쪽수는 글꼴과 여백에 따라 달라 이 앱에서 확인할 수 없습니다. 공식 양식에 옮긴 뒤 확인해 주세요.</p>' : ''}${byOf(it) === 'byte' && it.src !== undefined ? '<p class="hint">바이트는 한글을 2바이트로 센 참고값입니다. 제출 사이트의 기준을 확인해 주세요.</p>' : ''}${typeof it.near === 'string' ? `<p class="hint">${esc(it.near)}</p>` : ''}
+    ${tb ? `<div class="fm-tb"><b>칸</b> ${esc(tb.head.join(' | '))}${tb.rows.length ? `<br><b>줄</b> ${esc(tb.rows.join(' | '))}` : ''}<br><button type="button" class="lnk" data-it-do="frame">칸 이름을 글 상자에 넣기</button><span class="none">숫자는 직접 적어 주세요. 최종 신청서의 표에 옮겨야 합니다.</span></div>` : ''}`;
+};
+const itInfo = (it) => `${itLoaded(it)}${it.need || it.st ? `<p class="hint">${it.need ? '<span class="md v">필수</span> ' : ''}${it.st ? `<span class="md">${esc(it.st)}</span>` : ''}</p>` : ''}${it.guide ? `<p class="hint">작성 안내: ${esc(it.guide)}</p>` : ''}${it.crit ? `<p class="hint">평가 기준: ${esc(it.crit)}</p>` : ''}`;
 function drawItems(open = null) { // 항목을 더하거나 옮길 때만 부른다. open: 고치기 칸을 열어 둘 항목
   const list = ED.app.items, y = window.scrollY;
   $('edItems').innerHTML = list.map((it, i) => `${it.group !== list[i - 1]?.group ? `<h3 class="ed-g">${esc(it.group || '항목')}</h3>` : ''}<section class="box it" data-it="${esc(it.id)}">
       <div class="it-h"><label for="t-${esc(it.id)}">${esc(it.title || '제목 없음')}</label><span class="acts"><button type="button" class="icon-btn" data-it-do="up" title="위로" aria-label="${esc(clip(it.title, 40))} 위로 이동"${i ? '' : ' disabled'}>${ic('M6 14.5l6-6 6 6')}</button><button type="button" class="icon-btn" data-it-do="down" title="아래로" aria-label="${esc(clip(it.title, 40))} 아래로 이동"${i < list.length - 1 ? '' : ' disabled'}>${ic('M6 9.5l6 6 6-6')}</button><button type="button" class="lnk" data-it-do="set" aria-expanded="${open === it.id}">항목 고치기</button></span></div>
-      ${basicOf(it.key)?.guide ? `<p class="hint">${esc(basicOf(it.key).guide)}</p>` : ''}
-      <div class="it-set"${open === it.id ? '' : ' hidden'}><div class="field"><label>항목 제목<input type="text" data-it-title maxlength="${ITEM_TITLE_MAX}" autocomplete="off"></label></div><div class="field"><label>글자 수 제한<input type="text" data-it-limit inputmode="numeric" maxlength="7" placeholder="비우면 제한 없음" autocomplete="off"></label><div class="err" hidden></div></div><button type="button" class="btn ghost danger-line" data-it-do="del">이 항목 삭제</button></div>
+      ${basicOf(it.key)?.guide ? `<p class="hint">${esc(basicOf(it.key).guide)}</p>` : ''}<div data-it-info>${itInfo(it)}</div>
+      <div class="it-set"${open === it.id ? '' : ' hidden'}><div class="field"><label>항목 제목<input type="text" data-it-title maxlength="${ITEM_TITLE_MAX}" autocomplete="off"></label></div><div class="field"><label>분량 제한<input type="text" data-it-limit inputmode="numeric" maxlength="7" placeholder="비우면 제한 없음" autocomplete="off"></label><div class="err" hidden></div></div>
+        <div class="row2"><div class="field"><label>분량 세는 기준<select data-it-x="by">${Object.entries(BY_NAME).map(([k, t]) => `<option value="${k}"${byOf(it) === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div><div class="field"><label>작성 상태<select data-it-x="st"><option value="">자동(쓴 글 기준)</option>${ITEM_ST.map((t) => `<option${it.st === t ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div></div>
+        <div class="field"><label>작성 안내<textarea data-it-x="guide" rows="2" maxlength="1000" spellcheck="false" placeholder="공식 양식에 적힌 작성 요령"></textarea></label></div>
+        <div class="field"><label>관련 평가 기준<textarea data-it-x="crit" rows="2" maxlength="1000" spellcheck="false" placeholder="공고 원문에 적힌 평가 기준만 적어 주세요"></textarea></label></div>
+        <div class="inline"><label><input type="checkbox" data-it-x="need"${it.need ? ' checked' : ''}> 꼭 써야 하는 항목</label></div>
+        <p class="hint">양식 출처: ${esc(SRC_NAME[itemSrc(it)])}${typeof it.q === 'string' && it.q !== it.title ? `<br>질문 원문: ${esc(it.q)}` : ''}${isObj(it.from) && typeof it.from.text === 'string' && it.from.text ? `<br>양식에 적힌 글${it.from.page ? `(${esc(it.from.page)}쪽)` : ''}: ${esc(it.from.text)}` : ''}</p><button type="button" class="btn ghost danger-line" data-it-do="del">이 항목 삭제</button></div>
       <textarea id="t-${esc(it.id)}" rows="${isBasicInfo(it) ? 1 : 5}"${isBasicInfo(it) ? ' class="short"' : ''} spellcheck="false"></textarea>
-      <div class="it-f"><span class="cnt"></span><button type="button" class="lnk" data-it-do="copy">복사</button></div></section>`).join('') || emptyHtml('작성 항목이 없습니다', ' 아래에서 항목을 추가해 주세요.');
+      <div class="it-f"><span class="cnt"></span><span>${pastOf(it).length ? '<button type="button" class="lnk" data-it-do="past">이전 내용</button>' : ''}<button type="button" class="lnk" data-it-do="copy">복사</button></span></div></section>`).join('') || emptyHtml('작성 항목이 없습니다', ' 아래에서 항목을 추가해 주세요.');
   for (const el of document.querySelectorAll('#edItems [data-it]')) {
     const it = itemOf(el);
-    el.querySelector('textarea').value = it.text; el.querySelector('[data-it-title]').value = it.title; el.querySelector('[data-it-limit]').value = it.limit ?? '';
-    countItem(it, el); grow(el.querySelector('textarea'));
+    textOf(el).value = it.text; for (const k of ['guide', 'crit']) el.querySelector(`[data-it-x="${k}"]`).value = it[k] ?? ''; el.querySelector('[data-it-title]').value = it.title; el.querySelector('[data-it-limit]').value = it.limit ?? '';
+    countItem(it, el); grow(textOf(el));
   }
   const miss = missingBasics(ED.app);
   $('edMissing').innerHTML = miss.length ? `<div class="field" style="margin-top:14px"><label for="addBasic">지운 기본 항목 다시 넣기</label><div class="ed-re"><select id="addBasic">${miss.map((b) => `<option value="${esc(b.key)}">${esc(b.title)}</option>`).join('')}</select><button type="button" class="btn ghost" data-ed="basic">다시 넣기</button></div></div>` : '';
@@ -4045,8 +4410,8 @@ function drawToc() {
 const growCss = globalThis.CSS?.supports?.('field-sizing', 'content');
 function grow(t) { if (growCss) return; const y = window.scrollY; t.style.height = 'auto'; t.style.height = `${t.scrollHeight + 3}px`; if (window.scrollY !== y) window.scrollTo({ top: y }); }
 function countItem(it, el = boxOf(it)) {
-  const n = countText(it.text), over = it.limit ? n.all - it.limit : 0, c = el.querySelector('.cnt');
-  c.textContent = `${n.all.toLocaleString()}자${it.limit ? ` / ${it.limit.toLocaleString()}자` : ''} · 공백 제외 ${n.bare.toLocaleString()}자${over > 0 ? ` · 제한보다 ${over.toLocaleString()}자 많습니다` : ''}`;
+  const n = countText(it.text), { by, n: size, unit, over } = measure(it), c = el.querySelector('.cnt'), lim = (k) => (it.limit && by === k ? ` / ${it.limit.toLocaleString()}${unit}` : '');
+  c.textContent = `${n.all.toLocaleString()}자${lim('char')} · 공백 제외 ${n.bare.toLocaleString()}자${lim('bare')}${by === 'byte' ? ` · ${size.toLocaleString()}바이트${lim('byte')}` : ''}${over > 0 ? ` · 제한보다 ${over.toLocaleString()}${unit} 많습니다` : ''}${Number(it.min) > size && size > 0 ? ` · 최소 분량보다 ${(it.min - size).toLocaleString()}${unit} 적습니다` : ''}`;
   c.classList.toggle('over', over > 0); el.classList.toggle('over', over > 0);
 }
 
@@ -4076,7 +4441,7 @@ function edState(now = null) {
   box.hidden = !msg;
   setHtml(box, msg ? `<p>${esc(msg[0])}</p><div class="btn-row">${msg[1].map(([k, t]) => `<button type="button" class="btn ghost" data-ed="${k}">${esc(t)}</button>`).join('')}</div>` : '');
 }
-const edBody = () => ({ title: ED.app.title.trim() || '제목 없는 지원서', status: ED.app.status, items: ED.app.items });
+const edBody = () => ({ title: ED.app.title.trim() || '제목 없는 지원서', status: ED.app.status, items: ED.app.items, assist: ED.app.assist, form: ED.app.form, before: ED.app.before });
 const mineAgain = (rev) => ED.mine.includes(rev) && Date.now() - (ED.last ?? 0) < 5000; // 방금 내가 남긴 표로 되돌아감: 두 창이 같은 순간에 저장해 내 것이 빠졌다
 function saveEd() { // 저장된 것이 확인되면 true
   if (!ED) return true;
@@ -4120,19 +4485,20 @@ async function leaveEd() {
   closeSheet(); showView('write');
   return false;
 }
-async function forkEd() { // 이 창의 내용을 새 지원서로
-  const a = ED.app, owner = ownerOfApp(a), lost = !!owner && isLoose(docNow(), owner); // 프로필까지 지워졌으면 '보관한 지원서'로 둔다
-  const app = { ...copyOf(a), id: newId('a:'), rev: newId('r:'), title: `${clip(a.title.trim() || '지원서', TITLE_MAX - 10)} (이 창)`, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), copiedFrom: { id: a.id, title: a.title, at: new Date().toISOString() }, ...(lost ? { profileId: null, kept: { profileId: owner, name: a.profileName, at: new Date().toISOString() } } : {}) };
+async function forkEd(from = ED.app, tail = '이 창') { // 이 창의 내용(또는 초안을 반영한 사본)을 새 지원서로
+  const a = from, owner = ownerOfApp(a), lost = !!owner && isLoose(docNow(), owner); // 프로필까지 지워졌으면 '보관한 지원서'로 둔다
+  const app = { ...copyOf(a), id: newId('a:'), rev: newId('r:'), title: `${clip(a.title.trim() || '지원서', TITLE_MAX - 10)} (${tail})`, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), copiedFrom: { id: a.id, title: a.title, at: new Date().toISOString() }, ...(lost ? { profileId: null, kept: { profileId: owner, name: a.profileName, at: new Date().toISOString() } } : {}) };
   const ok = saveSafe((d) => addApp(d, app));
   if (ok !== true || !findApp(S.doc, app.id)) { toast(FAIL_MSG, true); return; }
-  loadEd(app); toast('이 창의 내용을 새 지원서로 저장했습니다. 기존 지원서는 그대로 있습니다.');
+  if (from !== ED.app && !saveEd()) { toast('새 지원서를 만들었습니다. 이 지원서에 저장하지 못한 내용이 있어 화면은 그대로 두었습니다. [내 지원서]에서 열어 주세요.', true); return; }
+  loadEd(app, ED.ai); toast(`${from === ED.app || tail === '이 창' ? '이 창의 내용을' : '초안을 반영해'} 새 지원서로 저장했습니다. 기존 지원서는 그대로 있습니다.`);
 }
 $('wEdit').addEventListener('input', (e) => {
   if (!ED) return;
   if (e.target.id === 'edTitle') { ED.app.title = e.target.value; touch(); return; }
   const it = itemOf(e.target);
   if (!it) return;
-  if (e.target.matches('textarea')) { const had = !!it.text.trim(); it.text = e.target.value; countItem(it); grow(e.target); if (had !== !!it.text.trim()) drawToc(); } else if (e.target.matches('[data-it-title]')) { it.title = e.target.value; boxOf(it).querySelector('.it-h label').textContent = it.title || '제목 없음'; drawToc(); } else if (e.target.matches('[data-it-limit]')) {
+  if (e.target.matches('[data-it-x]')) { const k = e.target.dataset.itX; it[k] = k === 'need' ? e.target.checked : e.target.value || null; boxOf(it).querySelector('[data-it-info]').innerHTML = itInfo(it); countItem(it); } else if (e.target.matches('textarea')) { const had = !!it.text.trim(); it.text = e.target.value; countItem(it); grow(e.target); if (had !== !!it.text.trim()) drawToc(); } else if (e.target.matches('[data-it-title]')) { it.title = e.target.value; boxOf(it).querySelector('.it-h label').textContent = it.title || '제목 없음'; drawToc(); } else if (e.target.matches('[data-it-limit]')) {
     const v = readLimit(e.target.value), err = boxOf(it).querySelector('.it-set .err');
     err.hidden = v !== undefined; err.textContent = v === undefined ? `1부터 ${LIMIT_MAX.toLocaleString()} 사이의 숫자로 적어 주세요. 앞서 정한 제한을 그대로 씁니다.` : '';
     if (v === undefined) return;
@@ -4152,7 +4518,9 @@ $('wEdit').addEventListener('click', async (e) => {
   if (toc) { const t = $(`t-${toc}`); if (!matchMedia('(min-width: 1100px)').matches) $('edToc').open = false; t.closest('.it').scrollIntoView({ block: 'start' }); t.focus({ preventScroll: true }); return; }
   if (act) {
     const it = itemOf(e.target), i = list.indexOf(it);
-    if (act === 'copy') { if (it.text) copyText(it.text); else toast('아직 쓴 내용이 없습니다.'); return; }
+    if (act === 'past') { AV.openPast({ save: () => { drawItems(); touch(); } }, it); return; }
+    if (act === 'frame') { const tb = okTb(it), rows = [...tb.rows, ...Array(tb.rows.length ? 0 : Math.max(1, tb.more)).fill('')], t = [tb.head.join(' | '), ...rows.map((x) => [x, ...Array(Math.max(0, tb.head.length - 1)).fill('')].join(' | '))].join('\n'); if (it.text.includes(tb.head.join(' | '))) { toast('칸 이름이 이미 들어 있습니다.'); return; } it.text = [it.text.trimEnd(), t].filter(Boolean).join('\n'); drawItems(); touch(); textOf(boxOf(it)).focus({ preventScroll: true }); return; }
+    if (act === 'copy') { if (it.text) FN.copy(edWork(), [it.id], false); else toast('아직 쓴 내용이 없습니다.'); return; }
     if (act === 'set') { const b = boxOf(it).querySelector('.it-set'); b.hidden = !b.hidden; e.target.closest('button').setAttribute('aria-expanded', String(!b.hidden)); if (!b.hidden) b.querySelector('input').focus(); return; }
     if (act === 'del') {
       const id = ED.id;
@@ -4173,11 +4541,11 @@ $('wEdit').addEventListener('click', async (e) => {
     const title = $('addTitle').value.trim(), limit = readLimit($('addLimit').value);
     const bad = wrong('addLimit', limit === undefined ? `1부터 ${LIMIT_MAX.toLocaleString()} 사이의 숫자로 적어 주세요.` : '');
     if (wrong('addTitle', title ? '' : '항목 제목을 적어 주세요.') || bad) return;
-    $('addTitle').value = ''; $('addLimit').value = ''; add([{ title, limit }]);
+    $('addTitle').value = ''; $('addLimit').value = ''; add([{ title, limit, q: title, src: 'user' }]);
   } else if (cmd === 'paste') {
     const qs = readQuestions($('addMany').value, $('addSplit').checked), long = qs.find((q) => q.title.length > ITEM_TITLE_MAX);
     if (wrong('addMany', !qs.length ? '질문을 붙여넣어 주세요.' : long ? `한 항목의 제목은 ${ITEM_TITLE_MAX}자까지 넣을 수 있습니다. 줄을 나눠 주세요: '${clip(long.title, 30)}'` : qs.length > 100 ? '한 번에 100개까지 넣을 수 있습니다.' : '')) return;
-    $('addMany').value = ''; add(qs.map((q) => ({ ...q, group: '공고 질문' })));
+    $('addMany').value = ''; add(qs.map((q) => ({ ...q, group: '공고 질문', q: q.title, src: 'user' })));
     const lim = qs.filter((q) => q.limit).length; toast(`질문 ${qs.length}개를 추가했습니다.${lim ? ` 글자 수 제한 ${lim}개를 함께 넣었으니 확인해 주세요.` : ''}`);
   } else if (cmd === 'basic') { const b = basicOf($('addBasic').value); if (b) add([{ key: b.key, group: b.group, title: b.title }]); } else if (cmd === 'prune') {
     const gone = list.filter((it) => it.key && !it.text.trim()), id = ED.id;
@@ -4185,8 +4553,11 @@ $('wEdit').addEventListener('click', async (e) => {
     if (await ask('비어 있는 기본 항목을 지울까요?', `내용을 쓰지 않은 기본 항목 ${gone.length}개를 지웁니다. 쓴 내용이 있는 항목은 그대로 둡니다. 지운 항목은 맨 아래 [지운 기본 항목 다시 넣기]에서 되살릴 수 있습니다.`, [{ id: 'go', label: '지우기', cls: 'primary' }, CANCEL]) !== 'go' || ED?.id !== id) return;
     ED.app.items = ED.app.items.filter((it) => !(it.key && !it.text.trim())); drawItems(); touch();
   } else if (cmd === 'import') openImport();
-  else if (cmd === 'copyall') copyText(wholeText(ED.app));
+  else if (cmd === 'copyall') { if (ED.err) copyText(wholeText(ED.app)); else FN.copy(edWork(), null, true, ED.app.title); } // 저장하지 못한 때는 묻지 않고 그대로
+  else if (cmd === 'check' || cmd === 'out') FN.open(edWork(), cmd);
   else if (cmd === 'retry') { if (saveEd()) toast('저장했습니다.'); } else if (cmd === 'fork') forkEd();
+  else if (cmd === 'form') openFm(); else if (cmd === 'formback') backFm();
+  else if (cmd === 'self' || cmd === 'ai') setWay(cmd === 'ai');
   else if (cmd === 'reload') {
     if (await ask('다른 창에서 저장한 내용을 불러올까요?', '이 창에서 쓰고 저장하지 못한 내용은 사라집니다.', [{ id: 'go', label: '불러오기', cls: 'danger' }, CANCEL]) !== 'go' || !ED) return;
     const a = findApp(docNow(), ED.id); if (a) loadEd(a); else { ED.err = 'gone'; edState(); }
@@ -4203,7 +4574,7 @@ function profileFacts(a) { // [{ key(넣을 항목), label, value, hide(민감�
     return p && fieldsOf(a.mode).map((f) => {
       const v = p[f.k], etc = (x) => (x === '기타' && p[f.etc] ? p[f.etc] : x);
       const value = v == null || v === UNKNOWN ? '' : f.t === 'region' ? v.name : f.t === 'many' ? v.map(etc).join(', ') : f.t === 'sel' ? etc(f.opt.find(([x]) => x === v)?.[1] ?? '') : `${v}${f.unit ?? ''}`;
-      return { key: 'youth:now', label: f.label, value, hide: PRIVATE.includes(f.k) };
+      return { k: f.k, key: 'youth:now', label: f.label, value, hide: PRIVATE.includes(f.k) };
     }).filter((x) => x.value);
   }
   const c = fromStored(info), x = extraOf(info);
@@ -4216,25 +4587,28 @@ function profileFacts(a) { // [{ key(넣을 항목), label, value, hide(민감�
 function openImport() {
   const a = { ...ED.app, ...(({ profileId, demoId }) => ({ profileId, demoId }))(findApp(S.doc, ED.id) ?? ED.app) }, id = ED.id, facts = profileFacts(a), people = isPeople(a.mode);
   if (!facts) { toast('연결된 프로필이 없거나 정보를 읽을 수 없어 불러올 수 없습니다.', true); return; }
-  const at = (key) => ED.app.items.find((it) => it.key === key);
+  const at = (key) => ED.app.items.find((it) => it.key === key) ?? ED.app.items.find((it) => it.pk === key), loose = !people && ED.app.items.some((it) => itemSrc(it) !== 'basic'); // loose: 불러온 양식이 있으면 짝이 없는 정보도 직접 고른 항목에 넣을 수 있다
+  if (!people && (at('biz:sites') || loose)) facts.push(...siteFact(a));
   const rows = facts.map((f) => ({ ...f, it: people ? null : at(f.key) }));
-  const body = rows.map((f, i) => { const same = f.it?.text === f.value, off = !people && !f.it; return `<li><label><input type="checkbox" data-im="${i}"${off || same ? ' disabled' : !people && !f.it.text.trim() ? ' checked' : ''}><span><b>${esc(f.label)}</b>${f.hide ? ' <span class="md v">민감할 수 있는 정보</span>' : ''}<br><span class="im-v">${esc(f.value)}</span>${off ? '<br><span class="none">이 항목을 지워서 넣을 곳이 없습니다.</span>' : same ? '<br><span class="none">이미 같은 내용입니다.</span>' : f.it?.text.trim() ? `<br><span class="moved">지금 쓴 내용을 바꿉니다: ${esc(clip(f.it.text, 60))}</span>` : ''}</span></label></li>`; }).join('');
+  const body = rows.map((f, i) => { const same = f.it?.text === f.value, off = !people && !f.it; return `<li><label><input type="checkbox" data-im="${i}"${(off && !loose) || same ? ' disabled' : !people && f.it && !f.it.text.trim() ? ' checked' : ''}><span><b>${esc(f.label)}</b>${f.hide ? ' <span class="md v">민감할 수 있는 정보</span>' : ''}<br><span class="im-v">${esc(f.value)}</span>${off ? `<br><span class="none">${loose ? '짝이 되는 항목이 없습니다. 고르면 아래에서 정한 항목에 넣습니다.' : '이 항목을 지워서 넣을 곳이 없습니다.'}</span>` : same ? '<br><span class="none">이미 같은 내용입니다.</span>' : f.it?.text.trim() ? `<br><span class="moved">지금 쓴 내용을 바꿉니다: ${esc(clip(f.it.text, 60))}</span>` : ''}</span></label></li>`; }).join('');
   openSheet('app-import', '프로필에서 불러오기', `<p>작성 대상 <b>${esc(appWho(a))}</b> 프로필에 저장된 정보입니다. ${people ? '필요한 것만 직접 골라 주세요. 고르지 않은 정보는 넣지 않습니다.' : '고른 항목만 기본정보에 넣습니다. 프로필에 없는 내용은 비워 둡니다.'}</p>
     ${rows.length ? `<ul class="check-list">${body}</ul>` : '<p class="none">불러올 정보가 없습니다.</p>'}
-    ${people && rows.length ? `<div class="field"><label for="imTo">넣을 항목</label><select id="imTo">${ED.app.items.map((it) => `<option value="${esc(it.id)}"${it.key === 'youth:now' ? ' selected' : ''}>${esc(clip(it.title || '제목 없음', 50))}</option>`).join('')}</select><div class="hint">이미 쓴 내용 뒤에 이어서 넣습니다.</div></div>` : ''}
+    ${(people || (loose && rows.some((f) => !f.it))) && rows.length ? `<div class="field"><label for="imTo">${people ? '넣을 항목' : '짝이 없는 정보를 넣을 항목'}</label><select id="imTo">${people ? '' : '<option value="">항목을 고르세요</option>'}${ED.app.items.map((it) => `<option value="${esc(it.id)}"${it.key === 'youth:now' ? ' selected' : ''}>${esc(clip(it.title || '제목 없음', 50))}</option>`).join('')}</select><div class="hint">이미 쓴 내용 뒤에 이어서 넣습니다.</div></div>` : ''}
     <p class="none">나중에 프로필을 고쳐도 지원서는 저절로 바뀌지 않습니다. 다시 불러올 때만 바뀝니다.</p>
     <div class="actions"><button type="button" class="btn primary" id="imGo"${rows.length ? '' : ' disabled'}>고른 정보 넣기</button></div>`);
   $('imGo').addEventListener('click', () => {
     if (ED?.id !== id) { closeSheet(); return; }
     const on = [...document.querySelectorAll('[data-im]:checked')].map((c) => rows[+c.dataset.im]);
     if (!on.length) { toast('넣을 정보를 골라 주세요.'); return; }
-    if (people) {
+    const alone = people ? on : on.filter((f) => !at(f.key));
+    if (alone.length) {
       const it = ED.app.items.find((x) => x.id === $('imTo')?.value);
-      if (!it) { toast('넣을 항목이 없습니다. 먼저 항목을 추가해 주세요.', true); return; }
-      const lines = on.map((f) => `${f.label}: ${f.value}`).filter((l) => !it.text.split('\n').includes(l));
+      if (!it) { toast(people ? '넣을 항목이 없습니다. 먼저 항목을 추가해 주세요.' : '짝이 없는 정보를 넣을 항목을 골라 주세요.', true); return; }
+      const lines = alone.map((f) => `${f.label}: ${f.value}`).filter((l) => !it.text.split('\n').includes(l));
       if (lines.length) { it.text = [it.text.trimEnd(), ...lines].filter(Boolean).join('\n'); it.pf = true; }
-    } else for (const f of on) { const it = at(f.key); if (it) { it.text = f.value; it.pf = true; } }
-    closeSheet(); drawItems(); touch(); saveEd();
+    }
+    if (!people) for (const f of on) { const it = at(f.key); if (it) { keepPast(it, '프로필에서 불러오기 전', newId, new Date().toISOString()); it.text = f.value; it.pf = true; } }
+    closeSheet(); drawItems(); touch(); saveEd(); if (ED.ai) asView?.draw();
     toast(`프로필 정보 ${on.length}개를 넣었습니다. 내용이 맞는지 확인해 주세요.`);
   });
 }
@@ -4246,7 +4620,7 @@ const dueKind = (v) => (v.state === '마감' ? 'closed' : v.due.end ? 'open' : '
 function docCard(v) {
   const a = v.a, id = esc(a.id);
   return `<article class="row doc" data-doc="${id}"><div class="main">
-      <div class="top"><span class="md">${esc(a.mode)}</span><span class="md s${APP_STATUS.indexOf(statusOf(a))}">${esc(statusOf(a))}</span>${v.virtual ? '<span class="md v">가상 공고</span>' : ''}${dueLabel(v)}</div>
+      <div class="top"><span class="md">${esc(a.mode)}</span><span class="md s${APP_STATUS.indexOf(statusOf(a))}">${esc(statusOf(a))}</span>${a.assist && canAssist(a) ? `<span class="md">AI와 함께 · ${esc(a.assist.step)}/${STEPS.length}단계</span>` : ''}${v.virtual ? '<span class="md v">가상 공고</span>' : ''}${dueLabel(v)}</div>
       <h3><button type="button" data-doc-do="open">${esc(a.title || '제목 없는 지원서')}</button></h3>
       <p class="why who">작성 대상: ${esc(v.who)}</p>
       <p class="why">공고: ${esc(v.title)} · ${esc(v.agency || '기관 정보 없음')}</p>
@@ -4372,7 +4746,7 @@ async function openCopy(id) {
     if (owner !== live && picked.size && await ask('다른 프로필로 복사할까요?', `원본: ${appWho(a)}\n새 지원서의 작성 대상: ${ownerName(S.doc, owner, a.mode)}\n\n고른 항목 ${picked.size}개의 글이 그대로 옮겨집니다. 원본 프로필의 이름이나 개인정보가 남아 있지 않은지 확인해 주세요.`, [{ id: 'go', label: '확인하고 복사', cls: 'primary' }, CANCEL]) !== 'go') return;
     if (!await leaveEd()) return;
     const n = nid === '=' ? here : POOL[a.mode]?.by.get(nid), notice = n ? snapOf(n, POOL[a.mode].data) : copyOf(a.notice) ?? {};
-    if (await makeApp({ mode: a.mode, owner, noticeKey: nid === '=' ? a.noticeKey : keyOf(nid), notice, title, items: copyItems(a, picked, newId), copiedFrom: { id: a.id, title: a.title, at: new Date().toISOString() } })) toast('복사해서 새 지원서를 만들었습니다. 원본은 그대로 있습니다.');
+    if (await makeApp({ mode: a.mode, owner, noticeKey: nid === '=' ? a.noticeKey : keyOf(nid), notice, title, items: copyItems(a, picked, newId), form: copyOf(a.form), copiedFrom: { id: a.id, title: a.title, at: new Date().toISOString() } })) toast('복사해서 새 지원서를 만들었습니다. 원본은 그대로 있습니다.');
   });
 }
 // 새로고침 뒤: 이 탭에서 쓰던 지원서를 이어서 연다
@@ -4381,13 +4755,14 @@ async function reopenEd() {
   try { k = JSON.parse(sessionStorage.getItem(ED_KEY)); } catch { return; }
   const a = isObj(k) && !ED ? findApp(S.doc, k.id) : null;
   if (!a) { if (k && !ED) { try { sessionStorage.removeItem(ED_KEY); } catch { /* 무시 */ } } return; }
-  loadEd(a);
+  loadEd(a, typeof k.ai === 'boolean' ? k.ai : undefined);
   if (k.here && S.view === 'find') showView('write'); else keepOpen();
-  await poolFor(a.mode); drawEdHead();
+  if (FV.kept(a.id)) openFm(); // 확인하던 양식 이어서
+  await poolFor(a.mode); drawEdHead(); if (ED?.fm) showFm(true);
 }
 
 // ───────── 확인 창: 고른 버튼의 id를 돌려준다 (Esc·바깥 닫기는 'cancel'). 글은 textContent로만 넣는다
-function ask(title, msg, buttons, pick) { // pick: { options, note(id) } 기업을 고르는 상자. 고른 값은 $('askPick').value
+function ask(title, msg, buttons, pick) { // pick: { html(이미 특수문자를 바꾼 덧붙임), options, note(id) } 기업을 고르는 상자. 고른 값은 $('askPick').value
   const d = $('ask');
   $('askPickLbl').textContent = pick?.label ?? `${MODES[S.mode].noun} 프로필`;
   $('askTitle').textContent = title;
@@ -4399,7 +4774,8 @@ function ask(title, msg, buttons, pick) { // pick: { options, note(id) } 기업�
     el.addEventListener('click', () => d.close(b.id));
     return el;
   }));
-  $('askPickBox').hidden = !pick;
+  $('askPickBox').hidden = !pick?.options;
+  $('askMore').hidden = !pick?.html; $('askMore').innerHTML = pick?.html ?? '';
   $('askPick').replaceChildren(...(pick?.options ?? []).map((o) => new Option(o.label, o.id)));
   $('askPick').onchange = () => { $('askNote').textContent = pick?.note?.($('askPick').value) ?? ''; };
   $('askPick').onchange();
@@ -4561,6 +4937,7 @@ $('btnReset').addEventListener('click', async () => {
   Object.assign(S, { persisted: false, needMigrate: false, unsaved: [], sent: [], lock: null });
   if (ED) { ED.dirty = false; closeEd(); }
   try { sessionStorage.removeItem(ED_KEY); } catch { /* 무시 */ }
+  FV.forget();
   Object.assign(DF, DF0); Object.assign(PK, { who: null, scope: 'look', q: '', max: 20 });
   const wasSampleView = S.sampleView;
   applyUser(emptyDoc());
