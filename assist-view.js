@@ -8,7 +8,7 @@ import { STEPS, TEXT_MAX, FIELDS, fieldList, fieldOf, NOTICE_FIELDS, SCOPES, STY
 import { isBasicInfo } from './apps.js';
 import { DEMO_NOTE } from './assist-demo.js';
 import { LIVE_NOTE } from './assist-live-view.js';
-import { baseText } from './assist-live.js';
+import { baseText, MORE, MODE } from './assist-live.js';
 import { AiError, scoped, toWrite, buildRequests, readReply, acceptReply, acceptPart } from './ai-client.js';
 import { ACTIONS, SENTENCE, promptOf } from './ai-rules.js';
 import { diffText } from './assist-final.js';
@@ -47,7 +47,7 @@ export function makeAssistView(H) { // H: index.html의 공용 도구 { $, esc, 
     const fresh = root.cloneNode(false); root.replaceWith(fresh); root = fresh; // 다시 열 때마다 새 칸에: 앞서 붙인 동작이 남아 두 번 실행되지 않게
     const ui = { tab: 'ask', q: null, eg: false, open: new Set(), picked: {}, basis: new Set(), edit: null, folds: new Set(), more: 0, rel: false, last: null, all: false, menu: null, add: null, askt: null, cut: new Set() };
     const a = () => openAssist(W.app, 'self'), q = (s) => root.querySelector(s), id = (s) => `${W.demo ? 'dm' : 'as'}-${s}`;
-    const ro = W.demo ? ' readonly' : '', list = () => pieces(W.app, W.ctx());
+    const list = () => pieces(W.app, W.ctx());
     const save = (items = false) => W.save(items);
 
     // ── 전체 틀
@@ -64,7 +64,7 @@ export function makeAssistView(H) { // H: index.html의 공용 도구 { $, esc, 
       const c = W.ctx(), qs = questions(W.app, c), n = fieldList(W.app.mode).filter((f) => extraText(W.app, f.key)).length;
       const tab = q('[data-tab3="ask"] .n');
       if (tab) tab.textContent = qs.filter((x) => !x.st).length;
-      q('[data-count]').textContent = `추가 정보 ${n}개 입력 · 남은 질문 ${qs.filter((x) => !x.st).length}개`;
+      q('[data-count]').textContent = W.demo ? `준비된 가상 정보 ${n}개${W.live ? '' : ` · 남은 질문 ${qs.filter((x) => !x.st).length}개`}` : `추가 정보 ${n}개 입력 · 남은 질문 ${qs.filter((x) => !x.st).length}개`;
     }
     function body() {
       const el = q('[data-body]');
@@ -79,8 +79,17 @@ export function makeAssistView(H) { // H: index.html의 공용 도구 { $, esc, 
       return `<section class="box"><h3>누구의 지원서를 쓰나요</h3><p>${tag(W.app.mode)} <b>${esc(W.who())}</b></p>
           <h3>신청 자격 판정</h3><div data-judge>${judgeHtml(c)}</div></section>
         <section class="box"><h3>공고 정보 ${tag(W.demo ? '가상 공고' : '받아온 공고 정보')}</h3><div data-notice>${noticeHtml(c)}</div></section>
-        <section class="box"><h3>공고 원문을 보고 내가 적기 ${tag('내가 입력', 'v')}<span class="opt">선택</span></h3><p class="hint">위에서 '공고 원문 확인 필요'로 나온 내용을 알고 있으면 적어 두세요. 받아온 공고 정보와 따로 보관합니다.</p>
-          <details class="more"${n ? ' open' : ''}><summary><span>직접 적는 칸 ${NOTICE_FIELDS.length}개${n ? ` · ${n}개 적음` : ''}</span><span class="arrow">▸</span></summary><div class="inner">${NOTICE_FIELDS.map(([k, t]) => `<div class="field"><label for="${id(`n-${k}`)}">${esc(t)}</label><textarea id="${id(`n-${k}`)}" data-nt="${k}" rows="2" maxlength="${TEXT_MAX}" spellcheck="false" placeholder="공고 원문에 적힌 그대로 옮겨 적어 주세요"${ro}>${esc(mine[k] ?? '')}</textarea></div>`).join('')}</div></details></section>`;
+        ${W.demo ? readyHtml(c) : mineHtml(mine, n)}`;
+    }
+    const mineHtml = (mine, n) => `<section class="box"><h3>공고 원문을 보고 내가 적기 ${tag('내가 입력', 'v')}<span class="opt">선택</span></h3><p class="hint">위에서 '공고 원문 확인 필요'로 나온 내용을 알고 있으면 적어 두세요. 받아온 공고 정보와 따로 보관합니다.</p>
+          <details class="more"${n ? ' open' : ''}><summary><span>직접 적는 칸 ${NOTICE_FIELDS.length}개${n ? ` · ${n}개 적음` : ''}</span><span class="arrow">▸</span></summary><div class="inner">${NOTICE_FIELDS.map(([k, t]) => `<div class="field"><label for="${id(`n-${k}`)}">${esc(t)}</label><textarea id="${id(`n-${k}`)}" data-nt="${k}" rows="2" maxlength="${TEXT_MAX}" spellcheck="false" placeholder="공고 원문에 적힌 그대로 옮겨 적어 주세요">${esc(mine[k] ?? '')}</textarea></div>`).join('')}</div></details></section>`;
+    // 가상 체험: 글을 적는 칸을 두지 않고, 미리 준비한 가상 공고 정보를 읽을거리로 보여 준다
+    const WHY = '체험에서는 글을 직접 적거나 붙여넣을 수 없습니다. 실제 회사·개인 정보가 무료 AI로 나가는 일을 막기 위해서입니다. 내 내용은 실제 지원서를 만들어 [직접 작성]이나 [AI와 함께 작성하기]에서 자유롭게 적을 수 있습니다.';
+    const whyHtml = () => `<p class="as-lock" role="note"><b>${W.live ? '고르기만 할 수 있는 체험입니다.' : '둘러보기용 체험입니다.'}</b> ${esc(WHY)}</p>`;
+    function readyHtml(c) {
+      const nt = W.app.notice, own = (nt.summary ?? '').split(/(?<=\.)\s+/).filter((t) => /부담/.test(t)).join(' ');
+      const rows = [['지원금·지원 규모', nt.amount], ['자부담 조건', own || '이 가상 공고에는 자부담 조건이 없습니다.'], ['평가 기준', a().notice.criteria || '이 가상 공고에는 적혀 있지 않습니다. 지원서의 AI는 없는 기준을 지어내지 않아야 합니다.'], ['제출 서류', nt.documents]].filter(([, t]) => t);
+      return `<section class="box"><h3>가상 공고 추가정보 ${tag('읽기 전용', 'v')}</h3><p class="hint">체험을 위해 미리 준비해 둔 내용입니다.${W.live ? ' 가상 공고와 함께 AI에 전달됩니다.' : ''}</p><dl class="as-dl">${rows.map(([k, t]) => `<div class="as-row"><dt>${esc(k)}</dt><dd><div class="txt">${esc(t)}</div></dd></div>`).join('')}</dl>${W.live ? W.live.step1() : ''}${whyHtml()}</section>`;
     }
     const judgeHtml = (c) => (c.judge ? `<p><span class="st ${H.stClass[c.judge.status]}">${esc(c.judge.status)}</span> ${esc(c.judge.why ?? '')}</p>${c.judge.reasons.length ? `<details class="more"><summary><span>판정 이유 ${c.judge.reasons.length}개</span><span class="arrow">▸</span></summary><div class="inner"><ul class="as-ul">${c.judge.reasons.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div></details>` : ''}<p class="none">앱이 규칙으로 나눈 참고 결과입니다. 최종 자격은 공고 원문에서 확인해 주세요.</p>` : `<p class="none">${esc(c.judgeNone ?? '판정할 수 없습니다.')}</p>`);
     const noticeHtml = (c) => `<dl class="as-dl">${c.rows.filter((r) => r.top).map(rowHtml).join('')}</dl>
@@ -98,8 +107,8 @@ export function makeAssistView(H) { // H: index.html의 공용 도구 { $, esc, 
     // ── 2단계: 프로필에서 가져올 기본정보
     function step2() {
       const c = W.ctx(), use = Object.fromEntries(list().map((p) => [p.id, p]));
-      return `<section class="box"><h3>${esc(W.app.mode === '기업' ? '기업' : '청년')} 프로필의 기본정보</h3><p class="hint">이미 저장된 정보라 다시 적지 않아도 됩니다. AI 작성에 쓸 것만 골라 두세요. 민감할 수 있는 정보는 처음부터 빼 두었습니다.</p>
-        ${c.facts.length ? `<ul class="check-list">${c.facts.map((f) => `<li><label><input type="checkbox" data-use="${esc(f.id)}"${use[f.id]?.on ? ' checked' : ''}${use[f.id]?.locked || W.live ? ' disabled' : ''}><span><b>${esc(f.label)}</b>${f.hide ? ` ${tag('민감할 수 있는 정보', 'v')}` : ''}<br><span class="im-v">${esc(f.value)}</span></span></label></li>`).join('')}</ul>` : `<p class="none">${esc(c.profileNone ?? '프로필에 저장된 정보가 없습니다.')}</p>`}
+      return `<section class="box"><h3>${esc(W.app.mode === '기업' ? '기업' : '청년')} 프로필의 기본정보</h3><p class="hint">이미 저장된 정보라 다시 적지 않아도 됩니다. ${W.live ? '가상 정보라 체험에서는 바꿀 수 없습니다. 표시된 것만 AI에 전달되고, 민감할 수 있는 정보는 빼 두었습니다.' : 'AI 작성에 쓸 것만 골라 두세요. 민감할 수 있는 정보는 처음부터 빼 두었습니다.'}</p>
+        ${c.facts.length && W.live ? `<dl class="as-dl">${c.facts.map((f) => `<div class="as-row"><dt>${esc(f.label)}</dt><dd><div class="txt">${esc(f.value)}</div><small>${use[f.id]?.on ? '✓ AI에 전달됨' : '전달하지 않음'}${f.hide ? ' · 민감할 수 있는 정보' : ''}</small></dd></div>`).join('')}</dl>` : c.facts.length ? `<ul class="check-list">${c.facts.map((f) => `<li><label><input type="checkbox" data-use="${esc(f.id)}"${use[f.id]?.on ? ' checked' : ''}${use[f.id]?.locked ? ' disabled' : ''}><span><b>${esc(f.label)}</b>${f.hide ? ` ${tag('민감할 수 있는 정보', 'v')}` : ''}<br><span class="im-v">${esc(f.value)}</span></span></label></li>`).join('')}</ul>` : `<p class="none">${esc(c.profileNone ?? '프로필에 저장된 정보가 없습니다.')}</p>`}
         ${c.lack?.length ? `<p class="none">프로필에 없는 정보: ${esc(c.lack.join(' · '))}. 비워 둔 채로 진행할 수 있습니다.</p>` : ''}
         ${W.demo ? '' : `<div class="btn-row"><button type="button" class="btn ghost" data-ed="import">지원서 본문에 넣기</button></div><p class="none">여기서 골라도 프로필은 바뀌지 않습니다. 프로필을 고치려면 [프로필 관리]를 이용해 주세요.</p>`}</section>`;
     }
@@ -110,8 +119,8 @@ export function makeAssistView(H) { // H: index.html의 공용 도구 { $, esc, 
       const c = W.ctx(), qs = questions(W.app, c), left = qs.filter((x) => !x.st).length;
       const can = fieldList(W.app.mode).filter((f) => f.common && detailText(c.profile, f.key) && !extraText(W.app, f.key)).length;
       return `${can ? `<div class="box as-load"><span>저장해 둔 ${esc(W.app.mode === '기업' ? '기업' : '나의')} 상세정보 <b>${can}개</b>를 불러올 수 있습니다.</span><button type="button" class="btn ghost" data-go="load">골라서 불러오기</button></div>` : ''}
-        <div class="tabs as-tabs" role="tablist"><button type="button" role="tab" data-tab3="ask" aria-selected="${ui.tab === 'ask'}">질문에 답하기<span class="n">${left}</span></button><button type="button" role="tab" data-tab3="type" aria-selected="${ui.tab === 'type'}">칸에 직접 적기</button></div>
-        ${ui.tab === 'ask' ? askHtml(qs) : typeHtml(c)}`;
+        <div class="tabs as-tabs" role="tablist"><button type="button" role="tab" data-tab3="ask" aria-selected="${ui.tab === 'ask'}">질문에 답하기<span class="n">${left}</span></button><button type="button" role="tab" data-tab3="type" aria-selected="${ui.tab === 'type'}">${W.demo ? '가상 정보 보기' : '칸에 직접 적기'}</button></div>
+        ${ui.tab === 'ask' ? askHtml(qs) : typeHtml(c)}${W.demo ? whyHtml() : ''}`;
     }
     function askHtml(qs) {
       const wait = qs.filter((x) => !x.st), did = qs.filter((x) => x.st).length, room = Math.max(0, ASK_FIRST * (1 + ui.more) - did), rest = Math.max(0, wait.length - room); // 한꺼번에 묻지 않는다: 중요한 것 5개를 먼저, 더 보기를 누르면 5개씩
@@ -119,23 +128,30 @@ export function makeAssistView(H) { // H: index.html의 공용 도구 { $, esc, 
       const open = qs.filter((x) => ['undecided', 'later'].includes(x.st)).length;
       const card = !cur && rest ? `<section class="box"><h3>먼저 필요한 질문을 모두 봤습니다</h3><p class="hint">이대로 다음 단계로 가도 됩니다. 더 답하면 초안이 구체적으로 나옵니다.</p><div class="btn-row"><button type="button" class="btn primary" data-step="4">다음: 작성 방향</button><button type="button" class="btn ghost" data-qmore>질문 더 보기 (${rest}개 남음)</button></div></section>` : !cur ? `<section class="box"><h3>지금 답할 질문이 없습니다</h3><p class="hint">${open ? `미확인으로 남긴 질문이 ${open}개 있습니다. 정해지면 아래에서 다시 답할 수 있습니다.` : '이미 적은 정보는 다시 묻지 않습니다.'}</p></section>`
         : `<section class="box as-q" data-q="${esc(cur.id)}"><p class="as-qn">${cur.st ? `다시 답하기 · 지금 상태: ${esc(QA_ST[cur.st])}` : `중요한 질문부터 ${Math.min(room, wait.length)}개${rest ? ` (전체 ${wait.length}개)` : ''} · 모두 답하지 않아도 됩니다`}${cur.from ? ` · ${esc(clip(cur.field ? `쓰이는 항목: ${cur.from}` : cur.from, 80))}` : ''}</p>
-          <label class="as-qt" for="${id('q')}">${esc(cur.q)}</label>
-          <textarea id="${id('q')}" data-ans rows="4" maxlength="${TEXT_MAX}" spellcheck="false" placeholder="아는 만큼만 적어도 됩니다"${ro}>${esc(cur.text)}</textarea>
-          <p class="as-warn" data-warn hidden></p><p class="err" data-err hidden>답변을 적거나 아래에서 상태를 골라 주세요.</p>
+          ${W.demo ? `<p class="as-qt" tabindex="-1" data-qh>${esc(cur.q)}</p>` : `<label class="as-qt" for="${id('q')}">${esc(cur.q)}</label>`}
+          ${W.demo ? readyQ(cur) : `<textarea id="${id('q')}" data-ans rows="4" maxlength="${TEXT_MAX}" spellcheck="false" placeholder="아는 만큼만 적어도 됩니다">${esc(cur.text)}</textarea>
+          <p class="as-warn" data-warn hidden></p><p class="err" data-err hidden>답변을 적거나 아래에서 상태를 골라 주세요.</p>`}
           ${cur.eg ? `<button type="button" class="lnk" data-qa="eg" aria-expanded="${ui.eg}">예시 확인하기</button><p class="as-eg"${ui.eg ? '' : ' hidden'}>${esc(cur.eg)}<br><small>예시일 뿐이며 답변으로 들어가지 않습니다.</small></p>` : ''}
           ${rel.length ? `<button type="button" class="lnk" data-qa="rel" aria-expanded="${ui.rel}">입력해 둔 정보에서 가져오기 ${rel.length}</button><ul class="as-done as-rel"${ui.rel ? '' : ' hidden'}>${rel.map((x, i) => `<li><span><b>${esc(x.label)}</b><br><span class="none">${esc(clip(x.text.replace(/\s+/g, ' '), 120))}</span></span><button type="button" class="lnk" data-rel="${i}">답변에 넣기</button></li>`).join('')}</ul>` : ''}
-          ${W.demo ? '<p class="none">체험에서는 답변을 직접 적을 수 없습니다. 아래 단추로 상태만 바꿔 볼 수 있고, 준비된 예시 초안은 바뀌지 않습니다.</p>' : ''}
-          <div class="btn-row"><button type="button" class="btn primary" data-qa="answered"${W.demo ? ' disabled' : ''}>답변 저장하고 다음</button><button type="button" class="btn ghost" data-qa="undecided">아직 결정되지 않음</button><button type="button" class="btn ghost" data-qa="na">해당 없음</button><button type="button" class="btn ghost" data-qa="later">나중에 작성하기</button></div></section>`;
+          ${W.demo ? `<p class="none">골라 본 답은 이 체험 화면에만 표시되고, 미리 써 둔 예시 초안은 바뀌지 않습니다.</p>` : ''}
+          <div class="btn-row">${W.demo ? (readyOf(cur) ? '<button type="button" class="btn primary" data-qa="answered">이 답 고르기</button>' : '') : '<button type="button" class="btn primary" data-qa="answered">답변 저장하고 다음</button>'}<button type="button" class="btn ghost" data-qa="undecided">아직 결정되지 않음</button><button type="button" class="btn ghost" data-qa="na">해당 없음</button><button type="button" class="btn ghost" data-qa="later">나중에 작성하기</button></div></section>`;
       return `${card}${done.length ? `<section class="box"><h3>답한 질문 ${done.length}개${open ? ` · 미확인 ${open}개` : ''}</h3><p class="hint">'아직 결정되지 않음'과 '나중에 작성'은 미확인으로 보관합니다. AI가 임의로 채우지 않게 하기 위해서입니다.</p><ul class="as-done">${done.map((x) => `<li><span>${tag(QA_ST[x.st], x.st === 'answered' || x.st === 'na' ? '' : 'v')} ${esc(x.q)}${x.st === 'answered' && x.text ? `<br><span class="none">${esc(clip(x.text.replace(/\s+/g, ' '), 90))}</span>` : ''}</span><button type="button" class="lnk" data-again="${esc(x.id)}">${x.st === 'answered' ? '답변 고치기' : '다시 답하기'}</button></li>`).join('')}</ul></section>` : ''}`;
     }
-    const fieldHtml = (f, c) => { const v = a().extra[f.key] ?? '', hit = privacyHit(v), has = f.common && detailText(c.profile, f.key); return `<div class="field"><label for="${id(f.key)}">${esc(f.label)}<span class="opt">선택</span></label><textarea id="${id(f.key)}" data-ex="${f.key}" rows="3" maxlength="${TEXT_MAX}" spellcheck="false" placeholder="${esc(f.eg)}"${ro}>${esc(v)}</textarea><p class="as-warn" data-warn${hit ? '' : ' hidden'}>${esc(warnText(hit))}</p>${has && has !== v.trim() ? `<p class="none">저장해 둔 상세정보${v.trim() ? '와 다릅니다' : '가 있습니다'}: ${esc(clip(has, 60))}</p>` : ''}</div>`; };
+    // 가상 체험의 질문: 적는 칸 대신 미리 준비한 가상 답을 보여 준다
+    const readyOf = (cur) => cur.text || (cur.field ? MORE[Object.keys(MODE).find((k) => MODE[k] === W.app.mode)].find((x) => x[1] === cur.field.key)?.[3] : '') || '';
+    const readyQ = (cur) => { const t = readyOf(cur); return t ? `<div class="as-eg"><b>준비된 가상 답</b><br>${esc(t)}</div>` : '<p class="none">이 질문에는 준비된 가상 답이 없습니다. 아래 단추로 상태만 골라 볼 수 있습니다.</p>'; };
+    const fieldHtml = (f, c) => { const v = a().extra[f.key] ?? '', hit = privacyHit(v), has = f.common && detailText(c.profile, f.key); return `<div class="field"><label for="${id(f.key)}">${esc(f.label)}<span class="opt">선택</span></label><textarea id="${id(f.key)}" data-ex="${f.key}" rows="3" maxlength="${TEXT_MAX}" spellcheck="false" placeholder="${esc(f.eg)}">${esc(v)}</textarea><p class="as-warn" data-warn${hit ? '' : ' hidden'}>${esc(warnText(hit))}</p>${has && has !== v.trim() ? `<p class="none">저장해 둔 상세정보${v.trim() ? '와 다릅니다' : '가 있습니다'}: ${esc(clip(has, 60))}</p>` : ''}</div>`; };
     const warnText = (hit) => (hit ? `${hit}로 보이는 내용이 있습니다. 지원서 준비에 필요하지 않으면 지워 주세요. AI에 보낼 정보에서는 빼 두었습니다.` : '');
     function typeHtml(c) {
+      if (W.demo) {
+        const gs = FIELDS[W.app.mode].map((g) => [g, g.f.map(([k]) => fieldOf(W.app.mode, k)).filter((f) => extraText(W.app, f.key))]).filter(([, fs]) => fs.length);
+        return `${gs.map(([g, fs]) => `<section class="box"><h3>${esc(g.h)} ${tag('읽기 전용', 'v')}</h3><dl class="as-dl">${fs.map((f) => `<div class="as-row"><dt>${esc(f.label)}</dt><dd><div class="txt">${esc(extraText(W.app, f.key))}</div></dd></div>`).join('')}</dl></section>`).join('')}`;
+      }
       return `<p class="hint">모든 칸은 선택입니다. 필요한 묶음만 펼쳐서 적어 주세요. 주민등록번호·계좌번호·상세 주소·전화번호는 적지 마세요.</p>${FIELDS[W.app.mode].map((g, i) => {
         const fs = g.f.map(([k]) => fieldOf(W.app.mode, k)), on = fs.filter((f) => usedBy(f, W.app).length || extraText(W.app, f.key)), off = fs.filter((f) => !on.includes(f)), n = fs.filter((f) => extraText(W.app, f.key)).length;
         return `<details class="box as-g" data-g="${i}"${ui.folds.has(i) ? ' open' : ''}><summary><span><b>${esc(g.h)}</b> ${g.common ? tag('여러 지원서에 다시 씀') : tag('이 지원서에만 씀', 'v')}</span><span class="none" data-n>${n}/${fs.length} 적음</span></summary>
           ${on.map((f) => fieldHtml(f, c)).join('')}${off.length ? `<details class="more"><summary><span>지금 작성할 항목에는 쓰이지 않는 칸 ${off.length}개</span><span class="arrow">▸</span></summary><div class="inner">${off.map((f) => fieldHtml(f, c)).join('')}</div></details>` : ''}
-          ${g.common && !W.demo ? `<div class="btn-row"><button type="button" class="btn ghost" data-go="keep" data-gi="${i}">${esc(W.app.mode === '기업' ? '기업' : '나의')} 상세정보로 저장</button></div><p class="none">저장하면 이 프로필로 쓰는 다른 지원서에서 불러올 수 있습니다. 누르기 전에는 이 지원서에만 남습니다.</p>` : ''}</details>`;
+          ${g.common ? `<div class="btn-row"><button type="button" class="btn ghost" data-go="keep" data-gi="${i}">${esc(W.app.mode === '기업' ? '기업' : '나의')} 상세정보로 저장</button></div><p class="none">저장하면 이 프로필로 쓰는 다른 지원서에서 불러올 수 있습니다. 누르기 전에는 이 지원서에만 남습니다.</p>` : ''}</details>`;
       }).join('')}`;
     }
 
@@ -147,8 +163,8 @@ export function makeAssistView(H) { // H: index.html의 공용 도구 { $, esc, 
       return `<section class="box"><h3>어디까지 도움을 받을까요</h3><div class="as-opts" role="radiogroup" aria-label="작성 범위">${SCOPES.map(([k, t]) => `<label><input type="radio" name="${id('scope')}" data-scope="${k}"${d.scope === k ? ' checked' : ''}> ${esc(t)}</label>`).join('')}</div>
           <div data-picks${d.scope === 'all' ? ' hidden' : ''}><h4>항목 고르기</h4><p class="hint" data-pickhint>${pickHint(d.scope)}</p><ul class="check-list">${items.filter((it) => !isBasicInfo(it)).map((it) => `<li><label><input type="checkbox" data-pick="${esc(it.id)}"${d.picks.includes(it.id) ? ' checked' : ''}><span>${esc(clip(it.title || '제목 없음', 90))}${it.need ? ` ${tag('필수', 'v')}` : ''}</span></label></li>`).join('')}</ul></div></section>
         <section class="box"><h3>어떤 느낌으로 쓸까요<span class="opt">여러 개 선택</span></h3><div class="as-opts">${STYLES.map(([k, t]) => `<label><input type="checkbox" data-style="${k}"${d.style.includes(k) ? ' checked' : ''}> ${esc(t)}</label>`).join('')}</div></section>
-        <section class="box"><h3><label for="${id('note')}">추가 요청사항</label><span class="opt">선택</span></h3><div class="field"><textarea id="${id('note')}" data-note rows="3" maxlength="1000" spellcheck="false" placeholder="원하는 방향을 자유롭게 적어 주세요"${ro}>${esc(d.note)}</textarea></div>
-          ${W.demo ? '' : `<div class="as-chips">${NOTE_EG.map((t) => `<button type="button" class="btn ghost" data-eg="${esc(t)}">+ ${esc(t)}</button>`).join('')}</div>`}</section>
+        <section class="box">${W.demo ? `<h3>추가 요청사항 고르기<span class="opt">여러 개 선택</span></h3><div class="as-opts">${NOTE_EG.map((t) => `<label><input type="checkbox" data-dn="${esc(t)}"${d.note.includes(t) ? ' checked' : ''}> ${esc(t)}</label>`).join('')}</div>${whyHtml()}` : `<h3><label for="${id('note')}">추가 요청사항</label><span class="opt">선택</span></h3><div class="field"><textarea id="${id('note')}" data-note rows="3" maxlength="1000" spellcheck="false" placeholder="원하는 방향을 자유롭게 적어 주세요">${esc(d.note)}</textarea></div>
+          <div class="as-chips">${NOTE_EG.map((t) => `<button type="button" class="btn ghost" data-eg="${esc(t)}">+ ${esc(t)}</button>`).join('')}</div>`}</section>
         <section class="box"><h3>작성할 항목 ${items.length}개</h3><p class="hint">공고마다 양식과 글자 수가 다릅니다. 실제 신청서의 질문이 있으면 그대로 붙여넣어 주세요.</p>
           <details class="more"><summary><span>항목과 조건 보기</span><span class="arrow">▸</span></summary><div class="inner"><ul class="as-done">${items.map((it) => { const m = measure(it); return `<li><span><b>${esc(clip(it.title || '제목 없음', 90))}</b><br><span class="none">${esc([SRC_NAME[itemSrc(it)], it.need ? '필수' : it.opt ? '해당자만·선택' : '필수 여부 모름', it.limit ? `${it.limit.toLocaleString()}${m.unit} 이내` : '분량 제한 없음', itemState(it), it.crit ? `평가 기준: ${clip(it.crit, 40)}` : ''].filter(Boolean).join(' · '))}</span></span></li>`; }).join('')}</ul></div></details>
           ${W.demo ? '' : '<div class="btn-row"><button type="button" class="btn ghost" data-go="form">신청서 양식 불러오기</button><button type="button" class="btn ghost" data-go="items">항목 추가·수정·순서 바꾸기</button></div>'}</section>
@@ -172,7 +188,7 @@ export function makeAssistView(H) { // H: index.html의 공용 도구 { $, esc, 
           ${sample ? '<p class="none">가상 정보로 사람이 미리 써 둔 글입니다. 바꾼 답은 이 글에 반영되지 않으며, 작성 방식을 바꿔 [모의 응답으로 다시 만들기]를 누르면 미리 써 둔 다른 예시를 보여 줍니다.</p>' : '<div class="ai-label">AI로 생성됨 · 참고용 · 최종 판단은 담당자</div>'}
           ${prog}<div class="btn-row">${W.ai.on ? `<button type="button" class="btn primary" data-go="send">${W.demo && !W.live ? '모의 응답으로 다시 만들기' : '초안 다시 만들기'}</button>` : ''}<button type="button" class="btn ghost" data-go="applyall">전체 반영</button><button type="button" class="btn ghost" data-go="fork"${W.demo ? ' disabled' : ''}>고른 초안을 새 지원서로 저장</button>${W.live ? '' : '<button type="button" class="btn ghost" data-go="send">AI에 전달될 정보 미리보기</button>'}</div>
           <div class="btn-row"><button type="button" class="btn ghost" data-go="check">제출 전 점검</button><button type="button" class="btn ghost" data-go="out">제출용 본문 미리보기</button></div>
-          ${W.live ? `<p class="none" data-left>${esc(W.live.leftText())}</p>` : ''}${W.demo ? '<p class="none">체험 내용은 저장하지 않으므로 새 지원서로 저장할 수 없습니다.</p>' : ''}${miss}${lack}</section>
+          ${W.live ? `<p class="none" data-left>${esc(W.live.leftText())}</p>` : ''}${W.demo ? '<p class="none">체험 내용은 저장하지 않으므로 새 지원서로 저장할 수 없습니다. 아래에서 문장을 고쳐 볼 수는 있지만, 고친 글은 이 화면에만 있고 AI로 보내지 않습니다.</p>' : ''}${miss}${lack}</section>
         <div class="as-tool"><button type="button" class="btn ghost" data-all aria-pressed="${ui.all}">근거 확인 모드 ${ui.all ? '끄기' : '켜기'}</button>${ds.length > 1 ? `<label class="sr" for="${id('jump')}">항목으로 이동</label><select id="${id('jump')}" data-jump><option value="">항목으로 이동</option>${ds.map((it) => `<option value="${esc(it.id)}">${esc(clip(it.title || '제목 없음', 40))}</option>`).join('')}</select>` : ''}</div>
         ${ds.map((it) => `<section class="box dr" data-dr="${esc(it.id)}">${draftHtml(it, list(), pre)}</section>`).join('')}`;
     }
@@ -267,6 +283,7 @@ export function makeAssistView(H) { // H: index.html의 공용 도구 { $, esc, 
       if (t.dataset.use) { a().use[t.dataset.use] = t.checked; save(); }
       else if (t.dataset.scope) { d.scope = t.dataset.scope; q('[data-picks]').hidden = d.scope === 'all'; q('[data-pickhint]').textContent = pickHint(d.scope); save(); count(); }
       else if (t.dataset.pick) { flip(d.picks, t.dataset.pick); save(); count(); }
+      else if (t.dataset.dn) { const on = [...root.querySelectorAll('[data-dn]')].filter((x) => x.checked).map((x) => x.dataset.dn); d.note = on.join('\n'); save(); }
       else if (t.dataset.style) { flip(d.style, t.dataset.style); save(); }
       else if (t.matches('[data-jump]')) { const el = [...root.querySelectorAll('[data-dr]')].find((x) => x.dataset.dr === t.value); el?.scrollIntoView({ block: 'start' }); t.value = ''; }
       else if (t.matches('[data-pp]')) { const it = itemBy(t), s = pickOf(it, list()), k = t.closest('[data-part]').dataset.part; if (t.checked) s.add(k); else s.delete(k); after(it, t.closest('[data-dr]')); }
@@ -277,20 +294,21 @@ export function makeAssistView(H) { // H: index.html의 공용 도구 { $, esc, 
       if (!b || b.disabled) return;
       if (at('step')) { goStep(+at('step').dataset.step); return; }
       if (at('tab3')) { ui.tab = at('tab3').dataset.tab3; ui.q = null; show(); q(`[data-tab3="${ui.tab}"]`).focus({ preventScroll: true }); return; }
-      if (at('again')) { ui.q = at('again').dataset.again; ui.eg = false; show(); q('.as-q').scrollIntoView({ block: 'center' }); q('[data-ans]').focus({ preventScroll: true }); return; }
+      if (at('again')) { ui.q = at('again').dataset.again; ui.eg = false; show(); q('.as-q').scrollIntoView({ block: 'center' }); q('[data-ans], [data-qh]').focus({ preventScroll: true }); return; }
       if (at('eg')) { const d = a().dir, t = at('eg').dataset.eg; if (!d.note.includes(t)) { d.note = [d.note.trimEnd(), t].filter(Boolean).join('\n').slice(0, 1000); q('[data-note]').value = d.note; H.grow(q('[data-note]')); save(); } return; }
-      if (at('qmore')) { ui.more++; show(); (q('[data-ans]') ?? q('[data-tab3]')).focus({ preventScroll: true }); return; }
+      if (at('qmore')) { ui.more++; show(); (q('[data-ans], [data-qh]') ?? q('[data-tab3]')).focus({ preventScroll: true }); return; }
       if (at('rel')) { const qid = b.closest('[data-q]').dataset.q, cur = questions(W.app, W.ctx()).find((x) => x.id === qid), x = related(cur, W.app, W.ctx())[+at('rel').dataset.rel], t = q('[data-ans]'); if (x && !t.value.includes(x.text)) { t.value = [t.value.trimEnd(), x.text].filter(Boolean).join('\n').slice(0, TEXT_MAX); t.dispatchEvent(new Event('input', { bubbles: true })); } b.disabled = true; t.focus({ preventScroll: true }); return; }
       if (at('qa')) {
         const act = at('qa').dataset.qa, qid = b.closest('[data-q]').dataset.q, cur = questions(W.app, W.ctx()).find((x) => x.id === qid), t = q('[data-ans]');
         if (act === 'rel') { ui.rel = !ui.rel; q('.as-rel').hidden = !ui.rel; b.setAttribute('aria-expanded', String(ui.rel)); return; }
         if (act === 'eg') { ui.eg = !ui.eg; q('.as-eg').hidden = !ui.eg; b.setAttribute('aria-expanded', String(ui.eg)); return; }
         if (!cur) return;
+        if (W.demo) { const v = readyOf(cur); if (cur.field) a().extra[cur.field.key] = act === 'answered' ? v : ''; answer(W.app, cur, act, act === 'answered' ? v : '', now()); save(); ui.q = null; ui.eg = false; show(); count(); (q('[data-qh]') ?? q('[data-tab3]')).focus({ preventScroll: true }); return; }
         if (act === 'answered' && !t.value.trim()) { q('[data-err]').hidden = false; t.focus(); return; }
         if (act !== 'answered' && t.value.trim() && !W.demo && await ask(`'${QA_ST[act]}'(으)로 바꿀까요?`, '적어 둔 답변은 지워집니다. 남겨 두려면 취소하고 [답변 저장하고 다음]을 눌러 주세요.', [{ id: 'go', label: '답변 지우고 바꾸기', cls: 'danger' }, H.CANCEL]) !== 'go') return;
         if (act !== 'answered' && cur.field) a().extra[cur.field.key] = '';
         answer(W.app, cur, act, t.value.trim(), now()); save(); ui.q = null; ui.eg = false; ui.rel = false; show();
-        (q('[data-ans]') ?? q('[data-tab3]')).focus({ preventScroll: true }); return;
+        (q('[data-ans], [data-qh]') ?? q('[data-tab3]')).focus({ preventScroll: true }); return;
       }
       if (b.matches('[data-all]')) { ui.all = !ui.all; show(); q('[data-all]').focus({ preventScroll: true }); return; }
       const boxOf = (it) => [...root.querySelectorAll('[data-dr]')].find((x) => x.dataset.dr === it.id), partEl = (it, pid) => [...boxOf(it).querySelectorAll('[data-part]')].find((x) => x.dataset.part === pid);
