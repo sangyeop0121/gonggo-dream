@@ -9,6 +9,7 @@
 //            dir{ scope(ai-rules.js의 ACTIONS), picks[항목 번호], style[], note }, more[{ id, q, eg, from }](AI가 더 물은 것), use{ 자료번호: true|false }(AI에 보낼지 사용자가 바꾼 것만) }
 //   items[] 에 더하는 것: q(질문 원문), guide(작성 안내), by('char'|'bare'|'byte'), need(필수), crit(관련 평가 기준), src('basic'|'user'|'file'(사용자가 불러온 파일. 공식 양식인지는 확인하지 않는다)), st(작성 상태, 비우면 자동)
 //     draft { id, by:'ai'|'sample', at, model?, parts[{ id, kind:'ai'|'check'|'missing', text, note?(확인할 점. 본문에 넣지 않는다), was?(사용자가 고치기 전 AI 글), basis[{ ref, type, label, quote, id?(보낼 때의 근거 번호), where?, url?, at? }], idea?(AI 제안), used?(반영한 시각) }],
+//             (parts[]) mine?(내가 쓴 문장), at?(고친 시각), want?{ k, note, at }(다시 쓰기 요청 준비); cut[](지우거나 바꾼 문장)
 //             action?(작성 방식), warn?[](분량·중복 등 알릴 점), tips?[] }
 //     olds[] 다시 만들기 전의 초안(최근 5개)
 //     past[] { id, at, why, text }  글을 바꾸기 직전의 내용. 초안은 text에 저절로 들어가지 않고, 사용자가 고른 것만 들어간다
@@ -248,15 +249,23 @@ export function pieces(app, { facts = [], notice = [], conds = [], url, when } =
 }
 
 // ── 초안과 근거
-export const BASIS_NAME = { notice: '공고 원문', profile: '프로필', extra: '추가 입력 정보', answer: '내 답변', file: '첨부파일', mine: '기존 작성 내용', typed: '내가 적은 내용' };
+export const BASIS_NAME = { notice: '수집된 공고 정보(요약)', extra: '사용자 추가 답변', answer: '사용자 추가 답변', file: '첨부파일', mine: '기존 지원서 내용', typed: '내가 적은 내용' };
 // 근거의 종류를 화면에 쓰는 이름으로. 공고 원문을 보고 옮겨 적은 것과 받아온 공고 정보를 나눈다
-export const basisName = (b, mode) => (str(b.ref).startsWith('nt:') ? '공고 원문을 보고 내가 옮긴 내용' : b.type === 'notice' ? '수집된 공고 정보' : str(b.ref).startsWith('fq:') ? '신청서 질문과 작성 안내' : str(b.ref).startsWith('fm:') ? '신청서의 평가 기준' : b.type === 'profile' ? `${mode} 프로필` : isPlan(b.ref) ? '내가 적은 앞으로의 계획' : BASIS_NAME[b.type] ?? '출처 모름');
+export const basisName = (b, mode) => (str(b.ref).startsWith('nt:') ? '공고 원문을 보고 내가 옮긴 내용' : str(b.ref).startsWith('fq:') ? '신청서 작성 안내' : str(b.ref).startsWith('fm:') ? '신청서 평가 기준' : b.type === 'profile' ? `${mode} 프로필` : isPlan(b.ref) ? '사용자 추가 답변 · 앞으로의 계획' : BASIS_NAME[b.type] ?? '출처 모름');
+// 자료 안의 위치. 쪽수는 파일에서 읽은 것만 쓰고, 없으면 어느 칸인지로 알려 준다
+export const basisPlace = (b, mode) => { const t = str(b.label), r = str(b.ref); return str(b.where) || (r.startsWith('nt:') ? `1단계 '내가 입력'의 ${t} 칸` : b.type === 'notice' ? `공고 정보의 ${t} 칸` : b.type === 'profile' ? `${mode} 프로필의 ${t} 칸` : r.startsWith('ex:') ? `추가 정보의 ${t} 칸` : r.startsWith('qa:') ? '추가 질문의 답변' : r.startsWith('it:') ? `지원서의 '${t}' 항목` : ''); };
+// 근거 문장 가운데 초안 문장에도 나오는 말(글자가 같은 부분만). 뜻이 같은지는 판단하지 않는다
+export function usedWords(text, quote) {
+  const t = flat(text), out = [];
+  for (const w of flat(quote).split(' ').map((x) => x.replace(/^[^가-힣A-Za-z0-9]+|[^가-힣A-Za-z0-9%]+$/g, ''))) for (let n = w.length; n >= (/^\d/.test(w) ? 1 : 2); n--) { const x = w.slice(0, n); if (t.includes(x)) { if (!/^(?:있는|하는|합니다|있습니다|습니다|그리고|수를|것을|입니다)$/.test(x) && !out.includes(x)) out.push(x); break; } }
+  return out.slice(0, 8);
+}
 export const BASIS_NOTE = { notice: '받아온 공고 글에서 가져온 문장입니다. 제출 전 원문을 확인해 주세요.', file: '첨부파일에서 가져온 문장입니다. 제출 전 원본을 확인해 주세요.' };
 export const basisNote = (type) => BASIS_NOTE[type] ?? '사용자가 직접 제공한 정보입니다. 외부에서 확인된 자료가 아닙니다.';
 export const PART_KIND = { ai: 'AI 초안', check: '추가 확인 필요', missing: '정보 부족 · 작성하지 못함' };
 export function draftOf(it) { // 알아볼 수 있는 초안만. 모양이 틀리면 화면에 쓰지 않고 저장본에 그대로 둔다
   const d = it.draft;
-  return isObj(d) && ['ai', 'sample'].includes(d.by) && Array.isArray(d.parts) && d.parts.length && d.parts.every((p) => isObj(p) && typeof p.id === 'string' && Object.hasOwn(PART_KIND, p.kind ?? '') && typeof p.text === 'string') ? d : null;
+  return isObj(d) && ['ai', 'sample'].includes(d.by) && Array.isArray(d.parts) && (d.parts.length || (Array.isArray(d.cut) && d.cut.length)) && d.parts.every((p) => isObj(p) && typeof p.id === 'string' && Object.hasOwn(PART_KIND, p.kind ?? '') && typeof p.text === 'string') ? d : null;
 }
 const flat = (t) => str(t).normalize('NFC').replace(/\s+/g, ' ').trim();
 export const basisOf = (p) => (Array.isArray(p.basis) ? p.basis.filter((b) => isObj(b) && str(b.quote).trim()) : []);
@@ -269,22 +278,95 @@ export const strayNumbers = (p) => {
   return [...new Set(nums(p.text).filter((x) => !has.has(`${+x.n}${x.u}`)).map((x) => `${x.n}${x.u}`))];
 };
 // 근거에 없는 주장: 자주 지어내는 이야기가 문장에는 있고 연결된 근거에는 없는 경우
-const CLAIMS = [['특허', /특허|실용신안/], ['인증', /인증|이노비즈|ISO/], ['수상', /수상|최우수|우수상|입선|장려상/], ['투자 유치', /투자.{0,4}(?:유치|받)/], ['계약·거래', /계약|수주|납품|거래처|협약|MOU/i], ['매출', /매출/], ['고객·이용자', /고객사|이용자|회원|가입자/], ['경력·활동', /인턴|아르바이트|대외활동|동아리|봉사|프로젝트|자격증/], ['집안·경제 사정', /가정\s?형편|집안|생계|한부모|저소득|빚|부채|경제적.{0,6}(?:어려|곤란|부담)/], ['통계·조사', /통계|조사에 따르면|보고서에 따르면|연구\s?결과/], ['어림한 양', /수십|수백|수천|수만|대다수|절반/]];
+const CLAIMS = [['특허', /특허|실용신안/], ['인증', /인증|이노비즈|ISO/], ['수상', /수상|최우수|우수상|입선|장려상/], ['투자 유치', /투자.{0,4}(?:유치|받)/], ['계약·거래', /계약|수주|납품|거래처|협약|MOU/i], ['매출', /매출/], ['고객·이용자', /고객사|이용자|회원|가입자|고객\s?(?:수|\d)|\d\s*(?:명|곳|개)의?\s*고객/], ['직원·고용', /고용|채용|직원\s?(?:수|\d)|\d\s*명의?\s*(?:임직원|직원|근로자)/], ['시장점유율', /점유율/], ['성장률', /성장률|증가율|신장률|배\s?(?:이상\s?)?(?:성장|증가)/], ['전문가·외부 평가', /전문가|호평|극찬|(?:업계|시장|기관|고객).{0,8}(?:인정받|평가받|주목받)/], ['경력·활동', /인턴|아르바이트|대외활동|동아리|봉사|프로젝트|자격증/], ['집안·경제 사정', /가정\s?형편|집안|생계|한부모|저소득|빚|부채|경제적.{0,6}(?:어려|곤란|부담)/], ['통계·조사', /통계|조사에 따르면|보고서에 따르면|연구\s?결과/], ['어림한 양', /수십|수백|수천|수만|대다수|절반/]];
 const DONE = /(?:달성|확보|기록|체결|수주|획득|유치|출시|채용|완료|돌파|증가|개발|완성|취득|합격)(?:하였|했|됐|되었)/;
 const PROMISE = /(?:선정|합격)(?:될|이|을|에)?\s*(?:것|가능성|확실|확신|보장|유력)|(?:신청\s?)?자격(?:을|요건을|조건을)?\s*(?:모두\s*|완전히\s*)?(?:충족|갖추|만족)|지원\s?대상에\s*(?:해당|부합)/;
 const HYPE = /혁신적|획기적|패러다임|시너지|극대화|선도(?:하|적)|세계\s?최초|국내\s?최초|유일(?:한|하게)|독보적|완벽한/;
-export function risks(p) { // 프로그램이 글자로 찾은 확인할 점. 여기에 안 걸려도 사실이라는 뜻은 아니다
+// ── 뜻이 바뀐 숫자: 숫자가 자료에 있어도 계획 → 실적, 다른 대상, 다른 단위면 알린다. 글자로 짐작하는 것이라 놓치거나 잘못 짚을 수 있다
+const PLANNED = /계획|예정|목표|향후|앞으로|예상|희망|하려|려고|겠|할\s?것|내년|추진할|전망/, NOWISH = /[했었았였됐]|현재|지금|이미|고\s?있(?:습|으|고|다|는)|보유/;
+const ABOUT = [['직원', /직원|고용|채용|인력|근로자|일자리/], ['매출', /매출|판매액/], ['고객', /고객|이용자|회원|사용자|가입자|구독/], ['매장', /매장|점포|지점/], ['투자', /투자/], ['특허', /특허|출원|실용신안/], ['인증', /인증/], ['수상', /수상|우수상|장려상|대상\s?수상/], ['계약', /계약|수주|납품|거래처/], ['점유율', /점유율/], ['성장률', /성장률|증가율/], ['지원금', /지원금|사업비|보조금|자부담/], ['경험', /봉사|인턴|아르바이트|동아리|프로젝트|교육|근무/]];
+const about = (t) => ABOUT.filter(([, re]) => re.test(t)).map(([n]) => n);
+const UNIT = { 인: '명', 곳: '개', 군데: '개', 퍼센트: '%' };
+export function numFacts(text, label = '', planned = false) { // → [{ n, u, c(세는 말), about[], plan, now }]
+  const out = [];
+  for (const x of str(text).normalize('NFC').replace(/\d{4}\s?[.\-/]\s?\d{1,2}(?:\s?[.\-/]\s?\d{1,2})?\.?/g, ' ').replace(/(\d),(?=\d{3})/g, '$1').split(/[,;\n]|(?<=[.?!])\s|(?<=[가-힣](?:고|며|지만))\s+(?!있|싶)/)) for (const m of x.matchAll(/(\d+(?:\.\d+)?)\s*(억|천만|백만|만|천|%|퍼센트)?\s*(개월|시간|군데|명|인|개|곳|건|원|년|월|일|회|편|배|위|분|초|세|점|대|종|주|차)?/g)) {
+    if (/^(?:월|일|차)$/.test(m[3] ?? '') || (+m[1] >= 1900 && +m[1] <= 2100 && (!m[3] || m[3] === '년'))) continue; // 날짜는 견주지 않는다
+    const a = about(x); out.push({ n: +m[1], u: UNIT[m[2]] ?? m[2] ?? '', c: UNIT[m[3]] ?? m[3] ?? '', about: a.length ? a : about(label), plan: PLANNED.test(x) || (planned && !NOWISH.test(x)), now: !PLANNED.test(x) && NOWISH.test(x), raw: m[0].trim() });
+  }
+  return out;
+}
+function twisted(p) { // 연결된 근거와 숫자는 같은데 뜻이 다른 곳
+  const src = basisOf(p).flatMap((b) => numFacts(b.quote, b.label, isPlan(b.ref))), out = [];
+  for (const x of numFacts(p.text)) {
+    const same = src.filter((y) => y.n === x.n && y.u === x.u);
+    if (!same.length) continue; // 자료에 없는 숫자는 strayNumbers가 알린다
+    const unit = same.filter((y) => !y.c || !x.c || y.c === x.c), topic = unit.filter((y) => !y.about.length || !x.about.length || y.about.some((a) => x.about.includes(a)));
+    if (!unit.length) out.push(`숫자 ${x.raw}의 단위가 자료(${same[0].raw})와 다릅니다`);
+    else if (!topic.length) out.push(`숫자 ${x.raw}은(는) 자료에서 '${unit[0].about.join('·')}' 이야기인데 이 문장은 '${x.about.join('·')}' 이야기입니다. 숫자가 같아도 뜻이 다를 수 있습니다`);
+    else if (x.now && topic.every((y) => y.plan)) out.push(`자료에는 계획·목표로 적힌 숫자(${x.raw})를 이미 이룬 것처럼 썼을 수 있습니다`);
+  }
+  return out;
+}
+const WON = { 억: 1e8, 천만: 1e7, 백만: 1e6, 만: 1e4, 천: 1e3 };
+export function versus(text, list) { // 프로필에 적힌 값과 다른 현재 값. 연도나 기준이 다르면 맞을 수도 있으므로 '다릅니다'까지만 말한다
+  const pf = (k) => str(list.find((x) => x.id === `pf:${k}`)?.text), first = (t) => t.replace(/,/g, '').match(/\d+(?:\.\d+)?/)?.[0], out = [];
+  for (const raw of str(text).normalize('NFC').replace(/(\d),(?=\d{3})/g, '$1').split(/[,;\n]|(?<=[.?!])\s|(?<=[가-힣](?:고|며|지만))\s+(?!있|싶)/)) {
+    if (PLANNED.test(raw)) continue;
+    const emp = raw.match(/직원(?:은|이|\s?수는?)?\s*(?:모두|총|현재)?\s*(\d+)\s*명(?!\s*(?:이하|미만|이상))/) ?? raw.match(/(\d+)\s*명의?\s*(?:임직원|직원|근로자)/), e = first(pf('biz:employees'));
+    if (emp && e && +emp[1] !== +e) out.push(`직원 ${emp[1]}명이라고 썼지만 프로필의 직원 수는 ${pf('biz:employees')}입니다`);
+    const made = raw.match(/(\d{4})년(?:에|도에?)?\s*(?:\d+월에?\s*)?(?:설립|창업)/), f = first(pf('biz:founded'));
+    if (made && f && made[1] !== f) out.push(`설립연도를 ${made[1]}년으로 썼지만 프로필은 ${pf('biz:founded')}입니다`);
+    const won = (t) => { const m = t.match(/(\d+(?:\.\d+)?)\s*(억|천만|백만|만|천)\s*원?/); return m ? Math.round(+m[1] * WON[m[2]]) : null; }, sale = raw.match(/매출액?(?:은|이)?\s*(?:약|총)?\s*(\d+(?:\.\d+)?\s*(?:억|천만|백만|만|천))/), s = won(pf('biz:revenue'));
+    if (sale && s && won(sale[1]) !== s) out.push(`매출을 ${sale[1]} 원으로 썼지만 프로필의 매출액은 ${pf('biz:revenue')}입니다(연도가 다르면 맞을 수 있습니다)`);
+    const age = raw.match(/만?\s*(\d{1,2})\s*(?:세|살)(?!\s*(?:이하|미만|이상|~|까지))/), g = first(pf('age'));
+    if (age && g && age[1] !== g) out.push(`나이를 ${age[1]}세로 썼지만 프로필은 ${pf('age')}입니다`);
+  }
+  return out;
+}
+export const pairs = (t) => { const x = flat(t).replace(/[\s.,·]/g, ''); return new Set(Array.from({ length: Math.max(0, x.length - 1) }, (_, i) => x.slice(i, i + 2))); };
+const cover = (t, by) => { const x = pairs(t), y = pairs(by); let n = 0; for (const g of x) if (y.has(g)) n++; return x.size ? n / x.size : 0; };
+export function drifted(p) { // 고친 문장이 연결된 근거에서 멀어졌는가: 처음 글보다 겹치는 글자가 크게 줄었을 때
+  if (!isEdited(p) || !basisOf(p).length) return false;
+  const said = basisOf(p).map((b) => b.quote).join(' '), was = cover(p.was, said), now = cover(p.text, said);
+  return now < 0.12 || now < was * 0.5;
+}
+export const freshNumbers = (p) => { if (!isEdited(p)) return []; const was = new Set(nums(p.was).map((x) => `${+x.n}${x.u}`)); return strayNumbers(p).filter((x) => !was.has(x.replace(/^\d+(?:\.\d+)?/, (n) => String(+n)))); }; // 내가 고치면서 새로 넣은 숫자
+export function risks(p, list = []) { // 프로그램이 글자로 찾은 확인할 점. 여기에 안 걸려도 사실이라는 뜻은 아니다
   if (p.kind === 'missing') return [];
+  if (p.mine) return [...versus(p.text, list), ...(PROMISE.test(p.text) ? ['자격 충족이나 선정 가능성을 단정한 표현이 있습니다'] : [])];
   const bs = basisOf(p), said = bs.map((b) => b.quote).join('\n'), t = p.text, out = [];
   for (const [name, re] of CLAIMS) if (re.test(t) && !re.test(said)) out.push(`근거에 없는 이야기: ${name}`);
   if (DONE.test(t) && bs.length && bs.every((b) => isPlan(b.ref))) out.push('앞으로의 계획을 이미 한 일처럼 썼을 수 있습니다');
+  for (const [name, re] of CLAIMS.slice(0, 3)) if (re.test(t) && !/없|않/.test(t) && bs.some((b) => (re.test(b.quote) || re.test(str(b.label))) && /없음|없습|않|준비\s?중|미보유/.test(b.quote))) out.push(`자료에는 ${name}이(가) 없거나 준비 중이라고 적혀 있습니다`);
+  if (/특허/.test(t) && /등록|보유/.test(t) && /출원/.test(said) && !/등록/.test(said)) out.push('자료에는 특허 출원으로 적혀 있는데 등록·보유로 썼습니다');
+  out.push(...twisted(p), ...versus(t, list));
+  if (drifted(p)) out.push('고친 문장이 연결된 근거와 맞는지 알기 어렵습니다. 근거를 다시 확인해 주세요');
   if (PROMISE.test(t)) out.push('자격 충족이나 선정 가능성을 단정한 표현이 있습니다');
   if (HYPE.test(t) && !HYPE.test(said)) out.push(`과장으로 보일 수 있는 표현: ${t.match(HYPE)[0]}`);
   if (/https?:\/\/|www\./i.test(t) && !(t.match(/(?:https?:\/\/|www\.)[^\s)]+/gi) ?? []).every((u) => said.includes(u))) out.push('근거에 없는 인터넷 주소가 있습니다');
   if (bs.length && bs.every((b) => str(b.ref).startsWith('fq:'))) out.push('신청서 질문만 근거로 달려 있습니다');
-  return out;
+  return [...new Set(out)];
 }
-export const needCheck = (p, list) => p.kind === 'check' || (p.kind === 'ai' && (!basisOf(p).length || basisOf(p).some((b) => !basisFound(b, list)) || strayNumbers(p).length > 0 || risks(p).length > 0));
+export const needCheck = (p, list) => (p.mine ? risks(p, list).length > 0 : p.kind === 'check' || (p.kind === 'ai' && (!basisOf(p).length || basisOf(p).some((b) => !basisFound(b, list)) || strayNumbers(p).length > 0 || risks(p, list).length > 0)));
+// 문장의 상태 하나. 'ok'도 자료에 근거 문장이 있다는 뜻일 뿐, 사실임을 확인했다는 뜻이 아니다
+export const PART_ST = { ok: ['✓', '입력 자료에서 근거 확인'], mine: ['✎', '직접 작성'], idea: ['💡', 'AI 작성 제안'], edited: ['✎', '내가 고친 초안'], check: ['!', '추가 확인 필요'], missing: ['–', '정보 부족'] };
+export const partState = (p, list) => (p.kind === 'missing' ? 'missing' : p.idea && !isEdited(p) ? 'idea' : needCheck(p, list) ? 'check' : p.mine ? 'mine' : isEdited(p) ? 'edited' : 'ok');
+export function candidates(p, list) { // 이 문장의 근거가 될 만한 자료: 같은 숫자나 같은 말이 있는 줄. 사용자가 눌러야 연결된다
+  const have = new Set(basisOf(p).map((b) => `${b.ref}|${flat(b.quote)}`)), want = new Set(strayNumbers(p)), out = [];
+  for (const x of list) if (!/^(?:fq|fm|dir|dr|it):/.test(x.id) && !x.locked) for (const q of x.text.split(/\n|(?<=[.?!])\s+/).map((t) => t.trim()).filter(Boolean)) {
+    if (have.has(`${x.id}|${flat(q)}`)) continue;
+    const hit = nums(q).filter((n) => want.has(`${n.n}${n.u}`)).length, w = hit * 0.5 + cover(p.text, q);
+    if (w >= 0.3) out.push({ w, ref: x.id, type: x.type, label: x.label, quote: q, ...(x.where ? { where: x.where } : {}), ...(x.url ? { url: x.url } : {}), ...(x.at ? { at: x.at } : {}) });
+  }
+  return out.sort((a, b) => b.w - a.w).slice(0, 3).map(({ w, ...x }) => x);
+}
+
+// ── 문장 단위로 고치기: 추가·삭제·순서. 지운 문장과 다시 쓰기 전 문장은 draft.cut에 남긴다(최근 30개)
+export function addPart(d, after, text, newId, now) { const p = { id: newId('p:'), kind: 'ai', mine: true, text, basis: [], at: now }; d.parts.splice(after ? d.parts.findIndex((x) => x.id === after) + 1 : d.parts.length, 0, p); return p; }
+export const cutsOf = (d) => (Array.isArray(d?.cut) ? d.cut.filter((p) => isObj(p) && typeof p.id === 'string' && typeof p.text === 'string') : []);
+export function cutPart(d, id, now, why = '지움') { const i = d.parts.findIndex((x) => x.id === id); if (i < 0) return -1; const [p] = d.parts.splice(i, 1); d.cut = [{ ...p, cutAt: now, why, no: i }, ...cutsOf(d)].slice(0, 30); return i; }
+export function uncutPart(d, id) { const x = cutsOf(d).find((y) => y.id === id); if (!x) return null; const { cutAt, why, no, ...p } = x; d.cut = cutsOf(d).filter((y) => y !== x); d.parts.splice(Math.min(Number(no) || 0, d.parts.length), 0, p); return p; }
+export function movePart(d, id, step) { const i = d.parts.findIndex((x) => x.id === id), j = i + step; if (i < 0 || j < 0 || j >= d.parts.length) return false; [d.parts[i], d.parts[j]] = [d.parts[j], d.parts[i]]; return true; }
 export const usable = (p) => p.kind !== 'missing' && !!p.text.trim(); // 작성하지 못한 내용은 본문에 넣지 않는다
 
 // 다시 만들기 전에 지금 초안을 남긴다 / 남긴 초안을 다시 꺼낸다(지금 초안과 자리를 바꾼다)
@@ -296,10 +378,13 @@ export const lacking = (app) => app.items.filter((it) => it.need && !it.text.tri
 // ── 본문 바꾸기: 바꾸기 직전 글을 past에 남긴다. 넣은 글은 근거와 함께 초안에 그대로 둔다
 export function keepPast(it, why, newId, now) {
   if (!it.text.trim()) return null;
-  const x = { id: newId('h:'), at: now, why, text: it.text };
+  const x = { id: newId('h:'), at: now, why, text: it.text, ...(linksOf(it).length ? { links: linksOf(it) } : {}) };
   it.past = [x, ...pastOf(it)].slice(0, PAST_MAX);
   return x;
 }
+// 본문에 넣은 문장이 어떤 근거로 쓰였는지: items[].links[{ id, text, kind, mine?, edited?, note?, idea?, basis[], by, at }]. 본문 글에는 섞지 않는다
+export const linksOf = (it) => (Array.isArray(it.links) ? it.links.filter((x) => isObj(x) && typeof x.text === 'string' && x.text) : []);
+const linkOf = (p, by, now) => ({ id: p.id, text: p.text.trim(), kind: p.kind, by, at: now, ...(p.mine ? { mine: true } : {}), ...(isEdited(p) ? { was: p.was } : {}), ...(p.idea ? { idea: true } : {}), ...(p.note ? { note: p.note } : {}), basis: basisOf(p) });
 export const pastOf = (it) => (Array.isArray(it.past) ? it.past.filter((x) => isObj(x) && typeof x.id === 'string' && typeof x.text === 'string') : []);
 export function applyDraft(it, ids, how, newId, now) { // how: 'add'(뒤에 이어 붙이기) | 'swap'(바꾸기). 바뀐 것이 있으면 true
   const parts = (draftOf(it)?.parts ?? []).filter((p) => ids.includes(p.id) && usable(p)), text = parts.map((p) => p.text.trim()).join('\n');
@@ -307,28 +392,31 @@ export function applyDraft(it, ids, how, newId, now) { // how: 'add'(뒤에 이�
   const was = it.text, next = how === 'add' && was.trim() ? `${was.trimEnd()}\n${text}` : text;
   if (next === was) return false;
   keepPast(it, '초안 반영 전', newId, now);
+  const fresh = parts.map((p) => linkOf(p, it.draft.by, now)), old = linksOf(it);
   it.text = next;
-  it.undo = { text: was, after: next, at: now };
+  it.undo = { text: was, after: next, at: now, ...(old.length ? { links: old } : {}) };
+  it.links = [...(how === 'add' ? old.filter((x) => !fresh.some((y) => y.text === x.text)) : []), ...fresh].slice(-200);
   for (const p of parts) p.used = now;
   return true;
 }
 export function undoDraft(it, newId, now) { // 반영 취소. 반영한 뒤 더 고친 글은 past에 남긴다
   if (!isObj(it.undo) || typeof it.undo.text !== 'string') return false;
   if (it.text !== it.undo.text) keepPast(it, '반영 취소 전', newId, now);
-  it.text = it.undo.text; it.undo = null;
+  it.text = it.undo.text; if (Array.isArray(it.links)) it.links = Array.isArray(it.undo.links) ? it.undo.links : []; it.undo = null;
   for (const p of draftOf(it)?.parts ?? []) p.used = null;
   return true;
 }
 export function restorePast(it, id, newId, now) {
   const x = pastOf(it).find((y) => y.id === id);
   if (!x || x.text === it.text) return false;
-  const text = x.text;
+  const { text, links } = x;
   keepPast(it, '이전 내용 복구 전', newId, now);
-  it.text = text; it.undo = null;
+  it.text = text; it.undo = null; if (Array.isArray(it.links) || links) it.links = Array.isArray(links) ? links : [];
   return true;
 }
-export function editPart(p, text) { // 초안 고치기: 처음 글(was)을 남겨 'AI가 쓴 것'과 '내가 고친 것'을 구분한다
+export function editPart(p, text, now) { // 초안 고치기: 처음 글(was)을 남겨 'AI가 쓴 것'과 '내가 고친 것'을 구분한다
   const first = typeof p.was === 'string' ? p.was : p.text;
-  p.text = text; p.was = text === first ? null : first;
+  if (p.mine) { p.text = text; if (now) p.at = now; return; } // 내가 쓴 문장은 '처음 초안'이 없다
+  p.text = text; p.was = text === first ? null : first; if (now) p.at = now;
 }
 export const isEdited = (p) => typeof p.was === 'string';

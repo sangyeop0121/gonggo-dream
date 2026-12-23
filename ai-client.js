@@ -2,13 +2,13 @@
 // 주소가 없으면(ai-config.js) 보내지 않는다. 본문(items[].text)은 여기서 절대 바꾸지 않는다.
 //
 // 요청 { v, rules, id, appId, mode, notice{ title, agency }, request{ action, style[], note },
-//        items[{ id, title, q?, guide?, kind, need, limit, min, by, pages?, table?{ head, rows }, crit?, base?, baseFrom?('text'|'draft') }],
+//        items[{ id, title, q?, guide?, kind, need, limit, min, by, pages?, table?{ head, rows }, crit?, base?, baseFrom?('text'|'draft'), sentence?(한 문장만) }],
 //        sources[{ id:'s1', type, label, text }], unknown[] }
 // 응답 { v, id, appId, items[{ id, parts[{ text, kind:'fact'|'plan'|'idea', basis[{ src, quote }], check?, note? }], missing[], tips[] }], questions[{ q, itemId, eg? }], warnings[] }
 import { AI_SERVER } from './ai-config.js';
 import { RULES_V, ACTIONS } from './ai-rules.js';
 import { isBasicInfo } from './apps.js';
-import { pieces, targets, unknowns, measure, byOf, draftOf, usable, keepDraft, isPlan, addQuestions } from './assist.js';
+import { pieces, targets, unknowns, measure, byOf, draftOf, usable, keepDraft, isPlan, addQuestions, cutsOf } from './assist.js';
 
 export const LIMITS = { items: 8, input: 60000, reply: 400000, parts: 40, text: 5000 };
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v), str = (v) => (typeof v === 'string' ? v : ''), flat = (t) => str(t).normalize('NFC').replace(/\s+/g, ' ').trim();
@@ -42,11 +42,12 @@ export async function serverSend(req, { signal, consent } = {}, s = AI_SERVER) {
   } catch (e) { throw e instanceof AiError ? e : new AiError(late ? 'timeout' : signal?.aborted ? 'stop' : 'offline'); } finally { clearTimeout(timer); signal?.removeEventListener('abort', stop); }
 }
 
-// ── 요청 만들기. opts { action, ids }: 한 항목만 다시 요청할 때. 저장된 작성 방향은 바꾸지 않는다
-export const scoped = (app, o = {}) => (o.action ? { ...app, assist: { ...app.assist, dir: { ...app.assist.dir, scope: o.action, picks: o.ids ?? [] } } } : app);
+// ── 요청 만들기. opts { action, ids, part?, note?, style? }: 한 항목(part가 있으면 한 문장)만 다시 요청할 때. 저장된 작성 방향은 바꾸지 않는다
+// 한 문장만 보낼 때는 그 문장만 든 사본을 만든다: 항목의 나머지 글과 분량 제한은 보내지 않는다
+export const scoped = (app, o = {}) => (o.part ? { ...app, items: app.items.map((it) => (o.ids.includes(it.id) ? { ...it, text: '', limit: null, min: null, pages: null, kind: 'write', draft: { ...it.draft, parts: (it.draft?.parts ?? []).filter((p) => p.id === o.part) } } : it)), assist: { ...app.assist, dir: { ...app.assist.dir, scope: o.action, picks: o.ids, style: o.style ?? [], note: o.note ?? '' } } } : o.action ? { ...app, assist: { ...app.assist, dir: { ...app.assist.dir, scope: o.action, picks: o.ids ?? [] } } } : app);
 export const toWrite = (app) => targets(app).filter((it) => !isBasicInfo(it)); // 기업명 같은 기본정보는 프로필에서 옮긴다
 const TYPE = { notice: 'notice', profile: 'profile', extra: 'fact', answer: 'answer', mine: 'mine', typed: 'typed', file: 'form', draft: 'draft' };
-export function buildRequests(app, ctx, newId) { // → [{ req, map: { s1: 자료 }, was: { 항목: 보낼 때의 글 } }]. 항목이 많으면 나눠 보낸다
+export function buildRequests(app, ctx, newId, sentence = false) { // → [{ req, map: { s1: 자료 }, was: { 항목: 보낼 때의 글 } }]. 항목이 많으면 나눠 보낸다
   const act = app.assist.dir.scope, on = pieces(app, ctx).filter((p) => p.on), has = new Map(on.map((p) => [p.id, p])), base = ACTIONS[act]?.[2];
   let list = toWrite(app);
   if (!list.length) throw new AiError(base ? 'base' : 'none');
@@ -61,7 +62,7 @@ export function buildRequests(app, ctx, newId) { // → [{ req, map: { s1: 자�
     src.forEach((p, n) => { map[`s${n + 1}`] = p; });
     const req = { v: 1, rules: RULES_V, id: newId('q:'), appId: app.id, mode: app.mode, notice: { title: str(app.notice?.title), agency: str(app.notice?.agency) },
       request: { action: act, style: [...app.assist.dir.style], note: has.get('dir:note')?.text ?? '' },
-      items: part.map((it) => { const b = baseOf(it), q = has.has(`fq:${it.id}`); return { id: it.id, title: it.title, ...(q && it.q ? { q: it.q } : {}), ...(q && it.guide ? { guide: it.guide } : {}), kind: it.kind === 'table' ? 'table' : 'write', need: it.need === true, limit: it.limit ?? null, min: it.min ?? null, by: byOf(it), ...(it.pages?.text ? { pages: it.pages.text } : {}), ...(it.kind === 'table' && it.tb ? { table: { head: it.tb.head, rows: it.tb.rows ?? [] } } : {}), ...(it.crit ? { crit: it.crit } : {}), ...(b && act !== 'all' && act !== 'pick' ? { base: b[1], baseFrom: b[0] } : {}) }; }),
+      items: part.map((it) => { const b = baseOf(it), q = has.has(`fq:${it.id}`); return { id: it.id, title: it.title, ...(sentence ? { sentence: true } : {}), ...(q && it.q ? { q: it.q } : {}), ...(q && it.guide ? { guide: it.guide } : {}), kind: it.kind === 'table' ? 'table' : 'write', need: it.need === true, limit: it.limit ?? null, min: it.min ?? null, by: byOf(it), ...(it.pages?.text ? { pages: it.pages.text } : {}), ...(it.kind === 'table' && it.tb ? { table: { head: it.tb.head, rows: it.tb.rows ?? [] } } : {}), ...(it.crit ? { crit: it.crit } : {}), ...(b && act !== 'all' && act !== 'pick' ? { base: b[1], baseFrom: b[0] } : {}) }; }),
       sources: src.map((p, n) => ({ id: `s${n + 1}`, type: isPlan(p.id) ? 'plan' : TYPE[p.type] ?? 'fact', label: p.label, text: p.text })),
       unknown: unknowns(app, ctx).map((x) => x.q) };
     if (JSON.stringify(req).length > LIMITS.input) throw new AiError('big');
@@ -107,6 +108,17 @@ const grams = (t) => { const s = t.replace(/[\s.,·]/g, ''); return new Set(Arra
 export function alike(a, b) { const x = grams(a), y = grams(b); if (x.size < 12 || y.size < 12) return 0; let n = 0; for (const g of x) if (y.has(g)) n++; return 2 * n / (x.size + y.size); }
 const lines = (t) => str(t).split(/(?<=[.?!])\s+|\n/).map((x) => x.trim()).filter((x) => x.length >= 15);
 export const draftText = (d) => (d?.parts ?? []).filter(usable).map((p) => p.text.trim()).join('\n');
+
+// 한 문장만 바꾸기: 다른 문장은 그대로 두고, 바꾸기 전 문장은 draft.cut에 남긴다 → { n, warnings[], ids[] }
+export function acceptPart(app, { req }, got, { now, part }) {
+  const it = app.items.find((x) => x.id === req.items[0].id), d = it && draftOf(it), i = d ? d.parts.findIndex((p) => p.id === part) : -1, add = (got.items[0]?.parts ?? []).filter(usable);
+  const lack = (got.items[0]?.parts ?? []).filter((p) => !usable(p)).map((p) => p.text), say = [...got.warnings, ...got.odd, ...(got.items[0]?.tips ?? []), ...lack];
+  if (i < 0 || d.parts[i].text.trim() !== req.items[0].base) return { n: 0, ids: [], warnings: ['요청한 뒤 그 문장이 바뀌거나 없어져, 받은 글을 쓰지 않았습니다.', ...say] };
+  if (!add.length) return { n: 0, ids: [], warnings: ['다시 쓴 문장을 받지 못해 그대로 두었습니다.', ...say] };
+  const { want, ...was } = d.parts[i];
+  d.cut = [{ ...was, cutAt: now, why: '다시 쓰기 전', no: i }, ...cutsOf(d)].slice(0, 30); d.parts.splice(i, 1, ...add);
+  return { n: 1, ids: add.map((p) => p.id), warnings: say };
+}
 
 // 초안으로 넣기. 본문은 그대로 두고, 앞선 초안은 olds에 남긴다. → { n, warnings[], lack[] }
 export function acceptReply(app, { req, was }, got, { newId, now, by = 'ai', ctx = {} }) {

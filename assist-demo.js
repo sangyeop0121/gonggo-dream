@@ -96,10 +96,21 @@ const REPLIES = {
     reword: [['fact', '저는 10분 분량의 영상을 혼자 편집할 수 있습니다. 2025년에는 동아리 홍보 영상 3편을 맡아 편집했습니다.', Y4, Y3]],
   },
 };
+// 한 문장만 다시 쓰기: 처음 예시 문장 → 방식별 예시
+const LINES = [
+  ['소규모 매장에서는 직원이 매일 손으로', { shorter: ['직원이 매일 손으로 재고를 세느라 하루 40분을 씁니다.', P1], longer: ['소규모 매장에서는 직원이 매일 손으로 재고를 셉니다. 이 일에만 하루 40분이 걸립니다.', P1], polish: ['소규모 매장에서는 직원이 날마다 손으로 재고를 세는 데 하루 40분을 쓰고 있습니다.', P1], reword: ['손으로 하는 재고 확인에 매장 직원의 시간이 하루 40분씩 들어갑니다.', P1] }],
+  ['바로재고랩의 앱은', { shorter: ['바로재고랩의 앱은 선반 사진으로 물건 수를 셉니다.', '바로재고랩', P2], polish: ['바로재고랩의 앱은 선반을 찍은 사진으로 남은 물건 수를 세어 줍니다.', '바로재고랩', P2] }],
+  ['혼자 영상 편집을 배우다', { shorter: ['막힌 색 보정을 제대로 배우고 싶어 지원했습니다.', Y1], longer: ['저는 동아리 홍보 영상 3편을 편집하며 혼자 배워 왔습니다. 색 보정에서 막혀 제대로 배우고 싶어 지원했습니다.', Y3, Y1], polish: ['혼자 영상 편집을 배우다가 색 보정에서 막혀, 이를 제대로 배우고 싶어 지원했습니다.', Y1], reword: ['혼자서는 색 보정을 넘어서지 못했습니다. 제대로 배우고 싶어 지원했습니다.', Y1] }],
+];
 export async function demoSend(req, { signal } = {}) {
   await new Promise((r) => setTimeout(r, 500));
   if (signal?.aborted) return null;
   const src = (quote) => ({ src: req.sources.find((s) => s.type !== 'form' && s.text.replace(/\s+/g, ' ').includes(quote))?.id ?? '', quote });
+  const one = req.items[0];
+  if (one.sentence) { // 한 문장: 준비한 예시가 없으면 원래 문장을 그대로 돌려준다
+    const hit = LINES.find(([k]) => one.base.startsWith(k))?.[1][req.request.action], old = DEMOS[req.mode].items.flatMap((x) => x[4].parts).find((p) => p.text === one.base);
+    return { v: 1, id: req.id, appId: req.appId, questions: [], warnings: ['체험용 모의 응답입니다. 실시간 AI 생성 결과가 아닙니다.'], items: [{ id: one.id, tips: hit ? [] : ['이 문장은 준비한 예시가 없어 원래 문장을 그대로 보여 드립니다.'], parts: [{ kind: 'fact', text: hit ? hit[0] : one.base, basis: hit ? hit.slice(1).map(src) : (old?.basis ?? []).map((b) => src(b.quote)) }] }] };
+  }
   const base = DEMOS[req.mode].items, act = req.request.action;
   return { v: 1, id: req.id, appId: req.appId, questions: [], warnings: ['체험용 모의 응답입니다. 실시간 AI 생성 결과가 아닙니다.'], items: req.items.map((it) => {
     const key = it.id.replace(/^demo-/, ''), own = REPLIES[key]?.[act], first = base.find((x) => x[0] === key)?.[4].parts ?? [];

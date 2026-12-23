@@ -465,6 +465,31 @@
   .basis-box > div + div { margin-top: 10px; padding-top: 10px; border-top: 1px solid #D5DDEA; }
   .basis-box q { display: block; margin: 4px 0; font-weight: 600; }
   .basis-box small { color: var(--muted); }
+  .as-cmp.one { grid-template-columns: minmax(0, 1fr); }
+  .basis-box .bs-w { margin: 0; }
+  .as-tool { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; }
+  .as-tool select { flex: 0 1 260px; min-width: 0; min-height: 44px; padding: 0 10px; border: 1.5px solid #C9D1DF; border-radius: 10px; background: #fff; font: inherit; font-size: var(--fs-s); }
+  .pt-menu { margin-top: 6px; padding-top: 4px; border-top: 1px solid var(--line); }
+  .pt-menu .field textarea { min-height: 60px; }
+  .lnk.danger-t { color: var(--red); }
+  .lnk:disabled { opacity: .4; cursor: not-allowed; }
+  .df { white-space: pre-wrap; overflow-wrap: anywhere; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; line-height: 1.7; }
+  .as-root ins { background: #E3F1E6; text-decoration: underline; text-decoration-color: #2E7D46; text-underline-offset: 3px; }
+  .as-root del { background: #FBE9E7; color: var(--muted); }
+  dialog.ask:has(#askMore:not([hidden])) { width: 92vw; max-width: min(680px, 94vw); }
+  #askMore { margin-bottom: 14px; } #askMore .df { max-height: 42vh; overflow-y: auto; }
+  .fin-tabs { flex-wrap: wrap; margin: 0 0 12px; }
+  .fin-sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0 0 8px; padding: 0; list-style: none; }
+  .fin-sum li { padding: 10px; border: 1px solid var(--line); border-radius: 12px; text-align: center; }
+  .fin-sum b { display: block; font-size: var(--fs-l); color: var(--navy); } .fin-sum .bad b { color: var(--orange); }
+  .fin-sum span { font-size: var(--fs-s); color: var(--muted); }
+  .fin-g { margin-top: 18px; } .fin-g .as-ul { margin: 0; padding-left: 1.2em; font-size: var(--fs-s); color: var(--muted); }
+  .fin-why { font-size: var(--fs-s); color: var(--check); } .fin-ok .fin-why { color: var(--muted); }
+  .fin-b { flex: none; display: flex; flex-direction: column; align-items: flex-end; } .fin-pre { white-space: pre-line; }
+  .fin-doc { margin-top: 12px; padding: 24px; border: 1px solid var(--line); border-radius: 12px; background: #fff; box-shadow: 0 2px 10px rgba(27,42,74,.06); }
+  .fin-doc h2 { margin: 0 0 18px; } .fin-doc section + section { margin-top: 22px; }
+  .fin-t { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.8; }
+  .fin-f { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; border-top: 1px dashed var(--line); }
   .as-nav { position: sticky; bottom: 0; z-index: 9; display: flex; gap: 8px; margin-top: 16px; padding: 10px 0; background: var(--bg); }
   .as-nav .btn { min-height: 48px; }
   .as-nav .primary { flex: 1; }
@@ -479,6 +504,9 @@
     .as-row { grid-template-columns: minmax(0, 1fr); gap: 2px; }
     .as-top { padding: 10px 8px; } .as-prog, .as-bar { margin-left: 6px; margin-right: 6px; }
     .part-f { padding-left: 0; }
+    .fin-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fin-doc { padding: 14px; }
+    .fin .as-done li { flex-direction: column; } .fin-b { flex-direction: row; align-self: flex-end; }
+    .as-tool .btn, .as-tool select { flex: 1 1 100%; }
     .as-q .btn-row .btn { flex: 1 1 45%; padding: 0 8px; }
   }
   @media (max-width: 1099px) { .ed-bar { top: 56px; } .ed-clash { top: 118px; } }
@@ -1043,6 +1071,7 @@
   <h2 id="askTitle"></h2>
   <p id="askMsg"></p>
   <div class="field" id="askPickBox" hidden><label for="askPick" id="askPickLbl">기업 프로필</label><select id="askPick"></select><div class="hint" id="askNote"></div></div>
+  <div id="askMore" class="as-root" hidden></div>
   <div class="btn-row" id="askBtns"></div>
 </dialog>
 
@@ -1064,6 +1093,7 @@ import { isDate, endTime, endMs, curDue, alertItems, alertOn, applyAlerts, readA
 import { APP_STATUS, TITLE_MAX, ITEM_TITLE_MAX, LIMIT_MAX, basicOf, isBasicInfo, newItem, missingBasics, countText, readLimit, readQuestions, wholeText, FORMS, FORM_KEYS, basicItems, isApp, appsOf, findApp, statusOf, ownerOfApp, checkApps, newApp, addApp, putApp, copyItems, leaveProfile } from './apps.js'; // 지원서 양식·저장 규칙
 import { STEPS, newAssist, openAssist, canAssist, detailText, detailCount, putDetail, measure, byOf, BY_NAME, ITEM_ST, itemSrc, SRC_NAME, keepPast, pastOf } from './assist.js'; // AI와 함께 작성하기: 저장 규칙
 import { makeAssistView } from './assist-view.js'; // AI와 함께 작성하기: 화면
+import { makeFinal } from './assist-final.js'; // 제출 전 점검·제출용 본문
 import { serverState, serverSend } from './ai-client.js'; // 지원서 AI 요청·응답 검사(주소가 없으면 보내지 않는다)
 import { AI_SERVER } from './ai-config.js';
 import { makeFormView } from './form-view.js'; // 신청 양식 불러오기: 파일 읽기(form-read.js)·항목 나누기(form-items.js)·확인 화면
@@ -3731,6 +3761,7 @@ function dueLabel(v) {
   const d = daysLeft({ applyEnd: v.due.end });
   return `${bits.join('')}<span class="due${d <= 1 ? ' now' : d <= 3 ? ' urgent' : ''}">${d === 0 ? '오늘 마감' : `D-${d}`}</span>`;
 }
+const leftText = (v) => { if (v.state === '마감') return '마감됨'; if (!v.due?.end) return ''; const d = daysLeft({ applyEnd: v.due.end }); return d === 0 ? '오늘 마감' : `D-${d}`; };
 function scrapCard(v) {
   const period = v.due?.text || [v.start, v.due?.end].filter(Boolean).join(' ~ ') || '적혀 있지 않음';
   return `<article class="row" role="button" tabindex="0" data-scrap="${esc(v.id)}" aria-label="${esc(v.title)} — 눌러서 자세히 보기">
@@ -3984,16 +4015,18 @@ const DIFFS = [['title', '공고명'], ['start', '시작일'], ['end', '마감�
 function appView(a) {
   const id = appId(a), p = POOL[a.mode], n = p?.by.get(id) ?? null, was = isObj(a.notice) ? a.notice : {}, virtual = isVirtual(id);
   const now = n && !n.unconfirmed ? snapOf(n, p.data) : null, use = now ?? was, notes = [];
+  let changed = [];
   const due = { end: isDate(use.end) ? use.end : null, text: String(use.period ?? ''), state: use.state ?? null }, state = scrapState(due, use.start);
   if (p?.stale) notes.push('최신 공고를 읽지 못했습니다. 최신 내용인지 확인할 수 없습니다.');
   else if (n?.unconfirmed) notes.push('공고 내용이 바뀌었는지 확인하는 중이라 작성 당시 정보로 보여 줍니다.');
   else if (p && !n) notes.push(virtual && !p.data.virtual ? '가상 공고였습니다. 실제 공고가 연결되어 목록에서 빠졌습니다. 작성 당시 정보로 보여 줍니다.' : state === '마감' ? '신청이 끝나 공고 목록에서 빠졌습니다. 작성 당시 정보로 보여 줍니다.' : '지금 공고 목록에 없습니다. 마감됐는지는 확인되지 않았습니다. 작성 당시 정보로 보여 줍니다.');
   else if (now) {
     const diff = DIFFS.filter(([k]) => String(now[k] ?? '').trim() !== String(was[k] ?? '').trim());
+    changed = diff.filter(([k]) => k !== 'period' || diff.length === 1).map(([, t]) => t);
     if (diff.length) notes.push(`작성 당시와 달라진 공고 내용: ${diff.filter(([k]) => k !== 'period' || diff.length === 1).map(([k, t]) => (k === 'end' ? `마감일(${was.end ? longDay(was.end) : '날짜 없음'} → ${now.end ? longDay(now.end) : '날짜 없음'})` : t)).join(', ')}. 지원서에 쓴 내용은 바꾸지 않았습니다.`);
   }
   if (state === '마감') notes.unshift('신청이 마감된 공고입니다. 지원서는 계속 보고 고치고 복사할 수 있습니다.');
-  return { a, id, mode: a.mode, n, due, start: use.start ?? null, state, notes, virtual, use, was, asOf: now ? p.data.updatedAt : was.asOf, title: use.title ?? `공고번호 ${id}`, agency: use.agency ?? '', url: safeUrl(use.url ?? was.url), who: appWho(a) };
+  return { a, id, mode: a.mode, n, known: !!now && !p?.stale, diff: changed, due, start: use.start ?? null, state, notes, virtual, use, was, asOf: now ? p.data.updatedAt : was.asOf, title: use.title ?? `공고번호 ${id}`, agency: use.agency ?? '', url: safeUrl(use.url ?? was.url), who: appWho(a) };
 }
 
 // ── 만들기
@@ -4142,7 +4175,7 @@ function drawEd() {
       <details class="ed-side ed-toc" id="edToc"${wide ? ' open' : ''}><summary><span>작성 항목 <span class="none" id="edDone"></span></span><span class="arrow">▸</span></summary><nav aria-label="작성 항목 목차" id="edNav"></nav></details>
       <details class="ed-side ed-ref" id="edRef"${wide ? ' open' : ''}><summary><span>공고 참고사항</span><span class="arrow">▸</span></summary><div id="edRefBody"></div></details>
       <div class="ed-main">
-        <div class="btn-row ed-tools"><button type="button" class="btn ghost" data-ed="form">신청 양식 불러오기</button>${formBefore(a) ? '<button type="button" class="btn ghost" data-ed="formback">양식 바꾸기 전으로</button>' : ''}<button type="button" class="btn ghost" data-ed="import">프로필에서 불러오기</button><button type="button" class="btn ghost" data-ed="copyall">전체 내용 복사</button><button type="button" class="btn ghost" data-ed="prune">빈 기본 항목 지우기</button></div>
+        <div class="btn-row ed-tools"><button type="button" class="btn ghost" data-ed="form">신청 양식 불러오기</button>${formBefore(a) ? '<button type="button" class="btn ghost" data-ed="formback">양식 바꾸기 전으로</button>' : ''}<button type="button" class="btn ghost" data-ed="import">프로필에서 불러오기</button><button type="button" class="btn ghost" data-ed="copyall">전체 내용 복사</button><button type="button" class="btn ghost" data-ed="check">제출 전 점검</button><button type="button" class="btn ghost" data-ed="out">제출용 본문 미리보기</button><button type="button" class="btn ghost" data-ed="prune">빈 기본 항목 지우기</button></div>
         <p class="hint">모든 항목은 선택입니다. 필요 없는 항목은 비워 두거나 지워도 됩니다.</p>
         <div id="edItems"></div>
         <section class="box ed-add" aria-labelledby="h-add"><h2 id="h-add">작성 항목 추가</h2>
@@ -4162,7 +4195,8 @@ function drawEd() {
 }
 // ── AI와 함께 작성하기: 같은 지원서를 단계별 화면으로 본다. 저장·충돌 확인은 직접 작성과 같은 길을 쓴다
 let asView = null, demoView = null;
-const AV = makeAssistView({ $, esc, clip, toast, ask, openSheet, closeSheet, get CANCEL() { return CANCEL; }, newId, grow: (t) => grow(t), stamp: (t) => stamp(t), stClass: ST_CLASS });
+const AV = makeAssistView({ $, esc, clip, toast, ask, openSheet, closeSheet, get CANCEL() { return CANCEL; }, newId, grow: (t) => grow(t), stamp: (t) => stamp(t), stClass: ST_CLASS, final: (W, tab) => FN.open(W, tab) });
+const FN = makeFinal({ $, esc, clip, toast, ask, openSheet, closeSheet, get CANCEL() { return CANCEL; }, copyText: (t) => copyText(t), stamp: (t) => stamp(t) });
 function drawWay() {
   const a = ED.app, ok = canAssist(a), on = ED.ai && ok;
   if (ED.ai && !ok) toast('더 새로운 버전에서 준비한 내용이라 열 수 없습니다. 원본은 그대로 두었습니다.', true);
@@ -4184,6 +4218,7 @@ function edWork() {
     go: async (to, app) => {
       if (to === 'write') setWay(false);
       else if (to === 'form') openFm();
+      else if (to === 'item') { setWay(false); const t = $(`t-${app}`); t?.closest('.it').scrollIntoView({ block: 'start' }); t?.focus({ preventScroll: true }); }
       else if (to === 'items') { setWay(false); $('h-add').closest('section').scrollIntoView({ block: 'start' }); $('addTitle').focus({ preventScroll: true }); toast('항목을 고친 뒤 위의 [AI와 함께 작성]을 누르면 이어집니다.'); }
       else if (to === 'demo') { const m = ED.app.mode; if (await leaveEd()) { closeEd(); openDemo(m); } }
       else if (to === 'fork') forkEd(app, '초안 반영');
@@ -4272,7 +4307,8 @@ function assistCtx(a) {
   const facts = assistFacts(a), have = new Set((facts ?? []).map((f) => f.id));
   const wants = people ? fieldsOf(a.mode).map((f) => [f.k, f.label, PRIVATE.includes(f.k)]) : [...['name', 'region', 'founded', 'size', 'industry', 'revenue', 'employees', 'traits'].map((k) => [`biz:${k}`, basicOf(`biz:${k}`).title]), ['keywords', '관심 분야 및 키워드']];
   return { profile, facts: facts ?? [], profileNone: facts ? undefined : '연결된 프로필이 없거나 정보를 읽을 수 없습니다. 추가 정보에 직접 적어 주세요.', lack: facts ? wants.filter(([k, , hide]) => !hide && !have.has(`pf:${k}`)).map(([, t]) => t) : [],
-    notice: noticePieces(v.use), rows: noticeRows(v), overview: String(v.use.summary ?? '').replace(/\s*☞\s*/g, '\n☞ ').trim(), url: v.url, when: v.asOf, conds, judge: j, ai: strArr(aiOf(v.n)?.summary3).slice(0, 3).length ? strArr(aiOf(v.n).summary3).slice(0, 3) : null,
+    notice: noticePieces(v.use), rows: noticeRows(v), overview: String(v.use.summary ?? '').replace(/\s*☞\s*/g, '\n☞ ').trim(), url: v.url, when: v.asOf, conds, judge: j, docs: String(v.use.documents ?? ''), due: { end: v.due.end ? longDay(v.due.end) : null, text: v.due.text, left: leftText(v) },
+    ver: { known: v.known, diff: v.diff, was: v.was.version ?? null, now: v.known ? v.use.version ?? null : null, why: v.n ? '공고 내용이 바뀌었는지 확인하는 중입니다.' : POOL[a.mode] ? '지금 공고 목록에 없어 견줄 수 없습니다. 원문을 확인해 주세요.' : '공고 목록을 읽지 못해 견줄 수 없습니다.' }, ai: strArr(aiOf(v.n)?.summary3).slice(0, 3).length ? strArr(aiOf(v.n).summary3).slice(0, 3) : null,
     judgeNone: !live ? '연결된 프로필이 없어 판정하지 않았습니다.' : v.n ? '판정할 수 없습니다.' : POOL[a.mode] ? '지금 공고 목록에 없어 판정하지 않았습니다.' : '확인 중…',
     asOf: [`${v.virtual ? '가상 공고 · ' : ''}${kstLabel(v.asOf) ? `${kstLabel(v.asOf)} ${v.use.source || MODES[a.mode].from || '기업마당'} 조회 기준` : '조회 시각 정보 없음'} · 첨부파일은 읽지 않았습니다.`, ...v.notes].join(' ') };
 }
@@ -4291,8 +4327,8 @@ async function openDemo(mode) {
   const x = demoApp(mode), n = x.app.notice, v = { use: n, title: n.title, agency: n.agency, start: n.start, due: { end: n.end, text: n.period }, url: null };
   $('wPick').hidden = true; $('wDemo').hidden = false;
   $('wDemo').innerHTML = `<div class="ed-way"><button type="button" class="btn ghost" data-demo="기업" aria-pressed="${mode === '기업'}">가상 기업</button><button type="button" class="btn ghost" data-demo="청년" aria-pressed="${mode === '청년'}">가상 청년</button><button type="button" class="btn ghost" data-demo="">체험 닫기</button></div><div class="as-root"></div>`;
-  demoView = AV.mount($('wDemo').querySelector('.as-root'), { demo: true, ai: { on: true, mock: true, send: demoSend }, app: x.app, who: () => x.who, save() {}, redraw: () => demoView?.draw(), go: () => closeDemo(true),
-    ctx: () => ({ profile: null, facts: x.facts, notice: noticePieces(n), rows: noticeRows(v).map((r) => ('link' in r ? { ...r, none: '가상 공고라 원문이 없습니다' } : r)), overview: n.summary, conds: x.conds, judge: x.judge, ai: null, asOf: '가상 공고 · 실제로 있는 사업이 아닙니다.' }) });
+  demoView = AV.mount($('wDemo').querySelector('.as-root'), { demo: true, ai: { on: true, mock: true, send: demoSend }, app: x.app, who: () => x.who, save() {}, redraw: () => demoView?.draw(), go: (to) => { if (to !== 'item') closeDemo(true); },
+    ctx: () => ({ profile: null, facts: x.facts, notice: noticePieces(n), rows: noticeRows(v).map((r) => ('link' in r ? { ...r, none: '가상 공고라 원문이 없습니다' } : r)), overview: n.summary, conds: x.conds, judge: x.judge, ai: null, due: { end: longDay(n.end), text: n.period }, docs: n.documents, ver: { why: '가상 공고라 견주지 않습니다.' }, asOf: '가상 공고 · 실제로 있는 사업이 아닙니다.' }) });
   if (S.view !== 'write') showView('write');
   window.scrollTo({ top: 0 });
 }
@@ -4476,7 +4512,7 @@ $('wEdit').addEventListener('click', async (e) => {
     const it = itemOf(e.target), i = list.indexOf(it);
     if (act === 'past') { AV.openPast({ save: () => { drawItems(); touch(); } }, it); return; }
     if (act === 'frame') { const tb = okTb(it), rows = [...tb.rows, ...Array(tb.rows.length ? 0 : Math.max(1, tb.more)).fill('')], t = [tb.head.join(' | '), ...rows.map((x) => [x, ...Array(Math.max(0, tb.head.length - 1)).fill('')].join(' | '))].join('\n'); if (it.text.includes(tb.head.join(' | '))) { toast('칸 이름이 이미 들어 있습니다.'); return; } it.text = [it.text.trimEnd(), t].filter(Boolean).join('\n'); drawItems(); touch(); textOf(boxOf(it)).focus({ preventScroll: true }); return; }
-    if (act === 'copy') { if (it.text) copyText(it.text); else toast('아직 쓴 내용이 없습니다.'); return; }
+    if (act === 'copy') { if (it.text) FN.copy(edWork(), [it.id], false); else toast('아직 쓴 내용이 없습니다.'); return; }
     if (act === 'set') { const b = boxOf(it).querySelector('.it-set'); b.hidden = !b.hidden; e.target.closest('button').setAttribute('aria-expanded', String(!b.hidden)); if (!b.hidden) b.querySelector('input').focus(); return; }
     if (act === 'del') {
       const id = ED.id;
@@ -4509,7 +4545,8 @@ $('wEdit').addEventListener('click', async (e) => {
     if (await ask('비어 있는 기본 항목을 지울까요?', `내용을 쓰지 않은 기본 항목 ${gone.length}개를 지웁니다. 쓴 내용이 있는 항목은 그대로 둡니다. 지운 항목은 맨 아래 [지운 기본 항목 다시 넣기]에서 되살릴 수 있습니다.`, [{ id: 'go', label: '지우기', cls: 'primary' }, CANCEL]) !== 'go' || ED?.id !== id) return;
     ED.app.items = ED.app.items.filter((it) => !(it.key && !it.text.trim())); drawItems(); touch();
   } else if (cmd === 'import') openImport();
-  else if (cmd === 'copyall') copyText(wholeText(ED.app));
+  else if (cmd === 'copyall') { if (ED.err) copyText(wholeText(ED.app)); else FN.copy(edWork(), null, true, ED.app.title); } // 저장하지 못한 때는 묻지 않고 그대로
+  else if (cmd === 'check' || cmd === 'out') FN.open(edWork(), cmd);
   else if (cmd === 'retry') { if (saveEd()) toast('저장했습니다.'); } else if (cmd === 'fork') forkEd();
   else if (cmd === 'form') openFm(); else if (cmd === 'formback') backFm();
   else if (cmd === 'self' || cmd === 'ai') setWay(cmd === 'ai');
@@ -4717,7 +4754,7 @@ async function reopenEd() {
 }
 
 // ───────── 확인 창: 고른 버튼의 id를 돌려준다 (Esc·바깥 닫기는 'cancel'). 글은 textContent로만 넣는다
-function ask(title, msg, buttons, pick) { // pick: { options, note(id) } 기업을 고르는 상자. 고른 값은 $('askPick').value
+function ask(title, msg, buttons, pick) { // pick: { html(이미 특수문자를 바꾼 덧붙임), options, note(id) } 기업을 고르는 상자. 고른 값은 $('askPick').value
   const d = $('ask');
   $('askPickLbl').textContent = pick?.label ?? `${MODES[S.mode].noun} 프로필`;
   $('askTitle').textContent = title;
@@ -4729,7 +4766,8 @@ function ask(title, msg, buttons, pick) { // pick: { options, note(id) } 기업�
     el.addEventListener('click', () => d.close(b.id));
     return el;
   }));
-  $('askPickBox').hidden = !pick;
+  $('askPickBox').hidden = !pick?.options;
+  $('askMore').hidden = !pick?.html; $('askMore').innerHTML = pick?.html ?? '';
   $('askPick').replaceChildren(...(pick?.options ?? []).map((o) => new Option(o.label, o.id)));
   $('askPick').onchange = () => { $('askNote').textContent = pick?.note?.($('askPick').value) ?? ''; };
   $('askPick').onchange();

@@ -2,12 +2,13 @@
 // 실제 지원서와 가상 체험이 같은 화면을 쓰고, 자료(W)만 다르다. 보내기는 W.ai.send(ai-client.js)만 하고, 이 파일에는 주소도 키도 없다.
 //   W { app, demo, who, step(), ctx() → { profile, facts, notice, conds, rows, judge, ai, overview, url }, save(항목이 바뀌었나), go(할 일),
 //       ai { on, mock?, company, keep, why, send(요청, { signal, consent }) } }
-import { STEPS, TEXT_MAX, FIELDS, fieldList, fieldOf, NOTICE_FIELDS, SCOPES, STYLES, NOTE_EG, QA_ST, openAssist, extraText, detailText, SRC_NAME, itemSrc, itemState, measure, targets, usedBy, questions, answer, unknowns, known, privacyHit, pieces,
-  ASK_FIRST, related, basisName, risks, oldsOf, backDraft, lacking, basisNote, PART_KIND, draftOf, basisOf, basisFound, strayNumbers, needCheck, usable, pastOf, applyDraft, undoDraft, restorePast, editPart, isEdited } from './assist.js';
+import { STEPS, TEXT_MAX, FIELDS, fieldList, fieldOf, NOTICE_FIELDS, SCOPES, STYLES, NOTE_EG, QA_ST, openAssist, extraText, detailText, SRC_NAME, itemSrc, itemState, measure, linksOf, targets, usedBy, questions, answer, unknowns, known, privacyHit, pieces,
+  ASK_FIRST, related, basisName, basisPlace, usedWords, risks, PART_ST, partState, freshNumbers, candidates, addPart, cutPart, uncutPart, movePart, cutsOf, oldsOf, backDraft, lacking, basisNote, PART_KIND, draftOf, basisOf, basisFound, strayNumbers, needCheck, usable, pastOf, applyDraft, undoDraft, restorePast, editPart, isEdited } from './assist.js';
 import { isBasicInfo } from './apps.js';
 import { DEMO_NOTE } from './assist-demo.js';
-import { AiError, scoped, toWrite, buildRequests, readReply, acceptReply } from './ai-client.js';
-import { ACTIONS, promptOf } from './ai-rules.js';
+import { AiError, scoped, toWrite, buildRequests, readReply, acceptReply, acceptPart } from './ai-client.js';
+import { ACTIONS, SENTENCE, promptOf } from './ai-rules.js';
+import { diffText } from './assist-final.js';
 
 export function makeAssistView(H) { // H: index.html의 공용 도구 { $, esc, clip, toast, ask, openSheet, closeSheet, CANCEL, newId, grow, stamp, stClass }
   const { esc, clip, toast, ask, newId } = H, now = () => new Date().toISOString();
@@ -19,14 +20,14 @@ export function makeAssistView(H) { // H: index.html의 공용 도구 { $, esc, 
   const same = (W, id) => { try { return W.app?.id === id; } catch { return false; } };
   async function generate(W, opts = {}) { // opts { action, ids, consent }. 결과는 초안에만 넣는다
     if (job) throw new AiError('busy');
-    const app = W.app, id = app.id, packs = buildRequests(scoped(app, opts), W.ctx(), newId), my = job = { id, ctl: new AbortController(), done: 0, all: packs.length, n: 0, say: [], lost: 0 };
+    const app = W.app, id = app.id, packs = buildRequests(scoped(app, opts), W.ctx(), newId, !!opts.part), my = job = { id, part: opts.part, ctl: new AbortController(), done: 0, all: packs.length, n: 0, say: [], lost: 0 };
     view?.tick();
     const run = async () => {
       for (const pack of packs) {
         const raw = await W.ai.send(pack.req, { signal: my.ctl.signal, consent: opts.consent });
         if (job !== my || my.ctl.signal.aborted || !same(W, id)) throw new AiError(my.why ?? 'stop');
-        const cur = W.app, got = readReply(raw, pack, newId, (x) => cur.items.some((it) => it.id === x)), res = acceptReply(cur, pack, got, { newId, now: now(), by: W.ai.mock ? 'sample' : 'ai', ctx: W.ctx() });
-        my.n += res.n; my.done++; my.say.push(...res.warnings); my.ids = [...(my.ids ?? []), ...got.items.map((x) => x.id)];
+        const cur = W.app, got = readReply(raw, pack, newId, (x) => cur.items.some((it) => it.id === x)), res = (opts.part ? acceptPart : acceptReply)(cur, pack, got, { part: opts.part, newId, now: now(), by: W.ai.mock ? 'sample' : 'ai', ctx: W.ctx() });
+        my.n += res.n; my.done++; my.say.push(...res.warnings); my.fresh = res.ids; my.ids = [...(my.ids ?? []), ...got.items.map((x) => x.id)];
         W.save(); view?.tick();
       }
     };
@@ -41,7 +42,7 @@ export function makeAssistView(H) { // H: index.html의 공용 도구 { $, esc, 
 
   function mount(root, W) {
     const fresh = root.cloneNode(false); root.replaceWith(fresh); root = fresh; // 다시 열 때마다 새 칸에: 앞서 붙인 동작이 남아 두 번 실행되지 않게
-    const ui = { tab: 'ask', q: null, eg: false, open: new Set(), picked: {}, basis: new Set(), edit: null, folds: new Set(), more: 0, rel: false, last: null };
+    const ui = { tab: 'ask', q: null, eg: false, open: new Set(), picked: {}, basis: new Set(), edit: null, folds: new Set(), more: 0, rel: false, last: null, all: false, menu: null, add: null, askt: null, cut: new Set() };
     const a = () => openAssist(W.app, 'self'), q = (s) => root.querySelector(s), id = (s) => `${W.demo ? 'dm' : 'as'}-${s}`;
     const ro = W.demo ? ' readonly' : '', list = () => pieces(W.app, W.ctx());
     const save = (items = false) => W.save(items);
@@ -164,9 +165,10 @@ export function makeAssistView(H) { // H: index.html의 공용 도구 { $, esc, 
       const sample = ds.some((it) => draftOf(it).by === 'sample'), pre = sample ? '예시 ' : 'AI ';
       return `<section class="box"><h3>${sample ? '준비된 예시 초안' : 'AI 초안'} ${ds.length}개 항목</h3><p>초안은 지원서에 저절로 들어가지 않습니다. 근거를 확인하고 필요한 문장만 골라 반영하세요.</p>
           ${sample ? '<p class="none">가상 정보로 사람이 미리 써 둔 글입니다. 바꾼 답은 이 글에 반영되지 않으며, 작성 방식을 바꿔 [모의 응답으로 다시 만들기]를 누르면 미리 써 둔 다른 예시를 보여 줍니다.</p>' : '<div class="ai-label">AI로 생성됨 · 참고용 · 최종 판단은 담당자</div>'}
-          <p class="as-key">${tag('직접 작성', 's1')} ${tag(sample ? '예시 초안' : 'AI 초안')} ${tag('내가 고친 초안', 's2')} ${tag('추가 확인 필요', 'v')} ${tag('정보 부족', 'as-miss')}</p>
           ${prog}<div class="btn-row">${W.ai.on ? `<button type="button" class="btn primary" data-go="send">${W.demo ? '모의 응답으로 다시 만들기' : '초안 다시 만들기'}</button>` : ''}<button type="button" class="btn ghost" data-go="applyall">전체 반영</button><button type="button" class="btn ghost" data-go="fork"${W.demo ? ' disabled' : ''}>고른 초안을 새 지원서로 저장</button><button type="button" class="btn ghost" data-go="send">AI에 전달될 정보 미리보기</button></div>
+          <div class="btn-row"><button type="button" class="btn ghost" data-go="check">제출 전 점검</button><button type="button" class="btn ghost" data-go="out">제출용 본문 미리보기</button></div>
           ${W.demo ? '<p class="none">체험 내용은 저장하지 않으므로 새 지원서로 저장할 수 없습니다.</p>' : ''}${miss}${lack}</section>
+        <div class="as-tool"><button type="button" class="btn ghost" data-all aria-pressed="${ui.all}">근거 확인 모드 ${ui.all ? '끄기' : '켜기'}</button>${ds.length > 1 ? `<label class="sr" for="${id('jump')}">항목으로 이동</label><select id="${id('jump')}" data-jump><option value="">항목으로 이동</option>${ds.map((it) => `<option value="${esc(it.id)}">${esc(clip(it.title || '제목 없음', 40))}</option>`).join('')}</select>` : ''}</div>
         ${ds.map((it) => `<section class="box dr" data-dr="${esc(it.id)}">${draftHtml(it, list(), pre)}</section>`).join('')}`;
     }
     const pickOf = (it, l) => (ui.picked[it.id] ??= new Set(draftOf(it).parts.filter((p) => usable(p) && !needCheck(p, l)).map((p) => p.id)));
@@ -174,30 +176,46 @@ export function makeAssistView(H) { // H: index.html의 공용 도구 { $, esc, 
     const RE = ['improve', 'polish', 'shorter', 'longer', 'reword'];
     function draftHtml(it, l, pre) {
       const d = draftOf(it), pick = pickOf(it, l), past = pastOf(it).length, parts = d.parts, olds = oldsOf(it).length, warn = strsOf(d.warn), tips = strsOf(d.tips), over = measure(it, parts.filter(usable).map((p) => p.text.trim()).join('\n')).over;
-      return `<h3>${esc(it.title || '제목 없음')} ${it.need ? tag('필수', 'v') : ''}</h3>${it.q && it.q !== it.title ? `<p class="hint">신청서 질문: ${esc(it.q)}</p>` : ''}${d.action && ACTIONS[d.action] ? `<p class="none">${esc(ACTIONS[d.action][0])}${d.at ? ` · ${esc(H.stamp(d.at))}` : ''}</p>` : ''}${warn.length ? `<ul class="as-ul as-dw">${warn.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}<div class="as-cmp"><div><h4>지금 지원서의 글 ${it.text.trim() ? tag(parts.some((p) => p.used) ? '초안을 반영함' : '직접 작성', parts.some((p) => p.used) ? '' : 's1') : ''}</h4>${it.text.trim() ? `<div class="txt wrap-all" data-cur>${esc(it.text)}</div>` : '<p class="none" data-cur>아직 쓴 글이 없습니다.</p>'}<p class="none">${esc(cntText(it, it.text))}</p></div>
-        <div><h4>${pre}초안</h4>${parts.map((p) => partHtml(it, p, l, pick, pre)).join('')}<p class="none" data-after></p></div></div>
+      return `<h3>${esc(it.title || '제목 없음')} ${it.need ? tag('필수', 'v') : ''}</h3>${it.q && it.q !== it.title ? `<p class="hint">신청서 질문: ${esc(it.q)}</p>` : ''}${d.action && ACTIONS[d.action] ? `<p class="none">${esc(ACTIONS[d.action][0])}${d.at ? ` · ${esc(H.stamp(d.at))}` : ''}</p>` : ''}${warn.length ? `<ul class="as-ul as-dw">${warn.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}<div class="as-cmp${it.text.trim() ? '' : ' one'}"><div><h4>지금 지원서의 글 ${it.text.trim() ? tag(parts.some((p) => p.used) ? '초안을 반영함' : '직접 작성', parts.some((p) => p.used) ? '' : 's1') : ''}</h4>${it.text.trim() ? `<div class="txt wrap-all" data-cur>${esc(it.text)}</div>` : '<p class="none" data-cur>아직 쓴 글이 없습니다.</p>'}<p class="none">${esc(cntText(it, it.text))}</p></div>
+        <div><h4>${pre}초안 <button type="button" class="lnk" data-dr-do="pick">${parts.some((p) => usable(p) && !needCheck(p, l) && !pick.has(p.id)) ? '확인된 문장 모두 고르기' : '고르기 풀기'}</button></h4>${parts.map((p, i) => partHtml(it, p, l, pick, pre, i, parts.length)).join('')}${parts.length ? '' : '<p class="none">문장을 모두 지웠습니다. 아래에서 되살리거나 새로 쓸 수 있습니다.</p>'}${ui.add === `${it.id}|` ? addHtml() : ''}${cutsHtml(it, d)}<p class="none" data-after></p></div></div>
+        <details class="more" data-chg><summary><span>반영하면 바뀔 모습 보기</span><span class="arrow">▸</span></summary><div class="inner" data-diff></div></details>
         <div class="btn-row"><button type="button" class="btn primary" data-dr-do="add"${parts.some(usable) ? '' : ' disabled'}>고른 내용 ${it.text.trim() ? '뒤에 이어 넣기' : '넣기'}</button>${it.text.trim() && parts.some(usable) ? '<button type="button" class="btn ghost" data-dr-do="swap">지금 글과 바꾸기</button>' : ''}${it.undo ? '<button type="button" class="btn ghost" data-dr-do="undo">반영 취소</button>' : ''}${past ? `<button type="button" class="btn ghost" data-dr-do="past">이전 내용 ${past}개</button>` : ''}${olds ? `<button type="button" class="btn ghost" data-dr-do="olds">이전 초안 ${olds}개</button>` : ''}</div>
         ${tips.length ? `<details class="more"><summary><span>AI의 작성 제안 ${tips.length}개</span><span class="arrow">▸</span></summary><div class="inner"><ul class="as-ul">${tips.map((t) => `<li>${esc(t)}</li>`).join('')}</ul><p class="none">제안일 뿐이며 본문에 넣지 않습니다.</p></div></details>` : ''}
         ${W.ai.on ? `<div class="fm-acts as-re"><span class="none">이 항목만 다시:</span>${RE.map((k) => `<button type="button" class="lnk${k === 'shorter' && over ? ' hot' : ''}" data-re="${k}">${esc(ACTIONS[k][0])}</button>`).join('')}</div>` : ''}`;
     }
     const cntText = (it, t) => { const m = measure(it, t); return `${m.n.toLocaleString()}${m.unit}${it.limit ? ` / ${it.limit.toLocaleString()}${m.unit}` : ''}${m.over ? ` · 제한보다 ${m.over.toLocaleString()}${m.unit} 많습니다` : ''}`; };
-    function partHtml(it, p, l, pick, pre) {
-      const key = `${it.id}|${p.id}`, bs = basisOf(p), no = p.kind === 'missing', chk = needCheck(p, l), odd = no ? [] : strayNumbers(p), rk = no ? [] : risks(p), sample = draftOf(it).by === 'sample';
-      if (ui.edit === key) return `<div class="part" data-part="${esc(p.id)}"><textarea data-edit rows="4" maxlength="${TEXT_MAX}" spellcheck="false" aria-label="초안 고치기">${esc(p.text)}</textarea><div class="btn-row"><button type="button" class="btn primary" data-pt="ok">고친 내용 저장</button><button type="button" class="btn ghost" data-pt="no">취소</button>${isEdited(p) ? '<button type="button" class="btn ghost" data-pt="first">처음 초안으로</button>' : ''}</div></div>`;
-      return `<div class="part${no ? ' miss' : chk ? ' chk' : ''}" data-part="${esc(p.id)}">${no ? `<p>${tag(PART_KIND.missing, 'as-miss')}<br>${esc(p.text)}</p>` : `<label><input type="checkbox" data-pp${pick.has(p.id) ? ' checked' : ''}><span class="wrap-all">${esc(p.text)}</span></label>
-          ${chk ? `<p class="as-note">확인할 점: ${esc([typeof p.note === 'string' ? p.note : '', odd.length ? `근거에서 찾지 못한 숫자(${odd.join(', ')})가 있습니다.` : '', ...rk.map((t) => `${t}.`)].filter(Boolean).join(' ') || (!bs.length ? '연결된 근거가 없습니다.' : '근거 문장을 다시 확인해 주세요.'))}</p>` : ''}<div class="part-f">${tag(isEdited(p) ? '내가 고친 초안' : `${pre}초안`, isEdited(p) ? 's2' : '')}${p.idea ? tag('AI 제안', 'v') : ''}${chk ? tag('추가 확인 필요', 'v') : ''}${p.used ? tag('반영함', 's1') : ''}<button type="button" class="lnk" data-pt="basis" aria-expanded="${ui.basis.has(key)}">근거 확인${bs.length ? ` ${bs.length}` : ''}</button><button type="button" class="lnk" data-pt="edit">고치기</button></div>
-          ${ui.basis.has(key) ? `<div class="basis-box">${sample ? `<p>${tag('예시 근거 · 가상', 'v')}</p>` : ''}${bs.map((b) => `<div>${typeof b.id === 'string' ? `<span class="none">[${esc(b.id)}]</span> ` : ''}<b>${esc(basisName(b, W.app.mode))}</b> · ${esc(b.label ?? '')}${typeof b.where === 'string' ? ` · ${esc(b.where)}` : ''}<q>${esc(b.quote)}</q><small>${basisFound(b, l) ? (sample ? '✓ 가상 자료에 있는 문장' : '✓ 지금 자료에 있는 문장') : '⚠ 지금 자료에서 이 문장을 찾지 못했습니다. 자료가 바뀌었을 수 있습니다.'}<br>${esc(sample ? '체험용 가상 자료이며 실제 자료가 아닙니다.' : basisNote(b.type))}${typeof b.at === 'string' && !Number.isNaN(Date.parse(b.at)) ? ` · 자료 시점 ${esc(H.stamp(b.at))}` : ''}${/^https?:/.test(b.url ?? '') ? ` · <a class="lnk" href="${esc(b.url)}" target="_blank" rel="noopener noreferrer">공고 원문 ↗</a>` : ''}</small></div>`).join('') || '<p>연결된 근거가 없습니다. 사실인지 직접 확인한 뒤 써 주세요.</p>'}${odd.length ? `<p class="as-warn">근거에서 찾지 못한 숫자: ${esc(odd.join(', '))}</p>` : ''}${isEdited(p) ? `<p class="none">처음 초안: ${esc(p.was)}</p>` : ''}${bs.length ? '<p class="none">근거가 있다는 것은 자료에 그 문장이 있다는 뜻입니다. 초안 문장 전체가 사실이라는 뜻은 아닙니다.</p>' : ''}</div>` : ''}`}</div>`;
+    // 바뀌는 곳: 빠지는 글은 줄을 긋고, 더해지는 글은 밑줄과 바탕색으로. 색만으로 구분하지 않는다
+    const diffHtml = (a, b) => `<div class="df">${diffText(a, b).map((x, i, l) => (x.t === 'same' ? esc(x.text) : x.t === 'add' ? `<ins>${esc(x.text)}</ins>` : `<del>${esc(x.text)}</del>${l[i + 1]?.t === 'add' ? '<br>' : ''}`)).join('')}</div><p class="none"><ins>더해지는 글</ins> · <del>빠지는 글</del></p>`;
+    const nextOf = (it, how, l = []) => { const t = draftOf(it).parts.filter((p) => usable(p) && pickOf(it, l).has(p.id)).map((p) => p.text.trim()).join('\n'); return how === 'add' && it.text.trim() && t ? `${it.text.trimEnd()}\n${t}` : t; };
+    const addHtml = () => `<div class="part" data-new><textarea data-newt rows="3" maxlength="${TEXT_MAX}" spellcheck="false" aria-label="새 문장" placeholder="직접 쓸 문장"></textarea><p class="none">직접 쓴 문장에는 AI가 확인한 근거가 붙지 않습니다.</p><div class="btn-row"><button type="button" class="btn primary" data-newok>문장 추가</button><button type="button" class="btn ghost" data-newno>취소</button></div></div>`;
+    const cutsHtml = (it, d) => { const c = cutsOf(d); return `<div class="fm-acts"><button type="button" class="lnk" data-dr-do="addlast">＋ 문장 직접 추가</button>${c.length ? `<button type="button" class="lnk" data-dr-do="cuts" aria-expanded="${ui.cut.has(it.id)}">지우거나 바꾼 문장 ${c.length}개</button>` : ''}</div>${c.length && ui.cut.has(it.id) ? `<ul class="as-done">${c.map((p) => `<li><span><span class="none">${esc(p.why ?? '지움')} · ${esc(H.stamp(p.cutAt))}</span><br><span class="wrap-all">${esc(p.text)}</span></span><button type="button" class="lnk" data-uncut="${esc(p.id)}">되살리기</button></li>`).join('')}</ul>` : ''}`; };
+    function partHtml(it, p, l, pick, pre, i, n) {
+      const key = `${it.id}|${p.id}`, bs = basisOf(p), no = p.kind === 'missing', st = partState(p, l), chk = st === 'check' || (st === 'idea'), odd = no || p.mine ? [] : strayNumbers(p), fresh = freshNumbers(p), rk = no ? [] : risks(p, l), sample = draftOf(it).by === 'sample', open = ui.all || ui.basis.has(key), edited = isEdited(p);
+      const tail = ui.add === key ? addHtml() : '', menuBtn = `<button type="button" class="lnk" data-pt="menu" aria-expanded="${ui.menu === key}" aria-label="문장 ${i + 1} 더 보기">더 보기</button>`;
+      const menu = ui.menu !== key ? '' : `<div class="pt-menu">${no ? '' : `<div class="fm-acts"><span class="none">이 문장만 다시 쓰기</span>${Object.entries(SENTENCE).map(([k, [t]]) => `<button type="button" class="lnk" data-rw="${k}">${t}</button>`).join('')}</div>${ui.askt === key ? `<div class="field"><label>어떻게 바꿀까요?<textarea data-askt rows="2" maxlength="300" spellcheck="false" placeholder="예: 고객 입장에서 써 주세요"></textarea></label><div class="btn-row"><button type="button" class="btn ghost" data-rwgo>이 요청으로 다시 쓰기</button></div></div>` : ''}${W.ai.on ? '' : '<p class="none">AI가 아직 연결되지 않아 요청만 적어 둡니다. 바깥으로 보내지 않습니다.</p>'}`}
+        <div class="fm-acts"><button type="button" class="lnk" data-pt="up"${i ? '' : ' disabled'}>위로</button><button type="button" class="lnk" data-pt="down"${i < n - 1 ? '' : ' disabled'}>아래로</button><button type="button" class="lnk" data-pt="add">아래에 문장 추가</button><button type="button" class="lnk danger-t" data-pt="cut">지우기</button></div></div>`;
+      if (ui.edit === key) return `<div class="part" data-part="${esc(p.id)}"><textarea data-edit rows="4" maxlength="${TEXT_MAX}" spellcheck="false" aria-label="초안 고치기">${esc(p.text)}</textarea><p class="none">고치면 연결된 근거와 맞는지 다시 확인합니다.</p><div class="btn-row"><button type="button" class="btn primary" data-pt="ok">고친 내용 저장</button><button type="button" class="btn ghost" data-pt="no">취소</button>${edited ? '<button type="button" class="btn ghost" data-pt="first">처음 초안으로</button>' : ''}</div></div>`;
+      if (no) return `<div class="part miss" data-part="${esc(p.id)}"><p>${tag(`${PART_ST.missing[0]} ${PART_KIND.missing}`, 'as-miss')}<br>${esc(p.text)}</p><div class="part-f">${menuBtn}</div>${menu}</div>${tail}`;
+      const say = [st === 'idea' ? '자료에 없는 AI 제안입니다.' : '', p.mine ? '' : typeof p.note === 'string' ? p.note : '', fresh.length ? `고치면서 직접 넣은 숫자(${fresh.join(', ')})는 AI가 확인한 근거가 없습니다.` : '', odd.some((x) => !fresh.includes(x)) ? `근거에서 찾지 못한 숫자(${odd.filter((x) => !fresh.includes(x)).join(', ')})가 있습니다.` : '', ...rk.map((t) => `${t}.`)].filter(Boolean).join(' ') || (!bs.length ? '연결된 근거가 없습니다.' : '근거 문장을 다시 확인해 주세요.');
+      const mark = [chk || p.mine || open ? tag(`${PART_ST[st][0]} ${PART_ST[st][1]}`, chk ? 'v' : p.mine || edited ? 's2' : '') : '', edited && (chk || !open) ? tag(`${PART_ST.edited[0]} ${PART_ST.edited[1]}`, 's2') : '', p.used ? tag('반영함', 's1') : '', p.want ? tag('다시 쓰기 요청 준비됨', 'v') : ''].join('');
+      const cand = open && (!bs.length || odd.length || (edited && chk)) ? candidates(p, l) : [];
+      const basis = !open ? '' : `<div class="basis-box">${sample ? `<p>${tag('예시 근거 · 가상', 'v')}</p>` : ''}${bs.map((b) => { const w = usedWords(p.text, b.quote), at = basisPlace(b, W.app.mode); return `<div>${typeof b.id === 'string' ? `<span class="none">[${esc(b.id)}]</span> ` : ''}<b>${esc(basisName(b, W.app.mode))}</b> · ${esc(b.label ?? '')}<q>${esc(b.quote)}</q>${w.length ? `<p class="bs-w">이 문장과 겹치는 말: ${esc(w.join(' · '))}</p>` : '<p class="bs-w">이 문장과 겹치는 말이 없습니다. 뜻이 맞는지 직접 확인해 주세요.</p>'}<small>${basisFound(b, l) ? (sample ? '✓ 가상 자료에 있는 문장' : '✓ 지금 자료에 있는 문장') : '⚠ 지금 자료에서 이 문장을 찾지 못했습니다. 자료가 바뀌었을 수 있습니다.'}${at ? ` · 위치: ${esc(at)}` : ''}${b.by === 'me' ? ' · 내가 연결함' : ''}<br>${esc(sample ? '체험용 가상 자료이며 실제 자료가 아닙니다.' : basisNote(b.type))}${typeof b.at === 'string' && !Number.isNaN(Date.parse(b.at)) ? ` · 자료 시점 ${esc(H.stamp(b.at))}` : ''}${/^https?:/.test(b.url ?? '') ? ` · <a class="lnk" href="${esc(b.url)}" target="_blank" rel="noopener noreferrer">공고 원문 ↗</a>` : ''}</small></div>`; }).join('') || `<p>${p.mine ? '직접 쓴 문장입니다. AI가 확인한 근거가 없습니다.' : p.idea ? '<b>AI가 제안한 내용</b> · 자료에 없는 제안이라 출처가 없습니다. 실제로 할 일이거나 사실일 때만 써 주세요.' : '연결된 근거가 없습니다. 사실인지 직접 확인한 뒤 써 주세요.'}</p>`}${odd.length ? `<p class="as-warn">근거에서 찾지 못한 숫자: ${esc(odd.join(', '))}</p>` : ''}${edited ? `<p class="none">처음 초안: ${esc(p.was)}${p.at ? ` · 고친 때 ${esc(H.stamp(p.at))}` : ''}</p>` : ''}${p.used ? `<p class="none">본문에 반영한 때: ${esc(H.stamp(p.used))}</p>` : ''}${cand.length ? `<div><b>관련 있어 보이는 자료</b><ul class="as-done">${cand.map((c, k) => `<li><span>${esc(basisName(c, W.app.mode))} · ${esc(c.label)}<br>“${esc(clip(c.quote, 140))}”</span><button type="button" class="lnk" data-link="${k}">근거로 연결</button></li>`).join('')}</ul></div>` : ''}${bs.length ? '<p class="none">근거가 있다는 것은 자료에 그 문장이 있다는 뜻입니다. 초안 문장 전체가 사실이라는 뜻은 아닙니다.</p>' : ''}</div>`;
+      return `<div class="part${chk ? ' chk' : ''}" data-part="${esc(p.id)}"><label><input type="checkbox" data-pp${pick.has(p.id) ? ' checked' : ''}><span class="wrap-all">${esc(p.text)}</span></label>
+          ${chk ? `<p class="as-note">확인할 점: ${esc(say)}</p>` : ''}<div class="part-f">${mark}<button type="button" class="lnk" data-pt="basis" aria-expanded="${open}">근거 보기${bs.length ? ` ${bs.length}` : ''}</button><button type="button" class="lnk" data-pt="edit">고치기</button>${menuBtn}</div>
+          ${p.want ? `<p class="as-note">준비한 요청: ${esc(SENTENCE[p.want.k]?.[0] ?? '')}${p.want.note ? ` · ${esc(p.want.note)}` : ''} <button type="button" class="lnk" data-rwsee>전달될 정보 보기</button><button type="button" class="lnk" data-rwno>요청 지우기</button></p>` : ''}${menu}${basis}</div>${tail}`;
     }
     const itemBy = (el) => W.app.items.find((it) => it.id === el.closest('[data-dr]')?.dataset.dr);
     function redraw(it) { const el = [...root.querySelectorAll('[data-dr]')].find((x) => x.dataset.dr === it.id); if (!el) return; const s = draftOf(it).by === 'sample'; el.innerHTML = draftHtml(it, list(), s ? '예시 ' : 'AI '); after(it, el); for (const t of el.querySelectorAll('textarea')) H.grow(t); }
-    function after(it, el) { // 고른 문장을 넣으면 분량이 얼마나 되는지
-      const t = draftOf(it).parts.filter((p) => usable(p) && pickOf(it, []).has(p.id)).map((p) => p.text.trim()).join('\n'), b = el.querySelector('[data-after]');
-      b.textContent = t ? `고른 내용을 넣으면 ${cntText(it, it.text.trim() ? `${it.text.trimEnd()}\n${t}` : t)}` : '고른 문장이 없습니다.';
+    function after(it, el) { // 고른 문장을 넣으면 분량이 얼마나 되는지, 어떻게 바뀌는지
+      const t = nextOf(it, 'add'), some = nextOf(it, 'swap');
+      el.querySelector('[data-after]').textContent = some ? `고른 내용을 넣으면 ${cntText(it, t)}` : '고른 문장이 없습니다.';
+      const box = el.querySelector('[data-diff]');
+      box.innerHTML = !some ? '<p class="none">고른 문장이 없습니다.</p>' : it.text.trim() ? `<h4>뒤에 이어 넣기</h4>${diffHtml(it.text, t)}<h4>지금 글과 바꾸기</h4>${diffHtml(it.text, some)}` : diffHtml('', some);
     }
     async function applyOne(it, how) {
-      const ids = [...pickOf(it, list())], ps = draftOf(it).parts.filter((p) => ids.includes(p.id) && usable(p)), warn = ps.filter((p) => needCheck(p, list())).length;
+      const ids = [...pickOf(it, list())], ps = draftOf(it).parts.filter((p) => ids.includes(p.id) && usable(p)), warn = ps.filter((p) => needCheck(p, list())).length, dup = how === 'add' ? ps.filter((p) => it.text.includes(p.text.trim())).length : 0;
       if (!ps.length) { toast('반영할 문장을 골라 주세요.'); return; }
-      if ((how === 'swap' || warn) && await ask(how === 'swap' ? '지금 글을 초안으로 바꿀까요?' : '확인이 필요한 문장이 있습니다', `${how === 'swap' ? `'${clip(it.title, 60)}'에 쓴 글을 고른 문장 ${ps.length}개로 바꿉니다. 지금 글은 [이전 내용]에 남겨 두어 되살릴 수 있습니다.` : `고른 문장 ${ps.length}개를 넣습니다.`}${warn ? `\n\n고른 문장 가운데 ${warn}개는 근거가 부족하거나 확인이 필요합니다. 사실인지 확인한 뒤 제출해 주세요.` : ''}`, [{ id: 'go', label: how === 'swap' ? '바꾸기' : '넣기', cls: 'primary' }, H.CANCEL]) !== 'go') return;
+      if ((how === 'swap' || warn || dup) && await ask(how === 'swap' ? '지금 글을 초안으로 바꿀까요?' : warn ? '확인이 필요한 문장이 있습니다' : '이미 들어 있는 문장이 있습니다', `${how === 'swap' ? `'${clip(it.title, 60)}'에 쓴 글을 고른 문장 ${ps.length}개로 바꿉니다. 지금 글은 [이전 내용]에 남겨 두어 되살릴 수 있습니다.` : `고른 문장 ${ps.length}개를 넣습니다.`}${dup ? `\n\n${dup}개는 지금 글에 이미 있어 한 번 더 들어갑니다.` : ''}${warn ? `\n\n고른 문장 가운데 ${warn}개는 근거가 부족하거나 확인이 필요합니다. 사실인지 확인한 뒤 제출해 주세요.` : ''}`, [{ id: 'go', label: how === 'swap' ? '바꾸기' : '넣기', cls: 'primary' }, H.CANCEL], how === 'swap' ? { html: `<h3>바뀐 뒤의 모습</h3>${diffHtml(it.text, nextOf(it, 'swap'))}<p class="none">취소하면 기존 내용을 그대로 둡니다.${draftOf(it).parts.some((p) => usable(p) && !ids.includes(p.id)) ? ' 고르지 않은 초안 문장은 초안에 그대로 남습니다.' : ''}</p>` } : undefined) !== 'go') return;
       if (!applyDraft(it, ids, how, newId, now())) { toast('바뀐 내용이 없습니다.'); return; }
       save(true); redraw(it); toast('지원서에 반영했습니다. [반영 취소]로 되돌릴 수 있습니다.');
     }
@@ -242,6 +260,7 @@ export function makeAssistView(H) { // H: index.html의 공용 도구 { $, esc, 
       else if (t.dataset.scope) { d.scope = t.dataset.scope; q('[data-picks]').hidden = d.scope === 'all'; q('[data-pickhint]').textContent = pickHint(d.scope); save(); count(); }
       else if (t.dataset.pick) { flip(d.picks, t.dataset.pick); save(); count(); }
       else if (t.dataset.style) { flip(d.style, t.dataset.style); save(); }
+      else if (t.matches('[data-jump]')) { const el = [...root.querySelectorAll('[data-dr]')].find((x) => x.dataset.dr === t.value); el?.scrollIntoView({ block: 'start' }); t.value = ''; }
       else if (t.matches('[data-pp]')) { const it = itemBy(t), s = pickOf(it, list()), k = t.closest('[data-part]').dataset.part; if (t.checked) s.add(k); else s.delete(k); after(it, t.closest('[data-dr]')); }
     });
     root.addEventListener('toggle', (e) => { const g = e.target.dataset?.g; if (g == null) return; if (e.target.open) { ui.folds.add(+g); for (const t of e.target.querySelectorAll('textarea')) H.grow(t); } else ui.folds.delete(+g); }, true);
@@ -265,20 +284,46 @@ export function makeAssistView(H) { // H: index.html의 공용 도구 { $, esc, 
         answer(W.app, cur, act, t.value.trim(), now()); save(); ui.q = null; ui.eg = false; ui.rel = false; show();
         (q('[data-ans]') ?? q('[data-tab3]')).focus({ preventScroll: true }); return;
       }
-      if (at('pt')) {
-        const it = itemBy(b), p = draftOf(it).parts.find((x) => x.id === at('part').dataset.part), key = `${it.id}|${p.id}`, act = at('pt').dataset.pt;
-        if (act === 'basis') { if (!ui.basis.delete(key)) ui.basis.add(key); } else if (act === 'edit') ui.edit = key; else {
-          if (act === 'ok') { const t = at('part').querySelector('textarea').value.trim(); if (!t) { toast('내용을 비울 수 없습니다. 쓰지 않으려면 고르지 않으면 됩니다.', true); return; } if (t !== p.text) { editPart(p, t); save(); } }
-          if (act === 'first') { editPart(p, p.was); save(); }
-          ui.edit = null;
+      if (b.matches('[data-all]')) { ui.all = !ui.all; show(); q('[data-all]').focus({ preventScroll: true }); return; }
+      const boxOf = (it) => [...root.querySelectorAll('[data-dr]')].find((x) => x.dataset.dr === it.id), partEl = (it, pid) => [...boxOf(it).querySelectorAll('[data-part]')].find((x) => x.dataset.part === pid);
+      if (b.matches('[data-newok], [data-newno]')) {
+        const it = itemBy(b), after1 = ui.add?.split('|')[1], t = b.closest('[data-new]').querySelector('textarea').value.trim();
+        if (b.matches('[data-newok]')) { if (!t) { toast('추가할 문장을 적어 주세요.', true); return; } pickOf(it, list()); const p = addPart(draftOf(it), after1 || null, t, newId, now()); if (!needCheck(p, list())) ui.picked[it.id].add(p.id); save(); }
+        ui.add = null; redraw(it); return;
+      }
+      if (at('uncut')) { const it = itemBy(b); pickOf(it, list()); if (uncutPart(draftOf(it), at('uncut').dataset.uncut)) { save(); toast('문장을 되살렸습니다. 넣으려면 골라 주세요.'); } redraw(it); return; }
+      if (at('part')) {
+        const it = itemBy(b), d = draftOf(it), p = d.parts.find((x) => x.id === at('part').dataset.part), key = `${it.id}|${p.id}`, act = at('pt')?.dataset.pt, rw = at('rw')?.dataset.rw;
+        let focus = act;
+        if (at('link')) { const x = candidates(p, list())[+at('link').dataset.link]; if (x) { p.basis = [...basisOf(p), { ...x, by: 'me' }]; save(); toast('근거로 연결했습니다. 뜻이 맞는지는 직접 확인해 주세요.'); } focus = 'basis'; }
+        else if (rw || b.matches('[data-rwgo], [data-rwsee]')) {
+          if (rw === 'ask') { ui.askt = ui.askt === key ? null : key; redraw(it); partEl(it, p.id).querySelector('[data-askt]')?.focus({ preventScroll: true }); return; }
+          const see = b.matches('[data-rwsee]'), k = see ? p.want.k : rw ?? 'ask', note = see ? p.want.note : rw ? '' : at('part').querySelector('[data-askt]').value.trim();
+          if (k === 'ask' && !note) { toast('어떻게 바꿀지 적어 주세요.', true); return; }
+          if (!W.ai.on && !see) { p.want = { k, note, at: now() }; ui.menu = null; ui.askt = null; save(); redraw(it); toast('다시 쓰기 요청을 적어 두었습니다. AI가 연결되면 보낼 수 있습니다.'); return; }
+          openSend(W, { action: SENTENCE[k][1], ids: [it.id], part: p.id, style: SENTENCE[k][2], note }); return;
+        } else if (b.matches('[data-rwno]')) { p.want = null; save(); focus = 'menu'; }
+        else if (act === 'basis') { if (ui.all) { ui.all = false; for (const x of drafts()) for (const y of draftOf(x).parts) ui.basis.add(`${x.id}|${y.id}`); ui.basis.delete(key); show(); partEl(it, p.id).querySelector('[data-pt="basis"]').focus({ preventScroll: true }); return; } if (!ui.basis.delete(key)) ui.basis.add(key); }
+        else if (act === 'edit') { ui.edit = key; ui.menu = null; } else if (act === 'menu') { ui.menu = ui.menu === key ? null : key; ui.askt = null; }
+        else if (act === 'up' || act === 'down') { if (movePart(d, p.id, act === 'up' ? -1 : 1)) save(); }
+        else if (act === 'add') { ui.add = key; ui.menu = null; redraw(it); boxOf(it).querySelector('[data-newt]').focus({ preventScroll: true }); return; }
+        else if (act === 'cut') { pickOf(it, list()).delete(p.id); cutPart(d, p.id, now()); ui.menu = null; save(); redraw(it); toast('문장을 초안에서 지웠습니다. [지우거나 바꾼 문장]에서 되살릴 수 있습니다.'); boxOf(it).querySelector('[data-dr-do="cuts"]').focus({ preventScroll: true }); return; }
+        else {
+          const had = needCheck(p, list()), pick = pickOf(it, list());
+          if (act === 'ok') { const t = at('part').querySelector('textarea').value.trim(); if (!t) { toast('내용을 비울 수 없습니다. 쓰지 않으려면 고르지 않으면 됩니다.', true); return; } if (t !== p.text) { editPart(p, t, now()); save(); const bad = needCheck(p, list()); if (bad && !had) pick.delete(p.id); toast(bad ? '저장했습니다. 고친 문장은 근거 확인이 필요해 고르기에서 뺐습니다. 확인한 뒤 직접 골라 주세요.' : had ? '저장했습니다. 남은 확인할 점이 없습니다. 넣으려면 골라 주세요.' : '저장했습니다. 연결된 근거와 다시 견주었습니다.'); } }
+          if (act === 'first') { editPart(p, p.was, now()); save(); if (!needCheck(p, list())) pick.add(p.id); else pick.delete(p.id); }
+          ui.edit = null; focus = 'edit';
         }
         redraw(it);
-        const el = [...root.querySelectorAll('[data-dr]')].find((x) => x.dataset.dr === it.id), pt = [...el.querySelectorAll('[data-part]')].find((x) => x.dataset.part === p.id);
-        (act === 'edit' ? pt.querySelector('textarea') : pt.querySelector(act === 'basis' ? '[data-pt="basis"]' : '[data-pt="edit"]')).focus({ preventScroll: true }); return;
+        const pt = partEl(it, p.id);
+        (act === 'edit' ? pt.querySelector('textarea') : pt.querySelector(`[data-pt="${focus}"]:not(:disabled)`) ?? pt.querySelector('[data-pt="menu"]')).focus({ preventScroll: true }); return;
       }
       if (at('dr-do')) {
         const it = itemBy(b), act = at('dr-do').dataset.drDo;
         if (act === 'past') openPast(W, it, () => redraw(it));
+        else if (act === 'addlast') { ui.add = `${it.id}|`; redraw(it); boxOf(it).querySelector('[data-newt]').focus({ preventScroll: true }); }
+        else if (act === 'cuts') { if (!ui.cut.delete(it.id)) ui.cut.add(it.id); redraw(it); boxOf(it).querySelector('[data-dr-do="cuts"]')?.focus({ preventScroll: true }); }
+        else if (act === 'pick') { const l = list(), s = pickOf(it, l), good = draftOf(it).parts.filter((p) => usable(p) && !needCheck(p, l)), all = good.every((p) => s.has(p.id)); if (all) s.clear(); else for (const p of good) s.add(p.id); redraw(it); }
         else if (act === 'olds') openOlds(W, it, () => { delete ui.picked[it.id]; ui.edit = null; redraw(it); });
         else if (act === 'undo') { if (undoDraft(it, newId, now())) { save(true); redraw(it); toast('반영하기 전 글로 되돌렸습니다.'); } } else applyOne(it, act);
         return;
@@ -286,7 +331,8 @@ export function makeAssistView(H) { // H: index.html의 공용 도구 { $, esc, 
       if (at('re')) { openSend(W, { action: at('re').dataset.re, ids: [itemBy(b).id] }); return; }
       if (at('jobstop')) { if (job) { job.why = 'stop'; job.ctl.abort(); } return; }
       const go = at('go')?.dataset.go;
-      if (go === 'send') openSend(W);
+      if (go === 'check' || go === 'out') H.final(W, go);
+      else if (go === 'send') openSend(W);
       else if (go === 'load') openLoad(W, show);
       else if (go === 'keep') openKeep(W, FIELDS[W.app.mode][+b.dataset.gi], show);
       else if (go === 'applyall') applyAll();
@@ -297,9 +343,9 @@ export function makeAssistView(H) { // H: index.html의 공용 도구 { $, esc, 
       for (const b of root.querySelectorAll('[data-go="send"], [data-re]')) b.disabled = !!on;
       if (!el) return;
       el.innerHTML = on ? `<div class="as-job" role="status"><p class="fm-state"><span class="fm-spin" aria-hidden="true"></span><b>${W.demo ? '모의 응답을 처리하는' : '초안을 만드는'} 중${job.all > 1 ? ` (${job.done}/${job.all} 묶음)` : ''}</b></p><p class="none">쓰던 글은 바뀌지 않습니다. 다른 지원서로 옮기면 멈춥니다.</p><button type="button" class="btn ghost" data-jobstop>멈추기</button></div>`
-        : x ? `<div class="as-job${x.err ? ' bad' : ''}" role="${x.err ? 'alert' : 'status'}"><p><b>${esc(x.err ? x.err.message : `항목 ${x.n}개의 초안을 받았습니다.`)}</b></p>${x.err ? `<p class="none">${x.n ? `먼저 받은 항목 ${x.n}개는 아래에 남겨 두었습니다. ` : ''}쓰던 글과 앞선 초안은 그대로입니다.</p>` : ''}${x.say.length ? `<ul class="as-ul">${[...new Set(x.say)].slice(0, 12).map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}</div>` : '';
+        : x ? `<div class="as-job${x.err ? ' bad' : ''}" role="${x.err ? 'alert' : 'status'}"><p><b>${esc(x.err ? x.err.message : x.part ? (x.n ? '고른 문장을 다시 썼습니다. 바꾸기 전 문장은 [지우거나 바꾼 문장]에 있습니다.' : '문장을 바꾸지 않았습니다.') : `항목 ${x.n}개의 초안을 받았습니다.`)}</b></p>${x.err ? `<p class="none">${x.n ? `먼저 받은 항목 ${x.n}개는 아래에 남겨 두었습니다. ` : ''}쓰던 글과 앞선 초안은 그대로입니다.</p>` : ''}${x.say.length ? `<ul class="as-ul">${[...new Set(x.say)].slice(0, 12).map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}</div>` : '';
     }
-    view = { tick, done: (my) => { ui.last = my; for (const k of my.ids ?? []) delete ui.picked[k]; if (a().step !== 5) { toast(my.err ? my.err.message : `항목 ${my.n}개의 초안을 받았습니다. 5단계에서 확인해 주세요.`, !!my.err); count(); return; } if (my.n && ui.edit == null) { body(); afterAll(); } tick(); count(); } };
+    view = { tick, done: (my) => { ui.last = my; if (my.part) { const s = ui.picked[my.ids?.[0]], it = W.app.items.find((x) => x.id === my.ids?.[0]); ui.menu = null; ui.askt = null; if (s && it && my.n) { s.delete(my.part); for (const p of draftOf(it).parts) if (my.fresh?.includes(p.id) && !needCheck(p, list())) s.add(p.id); } } else for (const k of my.ids ?? []) delete ui.picked[k]; if (a().step !== 5) { toast(my.err ? my.err.message : `항목 ${my.n}개의 초안을 받았습니다. 5단계에서 확인해 주세요.`, !!my.err); count(); return; } if (my.n && ui.edit == null) { body(); afterAll(); } tick(); count(); } };
     draw(); if (a().step === 5) afterAll(); tick();
     return { draw: () => { draw(); if (a().step === 5) afterAll(); }, refresh };
   }
@@ -307,12 +353,12 @@ export function makeAssistView(H) { // H: index.html의 공용 도구 { $, esc, 
   // ── 이전 내용 복구(직접 작성 화면에서도 쓴다)
   function openPast(W, it, done) {
     const ps = pastOf(it);
-    H.openSheet('as-past', '이전 내용', `<p><b>${esc(it.title || '제목 없음')}</b></p><p class="none">글을 바꾸기 직전의 내용을 최근 20개까지 보관합니다. 복구해도 지금 글은 여기에 남습니다.</p>${ps.map((x) => `<section class="as-past"><p><b>${esc(x.why ?? '')}</b> · ${esc(H.stamp(x.at))}</p><div class="txt wrap-all">${esc(x.text)}</div><button type="button" class="btn ghost" data-back="${esc(x.id)}"${x.text === it.text ? ' disabled' : ''}>${x.text === it.text ? '지금 글과 같습니다' : '이 내용으로 복구'}</button></section>`).join('')}`);
+    H.openSheet('as-past', '이전 내용', `<p><b>${esc(it.title || '제목 없음')}</b></p><p class="none">글을 바꾸기 직전의 내용을 최근 20개까지 보관합니다. 복구해도 지금 글은 여기에 남습니다.</p>${ps.map((x) => `<section class="as-past"><p><b>${esc(x.why ?? '')}</b> · ${esc(H.stamp(x.at))}${linksOf(x).length ? ` · 근거 기록 ${linksOf(x).length}개` : ''}</p><div class="txt wrap-all">${esc(x.text)}</div><button type="button" class="btn ghost" data-back="${esc(x.id)}"${x.text === it.text ? ' disabled' : ''}>${x.text === it.text ? '지금 글과 같습니다' : '이 내용으로 복구'}</button></section>`).join('')}`);
     for (const b of H.$('sheetBody').querySelectorAll('[data-back]')) b.addEventListener('click', () => { const ok = restorePast(it, b.dataset.back, newId, now()); H.closeSheet(); if (ok) { W.save(true); done?.(); toast('이전 내용으로 복구했습니다.'); } });
   }
   // 다시 만들기 전의 초안
   function openOlds(W, it, done) {
-    H.openSheet('as-olds', '이전 초안', `<p><b>${esc(it.title || '제목 없음')}</b></p><p class="none">다시 만들기 전의 초안을 최근 5개까지 보관합니다. 꺼내면 지금 초안과 자리를 바꿉니다. 지원서 본문은 바뀌지 않습니다.</p>${oldsOf(it).map((d) => `<section class="as-past"><p><b>${esc(ACTIONS[d.action]?.[0] ?? '초안')}</b>${d.at ? ` · ${esc(H.stamp(d.at))}` : ''}</p><div class="txt wrap-all">${esc(d.parts.map((p) => p.text).join('\n'))}</div><button type="button" class="btn ghost" data-old="${esc(d.id)}">이 초안 꺼내기</button></section>`).join('')}`);
+    H.openSheet('as-olds', '이전 초안', `<p><b>${esc(it.title || '제목 없음')}</b></p><p class="none">다시 만들기 전의 초안을 최근 5개까지 보관합니다. 꺼내면 지금 초안과 자리를 바꿉니다. 지원서 본문은 바뀌지 않습니다.</p>${oldsOf(it).map((d) => `<section class="as-past"><p><b>${esc(ACTIONS[d.action]?.[0] ?? '초안')}</b>${d.at ? ` · ${esc(H.stamp(d.at))}` : ''}${d.parts.some(isEdited) || d.parts.some((p) => p.mine) ? ` · 내가 고치거나 쓴 문장 ${d.parts.filter((p) => isEdited(p) || p.mine).length}개` : ''}</p><div class="txt wrap-all">${esc(d.parts.map((p) => p.text).join('\n'))}</div><button type="button" class="btn ghost" data-old="${esc(d.id)}">이 초안 꺼내기</button></section>`).join('')}`);
     for (const b of H.$('sheetBody').querySelectorAll('[data-old]')) b.addEventListener('click', () => { const ok = backDraft(it, b.dataset.old); H.closeSheet(); if (ok) { W.save(); done(); toast('이전 초안을 꺼냈습니다.'); } });
   }
   // ── AI에 전달될 정보 미리보기와 동의. 여기서 고른 것만 요청에 들어간다. 서버가 없으면 보여 주기만 한다
@@ -320,14 +366,14 @@ export function makeAssistView(H) { // H: index.html의 공용 도구 { $, esc, 
     const app = () => scoped(W.app, opts), l = pieces(app(), W.ctx()), groups = [...new Set(l.map((p) => p.group))], un = unknowns(app(), W.ctx()), act = ACTIONS[app().assist.dir.scope], ai = W.ai, key = W.app.id;
     const note = W.demo ? `모의 응답입니다. 바깥으로 아무것도 보내지 않고, 미리 써 둔 예시를 실제와 같은 순서로 처리합니다.` : ai.on ? '아래에서 고른 정보만, [AI에 보내기]를 누를 때만 보냅니다. 원본 신청서 파일과 다른 지원서·다른 프로필의 정보는 보내지 않습니다.' : '지금은 AI가 연결되지 않아 아무것도 보내지 않습니다. AI가 연결되면 이 화면에서 확인하고 동의한 정보만, [보내기]를 누를 때만 보냅니다.';
     H.openSheet('as-send', 'AI에 전달될 정보 미리보기', `<p class="ed-note">${esc(note)}</p>${W.demo ? `<p class="none">“${esc(DEMO_NOTE)}”</p>` : ''}
-      <p>작성 방식: <b>${esc(act[0])}</b></p><p class="none">쓸 항목: <span id="sndItems"></span></p>
+      <p>작성 방식: <b>${esc(opts.part ? `문장 하나만 다시 쓰기 · ${act[0]}` : act[0])}</b></p><p class="none">쓸 항목: <span id="sndItems"></span></p>
       ${groups.map((g) => `<h4>${esc(g)}</h4><ul class="check-list">${l.filter((p) => p.group === g).map((p) => `<li><label><input type="checkbox" data-snd="${esc(p.id)}"${p.on ? ' checked' : ''}${p.locked ? ' disabled' : ''}><span><b>${esc(clip(p.label, 90))}</b>${p.why ? ` ${tag(p.locked ? `${p.why} · 보낼 수 없음` : p.why, 'v')}` : ''}<br><span class="im-v">${esc(clip(p.text, 200))}</span></span></label></li>`).join('')}</ul>`).join('') || '<p class="none">전달할 정보가 없습니다.</p>'}
       ${un.length ? `<h4>미확인으로 알릴 내용</h4><p class="none">AI가 지어내지 않도록 '모름'으로 알립니다: ${esc(un.map((x) => x.field?.label ?? clip(x.q, 40)).join(' · '))}</p>` : ''}
       <details class="more" id="sndRule"><summary><span>AI에 함께 주는 작성 규칙 보기</span><span class="arrow">▸</span></summary><div class="inner"><div class="txt wrap-all" id="sndSys"></div></div></details>
       ${W.demo ? '' : `<h4>외부 AI 서비스 이용 동의</h4>${ai.on ? `<p class="none">받는 곳: ${esc(ai.company)} · 보관: ${esc(ai.keep)}. 동의하지 않아도 직접 작성은 그대로 쓸 수 있습니다. 동의는 보낼 때마다 받습니다.</p>` : '<p class="none">AI가 연결되면 여기에 받는 회사, 보내는 정보, 보관 기간을 알리고 동의를 받습니다. 동의하지 않아도 직접 작성은 그대로 쓸 수 있습니다.</p>'}
       <div class="inline"><label><input type="checkbox" id="sndOk"${ai.on ? '' : ' disabled'}> 고른 정보를 외부 AI 서비스에 보내는 데 동의합니다${ai.on ? '' : ' (준비 중)'}</label></div>`}
       <p class="none" id="sndN"></p><p class="err" id="sndErr" role="alert" hidden></p><div class="actions"><button type="button" class="btn primary" id="sndGo"${W.demo ? '' : ' disabled'}>${W.demo ? '모의 응답으로 초안 만들기' : ai.on ? 'AI에 보내기' : 'AI에 보내기 (준비 중)'}</button><button type="button" class="btn ghost" id="sndNo">닫기 · 보내지 않음</button></div>`);
-    const bs = [...H.$('sheetBody').querySelectorAll('[data-snd]')], err = H.$('sndErr'), packs = () => { try { const p = buildRequests(app(), W.ctx(), newId); err.hidden = true; return p; } catch (e) { err.textContent = e.message; err.hidden = !ai.on; return []; } };
+    const bs = [...H.$('sheetBody').querySelectorAll('[data-snd]')], err = H.$('sndErr'), packs = () => { try { const p = buildRequests(app(), W.ctx(), newId, !!opts.part); err.hidden = true; return p; } catch (e) { err.textContent = e.message; err.hidden = !ai.on; return []; } };
     const n = () => {
       const p = packs(), names = p.flatMap((x) => x.req.items.map((it) => clip(it.title, 24)));
       H.$('sndN').textContent = `고른 정보 ${bs.filter((b) => b.checked).length}개 / 전체 ${bs.length}개${p.length ? ` · 요청 ${p.length}번 · 약 ${p.reduce((k, x) => k + JSON.stringify(x.req).length, 0).toLocaleString()}자` : ''}`;
