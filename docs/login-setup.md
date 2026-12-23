@@ -33,8 +33,10 @@ Supabase의 보안 점검(Advisors)이 `delete_my_account`를 로그인한 사�
 <https://console.cloud.google.com/auth/audience> (Google 인증 플랫폼 → 대상)
 - **테스트 중**: 등록한 시험 사용자만 로그인됩니다. 시험용 계정 2개를 '테스트 사용자'에 더합니다.
 - **프로덕션**: 누구나 로그인됩니다. **7번 시험을 통과하고 공개할 때** 바꿉니다.
-- **브랜딩**에 개인정보처리방침·서비스 약관 주소를 넣는 칸이 있으면 공개 뒤에 넣습니다:
-  `https://sangyeop0121.github.io/gonggo-dream/#privacy`, `https://sangyeop0121.github.io/gonggo-dream/#terms`
+- **브랜딩**에 넣는 주소(공개 뒤에 열립니다)
+  - 개인정보처리방침: `https://sangyeop0121.github.io/gonggo-dream/privacy.html`
+  - 서비스 약관: `https://sangyeop0121.github.io/gonggo-dream/terms.html`
+  - 두 페이지는 `account-docs.js`의 글로 저절로 만들어집니다(`node scripts/version.mjs`). 직접 고치지 않습니다.
 
 구글 화면에 공고드림 대신 `supabase.co` 주소가 보일 수 있습니다. 이름을 바꾸려면 구글의 확인 절차가 필요합니다.
 
@@ -85,5 +87,5 @@ Supabase의 보안 점검(Advisors)이 `delete_my_account`를 로그인한 사�
 - 동의를 거절하면 그 계정을 지우지만, 연결이 끊기거나 동의 화면에서 그냥 나가면 Supabase의 사용자 목록에 계정이 남을 수 있습니다. 삭제 요청을 받으면 **Authentication → Users**에서 그 이메일을 찾아 지웁니다.
 - 탈퇴해도 이 브라우저의 프로필·지원서(`gonggo.data.v2`)는 지우지 않습니다.
 - 약관이나 개인정보 안내를 바꾸면 `docVersion`도 바꿉니다. 다음 로그인 때 다시 동의를 받습니다.
-- 약관과 개인정보 안내는 법률 검토를 받은 글이 아닙니다. 공개 전에 학교나 전문가의 확인을 권합니다.
+- 약관과 개인정보 안내는 공동대표 두 사람이 읽었습니다(2026-12-24). 법률 검토를 받은 글은 아니므로 학교나 전문가의 확인을 권합니다.
 - Supabase 무료 프로젝트는 약 1주일 쓰지 않으면 멈출 수 있습니다. 멈춰도 로그인만 안 되고 나머지 기능은 작동합니다.
