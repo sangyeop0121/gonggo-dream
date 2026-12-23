@@ -107,7 +107,9 @@
 배포 링크는 로그아웃한 브라우저에서도 열려야 한다.
 
 ## 12. 앞으로의 방향과 AI 지원서 원칙 `[확인: 사용자 결정 2026-12-22]`
-- 이용 모드는 **기업·청년 두 가지**. 회원 기능(가입·로그인·서버 저장)은 예선 제출 이후로 보류.
+- 이용 모드는 **기업·청년 두 가지**. 회원 기능은 구현하기로 바뀜(2026-12-23): 1차는 구글 로그인·필수 동의·탈퇴(`account.js`), 회원별 자료 저장은 다음 단계.
+- 첫 화면은 `index.html` 안의 로그인 페이지(`gonggoGate`)다. 새 주소를 만들지 않는다. 필수 동의는 구글로 가기 전에 받고, 동의를 확인하기 전에는 로그인된 상태로 본페이지에 들어가지 않는다. '로그인 없이 둘러보기'는 서버가 멈춰도 항상 작동해야 한다.
+- 회원 기능: `account.js`(화면·로그인), `account-docs.js`(약관·개인정보 안내), `account-config.js`(운영자·연락처·공개용 키는 여기 한 곳에만), 서버는 `supabase/member-consent.sql`. `gonggo.data.v2`는 읽지도 보내지도 않는다. 설정·시험 순서는 `docs/login-setup.md`. **계정 2개 시험을 통과하기 전에는 `main`에 합치지 않는다.**
 - 개발 순서: STEP 10(AI 지원서) → 11(AI 모의 심사위원) → 12(수정공고 감지·수정 제안) → 13(최종 디자인·검증).
 - 개발은 **작업용 브랜치**에서만. `main` 반영·배포·커밋·푸시는 그때마다 사용자 승인을 따로 받는다. 강제 푸시 금지.
 - 공동작업자의 수집 코드(`scripts/collect.mjs`·`scripts/track.mjs`·`.github/workflows/collect.yml`)와 `data/`의 공고·AI 자료는 승인 없이 고치지 않는다.
@@ -118,4 +120,4 @@
 - 실제 AI 체험(가상 자료만): `assist-live.js`·`assist-live-view.js`, 서버는 `supabase/`. `index.ts`는 `node scripts/build-assistant.mjs`로만 만들고 직접 고치지 않는다. 설정 순서는 `docs/supabase-setup.md`.
 - AI 모의 심사위원: `review.js`(기준·규칙 점검·비교), `review-read.js`(쓴 지원서에서 답 찾기), `review-ai.js`(가상 심사 자료·지시문·답 검사, 서버와 함께 씀), `review-demo.js`(사람이 쓴 예시), `review-view.js`(화면). **내 지원서는 규칙 점검만 하고 보내지 않는다.** 실제 AI는 가상 지원서만. 결과는 `reviews`에 지원서와 따로 저장.
 - 공고 변경 감지: `changes.js`(전후 비교·지원서에서 볼 곳·확인 기록), `changes-view.js`(창). 작성 당시 공고(`app.notice`) ↔ 지금 공고, 그리고 수집기가 남긴 `data/changes/YYYY-MM.json`을 읽기만 한다. AI·서버를 쓰지 않는다. **지원서 글은 고치지 않고** 확인 기록만 `app.chg`에 저장. 알림은 `alerts.js`의 `kind: 'app'`.
-- JS 파일을 고치면 커밋하기 전에 `node scripts/version.mjs`를 실행한다(`index.html`의 버전 번호를 새로 적음). 안 하면 배포 직후 옛 파일이 섞여 화면이 멈출 수 있다. 확인은 `--check`.
+- JS 파일을 고치면 커밋하기 전에 `node scripts/version.mjs`를 실행한다(`index.html`의 버전 번호를 새로 적고, `account-docs.js`의 글로 `privacy.html`·`terms.html`을 만듦. 두 파일은 직접 고치지 않는다). 안 하면 배포 직후 옛 파일이 섞여 화면이 멈출 수 있다. 확인은 `--check`.
