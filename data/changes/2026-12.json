@@ -1,0 +1,42 @@
+{
+  "_설명": "공고 변경 이력(감지한 달별). 변경 전·후 값. 사용자 정보 없음.",
+  "format": 1,
+  "month": "2026-12",
+  "changes": [
+    {
+      "id": "bizinfo:PBLN_000000000128496#v2-7cb8e327",
+      "key": "bizinfo:PBLN_000000000128496",
+      "source": "bizinfo",
+      "noticeId": "PBLN_000000000128496",
+      "title": "2027년 미래내일 일경험(인턴형) 참여기업 모집 공고",
+      "fromVersion": 1,
+      "toVersion": 2,
+      "detectedAt": "2026-12-23T12:37:12+09:00",
+      "sourceUpdatedAt": "2026-12-23 09:10:42",
+      "items": [
+        {
+          "field": "howToApply",
+          "label": "신청 방법",
+          "before": "온라인 접수 (한국경영혁신중소기업협회)",
+          "after": "온라인 접수 (한국경영혁신중소기업협회)\r\n※ 자세한 신청방법 공고문 참조",
+          "removed": [],
+          "added": [
+            "※ 자세한 신청방법 공고문 참조"
+          ]
+        },
+        {
+          "field": "applyUrl",
+          "label": "신청 링크",
+          "before": "https://mjob.mainbiz.or.kr/backoffice/notice/notice_view.asp?e_data_no=202612090001",
+          "after": "https://mjob.mainbiz.or.kr/"
+        },
+        {
+          "field": "attachments",
+          "label": "첨부파일 이름·번호",
+          "before": "[메인비즈협회]2027년 미래내일일경험 인턴형 기업모집 공고.hwpx · FILE_000000000782935\n(2027)기업마당 지원사업 공고이미지_한국경영혁신중소기업협회.pdf · FILE_000000000782936",
+          "after": "(신청url 수정) [메인비즈협회]2027년 미래내일일경험 인턴형 기업모집 공고.hwp · FILE_000000000782935\n(2027)기업마당 지원사업 공고이미지_한국경영혁신중소기업협회.pdf · FILE_000000000782936"
+        }
+      ]
+    }
+  ]
+}

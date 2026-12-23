@@ -300,6 +300,36 @@
       ],
       "errors": [],
       "skipped": null
+    },
+    {
+      "at": "2026-12-23T12:37:12+09:00",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "targets": 292,
+      "analyzed": 10,
+      "failed": 0,
+      "busy": 0,
+      "leftForNextRun": 282,
+      "inputTokens": 18450,
+      "outputTokens": 10980,
+      "quotePass": 15,
+      "quoteTotal": 18,
+      "lowered": [
+        {
+          "id": "PBLN_000000000128348",
+          "company": "A",
+          "title": "2026년 IoT가전 개발 및 데이터분석 수요기업 모집 공고",
+          "reason": "{회사명}은 {업종} 분야의 중소기업이지만, 공고에서 요구하는 IoT가전 제품 개발이나 데이터 분석 관련 사업 내용이 회사 정보에 구체적으로 나타나지 않습니다. 따라서 실제 IoT가전 관련 역량이 있는지 추가 확인이 필요합니다."
+        },
+        {
+          "id": "PBLN_000000000128348",
+          "company": "C",
+          "title": "2026년 IoT가전 개발 및 데이터분석 수요기업 모집 공고",
+          "reason": "{회사명}은 {업종} 분야의 설립된 기업이지만, 공고문에서 요구하는 IoT가전 제품 개발이나 데이터 활용 계획이 회사 정보에 명시되어 있지 않습니다. 실제 사업 내용이 지원 기준에 부합하는지 확인해야 합니다."
+        }
+      ],
+      "errors": [],
+      "skipped": null
     }
   ]
 }
