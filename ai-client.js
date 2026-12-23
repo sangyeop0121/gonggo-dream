@@ -6,9 +6,9 @@
 //        sources[{ id:'s1', type, label, text }], unknown[] }
 // 응답 { v, id, appId, items[{ id, parts[{ text, kind:'fact'|'plan'|'idea', basis[{ src, quote }], check?, note? }], missing[], tips[] }], questions[{ q, itemId, eg? }], warnings[] }
 import { AI_SERVER } from './ai-config.js';
-import { RULES_V, ACTIONS } from './ai-rules.js';
+import { RULES_V, ACTIONS, calcFor } from './ai-rules.js';
 import { isBasicInfo } from './apps.js';
-import { pieces, targets, unknowns, measure, byOf, draftOf, usable, keepDraft, isPlan, addQuestions, cutsOf } from './assist.js';
+import { pieces, targets, unknowns, measure, byOf, draftOf, usable, keepDraft, isPlan, fieldList, addQuestions, cutsOf } from './assist.js';
 
 export const LIMITS = { items: 8, input: 60000, reply: 400000, parts: 40, text: 5000 };
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v), str = (v) => (typeof v === 'string' ? v : ''), flat = (t) => str(t).normalize('NFC').replace(/\s+/g, ' ').trim();
@@ -77,6 +77,8 @@ export function buildRequests(app, ctx, newId, sentence = false) { // → [{ req
   const baseOf = (it) => (it.text.trim() ? (has.has(`it:${it.id}`) ? ['text', it.text] : null) : has.has(`dr:${it.id}`) ? ['draft', has.get(`dr:${it.id}`).text] : null);
   if (base) list = list.filter(baseOf);
   if (!list.length) throw new AiError('base');
+  // 아직 답하지 않은 질문이라도 같은 항목에 쓰이는 다른 칸을 이미 적었으면 '모름'으로 보내지 않는다(다 쓴 글에 정보 부족이 붙지 않게). 직접 '미정'이라고 한 것과 실적은 그대로 알린다
+  const sent = fieldList(app.mode).filter((f) => has.has(`ex:${f.key}`)), told = (x) => !x.st && x.field && x.field.group !== '기업 실적' && x.field.to.every((k) => sent.some((f) => f.to.includes(k)));
   const mine = new Set(list.flatMap((it) => [`it:${it.id}`, `fq:${it.id}`])), out = [];
   for (let i = 0; i < list.length; i += LIMITS.items) {
     const part = list.slice(i, i + LIMITS.items), ids = new Set(part.flatMap((it) => [`it:${it.id}`, `fq:${it.id}`])), map = {};
@@ -86,7 +88,7 @@ export function buildRequests(app, ctx, newId, sentence = false) { // → [{ req
       request: { action: act, style: [...app.assist.dir.style], note: has.get('dir:note')?.text ?? '' },
       items: part.map((it) => { const b = baseOf(it), q = has.has(`fq:${it.id}`); return { id: it.id, title: it.title, ...(sentence ? { sentence: true } : {}), ...(q && it.q ? { q: it.q } : {}), ...(q && it.guide ? { guide: it.guide } : {}), kind: it.kind === 'table' ? 'table' : 'write', need: it.need === true, limit: it.limit ?? null, min: it.min ?? null, by: byOf(it), ...(it.pages?.text ? { pages: it.pages.text } : {}), ...(it.kind === 'table' && it.tb ? { table: { head: it.tb.head, rows: it.tb.rows ?? [] } } : {}), ...(it.crit ? { crit: it.crit } : {}), ...(b && act !== 'all' && act !== 'pick' ? { base: b[1], baseFrom: b[0] } : {}) }; }),
       sources: src.map((p, n) => ({ id: `s${n + 1}`, type: p.type === 'calc' ? 'calc' : isPlan(p.id) ? 'plan' : TYPE[p.type] ?? 'fact', label: p.label, text: p.text })),
-      unknown: unknowns(app, ctx).map((x) => x.q) };
+      unknown: unknowns(app, ctx).filter((x) => !told(x)).map((x) => x.q) };
     if (JSON.stringify(req).length > LIMITS.input) throw new AiError('big');
     out.push({ req, map, was: Object.fromEntries(part.map((it) => [it.id, it.text])) });
   }
@@ -95,9 +97,18 @@ export function buildRequests(app, ctx, newId, sentence = false) { // → [{ req
 
 // ── 받은 글 검사. 모양이 틀리면 통째로 버리고, 요청하지 않은 항목과 확인되지 않는 근거는 그 부분만 버린다
 const strs = (v, n) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim().slice(0, 500)).slice(0, n) : []);
+// 질문에 답한 글인가. 답했다면 AI가 더 있으면 좋다고 한 정보는 '필수 부족'이 아니라 선택 보완으로 본다
+// 일정은 시기가, 돈은 금액이 글에 있어야 하고, 그 밖에는 근거가 있는 두 문장(또는 60자) 이상이어야 한다. 표와 최소 분량에 못 미친 글은 AI의 판단을 그대로 둔다
+export function answered(it, parts) {
+  const l = parts.filter((p) => usable(p) && !p.idea && p.basis.length), text = l.map((p) => p.text).join(' '), t = str(it.title);
+  if (!l.length || it.kind === 'table' || (it.min && measure(it, parts.filter(usable).map((p) => p.text).join('\n')).n < it.min)) return false;
+  if (/지원금|사업비|예산|자부담|부담금/.test(t)) return /\d[\d,.]*\s*(?:억|천|백|만)?\s*원/.test(text);
+  if (/일정|기간|시기/.test(t)) return /\d{1,2}\s*월|\d{4}\s*년|\d\s*(?:분기|개월|주차|주)|상반기|하반기/.test(text);
+  return text.length >= 60 || (text.match(/[.?!](?:\s|$)/g) ?? []).length >= 2;
+}
 export function readReply(raw, { req, map }, newId, known = () => false) {
   if (!isObj(raw) || raw.v !== 1 || raw.id !== req.id || raw.appId !== req.appId || !Array.isArray(raw.items)) throw new AiError('shape');
-  const want = new Map(req.items.map((it) => [it.id, it])), items = [], odd = [], seen = new Set();
+  const calcs = calcFor(req), want = new Map(req.items.map((it) => [it.id, it])), items = [], odd = [], seen = new Set();
   for (const x of raw.items) {
     const id = isObj(x) ? str(x.id) : '';
     if (!want.has(id)) { odd.push(known(id) ? '요청하지 않은 항목의 글이 와서 버렸습니다.' : '이 지원서에 없는 항목의 글이 와서 버렸습니다.'); continue; }
@@ -117,9 +128,11 @@ export function readReply(raw, { req, map }, newId, known = () => false) {
       const note = [bad ? `AI가 댄 근거 ${bad}개를 보낸 자료에서 찾지 못해 지웠습니다.` : '', idea ? 'AI가 제안한 내용입니다. 사실인지, 실제로 할 일인지 확인해 주세요.' : '', p.check === true || str(p.note).trim() ? str(p.note).trim().slice(0, 300) || 'AI가 확인이 필요하다고 표시했습니다.' : ''].filter(Boolean).join(' ');
       parts.push({ id: newId('p:'), kind: note ? 'check' : 'ai', text, ...(note ? { note } : {}), ...(idea ? { idea: true } : {}), basis });
     }
-    for (const t of strs(x.missing, 10)) parts.push({ id: newId('p:'), kind: 'missing', text: t, basis: [] });
+    const it = want.get(id), full = answered(it, parts), lack = strs(x.missing, 10), tips = strs(x.tips, 5);
+    if (full) tips.unshift(...lack); else for (const t of lack) parts.push({ id: newId('p:'), kind: 'missing', text: t, basis: [] });
+    if (!it.sentence && ['all', 'pick', 'improve', 'longer'].includes(req.request?.action)) { const text = parts.map((p) => p.text).join(' '), c = (calcs[id] ?? []).filter((s) => /%|배/.test(s.text)).map((s) => s.text.match(/=\s*(?:약\s*)?([\d.]+(?:%|배))|비율은\s*(?:약\s*)?([\d.]+%)|([\d.]+배)/)).map((m) => m && (m[1] ?? m[2] ?? m[3])).filter(Boolean); if (c.length && parts.length && !c.some((v) => text.includes(v))) tips.push(`입력값으로 계산한 값(${c[0]})이 이 글에 쓰이지 않았습니다. 필요하면 [AI 재작성]을 누르거나 직접 넣어 주세요.`); }
     if (!parts.length) parts.push({ id: newId('p:'), kind: 'missing', text: 'AI가 쓸 수 있는 정보가 모자라 비워 두었습니다. 추가 정보를 적은 뒤 다시 요청해 주세요.', basis: [] });
-    items.push({ id, parts, tips: strs(x.tips, 5) });
+    items.push({ id, parts, tips: [...new Set(tips)].slice(0, 8) });
   }
   for (const it of req.items) if (!seen.has(it.id)) odd.push(`'${it.title}'의 글이 오지 않았습니다.`);
   const qs = (Array.isArray(raw.questions) ? raw.questions : []).filter((q) => isObj(q) && str(q.q).trim() && want.has(q.itemId)).map((q) => ({ q: q.q.trim().slice(0, 300), eg: str(q.eg).slice(0, 300), from: want.get(q.itemId).title }));

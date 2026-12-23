@@ -142,16 +142,16 @@ return { AI_SERVER };
 const M_ai_rules = (() => {
 // 지원서 작성 AI에 주는 지시문과 응답 모양. 화면(전송 전 미리보기)과 앞으로의 중간 서버가 이 파일 하나를 같이 쓴다.
 // 서버는 브라우저가 보낸 지시문을 받지 않고, 요청(자료)만 받아 promptOf()로 지시문을 스스로 만든다. 그래야 다른 용도로 쓰이지 않는다.
-const RULES_V = 3;
+const RULES_V = 4;
 
 // 작성 방식: [화면 이름, AI에 주는 말, 이미 쓴 글이 있어야 하는가]
 const ACTIONS = {
   all: ['지원서 전체 초안', '요청한 항목마다 처음부터 초안을 쓴다.', false],
   pick: ['선택한 항목만 작성', '요청한 항목만 처음부터 초안을 쓴다. 다른 항목은 언급하지 않는다.', false],
-  improve: ['기존 작성 내용 보완', 'base(지금 글)의 사실과 순서를 살리고, 질문에 비해 빠진 내용을 sources에서 찾아 보탠다. 보탤 자료가 없으면 missing에 적는다.', true],
+  improve: ['기존 작성 내용 보완', 'base(지금 글)의 사실과 순서를 살리고, 질문에 비해 빠진 내용을 sources에서 찾아 보탠다. 보탤 자료가 없으면 tips에 적는다.', true],
   polish: ['문장 다듬기', 'base의 뜻·사실·숫자를 바꾸지 말고 문장만 자연스럽게 고친다. 새 내용을 더하지 않는다.', true],
   shorter: ['분량 줄이기', 'base에서 되풀이되거나 덜 중요한 말을 덜어 제한 안으로 줄인다. 핵심 사실과 숫자는 남기고, 문장을 중간에서 끊지 않는다.', true],
-  longer: ['분량 늘리기', 'base를 sources에 있는 사실로 더 자세히 쓴다. 자료가 모자라면 늘리지 말고 missing에 무엇이 필요한지 적는다.', true],
+  longer: ['분량 늘리기', 'base를 sources에 있는 사실로 더 자세히 쓴다. 자료가 모자라면 늘리지 말고 tips에 무엇이 필요한지 적는다.', true],
   reword: ['다른 표현으로 다시 작성', 'base와 같은 사실을 다른 문장과 구성으로 다시 쓴다. 새 사실을 더하지 않는다.', true],
   focus: ['특정 내용 강조', 'request.note에서 강조해 달라고 한 내용을 앞세워 쓴다. 근거가 없는 내용이면 강조하지 말고 missing에 적는다.', false],
 };
@@ -162,8 +162,8 @@ const STYLE_SAY = { formal: '공공기관에 내는 문서에 맞는 공식적�
 // 항목별 쓰는 법: [찾는 낱말, 쓰는 법]. 신청서에 있는 항목에만 붙인다(없는 항목을 만들지 않는다). 위에 있는 것부터 하나만 고른다
 const TOPICS = {
   기업: [
-    [/지원금|사업비|예산|집행/, '쓸 곳과 금액 → 지금 어디까지 했고 무엇이 남아서 그 돈이 필요한지(개발 현황·문제) → 그 결과로 이루려는 목표(신청 목적) → 공고의 지원 내용과 이어지는 점 순서로 잇는다. 사용자가 적은 금액만 쓰고, 세부 단가·품목을 새로 나누지 않으며, 합계가 공고의 한도와 맞는지 단정하지 않는다.'],
-    [/자부담|자기\s?부담|매칭/, '금액과 마련 방법 → 공고의 부담 조건 → 그 돈이 맡는 역할(자료에 있을 때만) 순서로 쓴다. 비율은 총사업비가 자료에 있을 때만 쓰고, 조건을 채웠다고 단정하지 않는다.'],
+    [/지원금|사업비|예산|집행/, '가장 큰 쓰임의 비중(calc)과 쓸 곳별 금액 → 그 쓰임들이 어떻게 이어지는지(앞의 결과를 뒤에서 어떻게 쓰는지) → 지금 어디까지 했고 무엇이 남아서 그 돈이 필요한지(개발 현황·문제) → 그 결과로 이루려는 목표(신청 목적) → 공고의 지원 내용과 이어지는 점 순서로 잇는다. 사용자가 적은 금액만 쓰고, 세부 단가·품목을 새로 나누지 않으며, 합계가 공고의 한도와 맞는지 단정하지 않는다.'],
+    [/자부담|자기\s?부담|매칭/, '금액과 마련 방법 → 공고의 부담 조건 → 그 돈이 맡는 역할(자료에 있을 때만) 순서로 쓴다. 비율은 calc에 있을 때만 쓰고, 조건을 채웠다고 단정하지 않는다.'],
     [/일정|기간/, '시기별 할 일과 결과물을 순서대로 쓰고, 앞 단계의 결과가 다음 단계에 어떻게 쓰이는지 잇는다. 정해지지 않은 달은 쓰지 않는다.'],
     [/매출.*(?:계획|목표)|고용|채용/, '현재 값과 목표 값을 나누어 쓴다. 목표에는 "목표", "계획"을 붙인다.'],
     [/인력|조직|팀|역량/, '맡은 일과 관련 경험을 짝지어 쓴다. 이름과 자료에 없는 경력은 쓰지 않는다.'],
@@ -173,16 +173,16 @@ const TOPICS = {
     [/마케팅|판로|홍보|판매|사업화|수익/, '누구에게 → 어떤 길로 → 어떻게 돈을 버는지 순서로 쓴다.'],
     [/제품|서비스|아이템|해결\s?(?:방법|방안)/, '어떤 불편을 푸는지 → 고객이 하는 행동과 얻는 결과 → 다른 방법과 다른 점 → 지금까지 만든 정도 순서로 잇는다. 이미 되는 기능과 만들 기능을 나눈다.'],
     [/문제|배경|필요|동기/, '누가 어떤 불편을 얼마나 겪는지 → 지금 방법의 한계 → 회사가 어떤 방법으로 풀려는지 → 공고의 목적과 어떻게 닿는지 순서로 쓴다.'],
-    [/성과|효과|지표/, '문제의 지금 상태 → 사업이 끝난 뒤의 목표 → 누구에게 좋은지 순서로 쓴다. 확인된 성과와 목표를 다른 문장으로 나눈다. 재는 방법이 자료에 없으면 missing에 적는다.'],
+    [/성과|효과|지표/, '문제의 지금 상태 → 사업이 끝난 뒤의 목표 → 누구에게 좋은지 순서로 쓴다. 확인된 성과와 목표를 다른 문장으로 나눈다. 재는 방법이 자료에 없으면 tips에 적는다.'],
     [/성장|향후|확대|지속/, '지원이 끝난 뒤 누가 어떤 돈으로 이어 가는지 쓴다.'],
     [/전략|계획|추진/, '먼저 할 일부터 순서대로 쓰고, 각 일이 공고의 지원 내용과 어떻게 이어지는지 쓴다.'],
     [/기업|회사|개요|소개/, '무엇을 누구에게 제공하는 회사인지 첫 문장에 쓴다.'],
   ],
   청년: [
-    [/지원금|예산|비용/, '쓸 곳과 금액 → 내가 막힌 점 가운데 무엇을 풀려는지 → 그것이 진로 목표에 어떻게 이어지는지 쓴다. 사용자가 적은 금액만 쓰고 나누지 않는다.'],
+    [/지원금|예산|비용/, '쓸 곳과 금액(calc에 비중이 있으면 가장 큰 쓰임의 비중) → 내가 막힌 점 가운데 무엇을 풀려는지 → 그것이 진로 목표에 어떻게 이어지는지 쓴다. 사용자가 적은 금액만 쓰고 나누지 않는다.'],
     [/동기|지원\s?이유/, '이 사업을 고른 직접적인 까닭 → 그것을 느낀 실제 경험 → 이 사업의 지원 내용이 그 부분에 어떻게 맞는지 → 다음 목표 순서로 잇는다.'],
     [/상황|현황|필요/, '신청과 관련 있는 사실만 담담하게 쓴다. 집안 사정이나 경제 사정을 짐작해 쓰지 않는다.'],
-    [/경험|활동\s?내역|경력/, '한 가지 경험을 골라 상황 → 내가 한 일 → 이번 활동과 이어지는 점 순서로 쓴다. 배운 점은 자료에 있을 때만 쓰고, 없으면 missing에 적는다. 규모를 부풀리지 않는다.'],
+    [/경험|활동\s?내역|경력/, '한 가지 경험을 골라 상황 → 내가 한 일 → 이번 활동과 이어지는 점 순서로 쓴다. 배운 점은 자료에 있을 때만 쓰고, 없으면 tips에 적는다. 규모를 부풀리지 않는다.'],
     [/역량|강점|능력/, '할 수 있는 일을 그것을 보여 주는 실제 경험과 함께 쓴다.'],
     [/목표/, '언제까지 무엇을 이룰지 쓴다. 이미 이룬 것처럼 쓰지 않는다.'],
     [/계획|참여|일정/, '언제 무엇을 할지 순서대로 쓰고, 각 활동이 지원 동기와 진로 목표에 어떻게 닿는지 잇는다. 공고의 활동 내용과 맞춘다.'],
@@ -200,13 +200,16 @@ const COMMON = `당신은 한국 정부·공공기관 지원사업의 지원서�
 - sources에 없는 회사·사람·사업의 정보를 끌어오지 않는다.
 - sources의 type: notice(공고 정보), typed(사용자가 옮겨 적은 공고 내용), profile(기본 정보), fact(지금의 사실), plan(앞으로의 계획·목표), answer(질문에 대한 답), calc(적어 준 값으로 프로그램이 정확히 계산한 합계·비중·줄어드는 정도와 식), mine(이미 쓴 글), form(신청서 안내).
 - 사용자는 지원서를 써 본 적이 없을 수 있다. 낱말이나 말하듯 적은 짧은 답이라도 뜻을 살려 신청서에 맞는 전문적인 문장으로 바꾼다. 여러 답을 모아 읽고, 한 항목에 관련된 답이 다른 칸에 있어도 찾아 쓴다.
-- items의 aim은 그 항목이 맡는 평가 기준과 배점이다. how는 그 항목을 쓰는 순서다. loose는 맡은 항목이 없는 평가 기준이다. stress는 이런 성격의 사업에서 힘주어 쓸 곳이며, 자료에 있는 내용만 앞세운다.
+- items의 aim은 그 항목이 맡는 평가 기준과 배점이다. how는 그 항목을 쓰는 순서다. calc는 그 항목에서 써야 할 계산값이다. loose는 맡은 항목이 없는 평가 기준이다. stress는 이런 성격의 사업에서 힘주어 쓸 곳이며, 자료에 있는 내용만 앞세운다.
 
 [사실]
 1. 경력, 매출, 고객 수, 계약, 수상, 특허, 인증, 투자, 자격증, 통계는 sources에 적힌 것만 쓴다. 사용자가 지어 달라고 해도 쓰지 않고 warnings에 까닭을 적는다.
 2. 이미 한 일과 앞으로 할 일을 구분한다. type이 plan인 자료는 "~할 계획입니다", "목표입니다"로 쓴다. 목표나 예상 매출을 실적이나 현재 값으로 쓰지 않는다.
 3. 숫자와 단위는 자료에 적힌 그대로 옮긴다. 합계, 비중, 절감률, 배수는 type calc에 있는 값을 적극적으로 쓰고 basis에 그 calc와 원래 자료를 함께 단다. calc에 없는 계산은 하지 않는다. 목표에서 나온 계산은 "목표를 이루면"처럼 조건을 붙인다.
-4. 정보가 모자라도 항목 전체를 비우지 않는다. 지금 자료로 쓸 수 있는 데까지 완성하고, 모자란 부분만 missing에 '무엇이 필요한지, 어느 평가 기준이나 질문 때문에 필요한지, 어떻게 확인하거나 정하면 되는지'를 한 문장으로 구체적으로 적는다("정보가 부족합니다"로 끝내지 않는다). 배점이 큰 기준에 필요한 것부터 적는다. 꼭 필요한 것만 questions에 묻는다. unknown에 있는 것은 사용자가 모른다고 한 것이므로 지어내지 않고, 다시 묻지도 않는다.
+4. 지금 자료로 쓸 수 있는 데까지 완성된 글로 쓴다. 모자란 것은 두 가지로 나눈다.
+   - missing(필수): 이것이 없으면 질문에 답이 되지 않는 것만 적는다. 예: 일정을 묻는데 시기가 하나도 없음, 쓸 곳을 묻는데 금액이 하나도 없음, 경험을 묻는데 경험이 하나도 없음. 질문에 답하는 글을 썼다면 missing은 빈 배열이다. 대부분의 항목은 빈 배열이어야 한다.
+   - tips(선택): 없어도 답은 되지만 있으면 평가 기준에 더 잘 맞는 것(세부 산출 근거, 재는 방법, 증빙 등)을 항목마다 2개까지, 배점이 큰 기준에 필요한 것부터 적는다.
+   둘 다 무엇이 필요한지와 어떻게 확인하거나 정하면 되는지를 한 문장으로 구체적으로 적는다. 꼭 필요한 것만 questions에 묻는다. unknown에 있는 것은 사용자가 모른다고 한 것이므로 지어내지 않고, 다시 묻지도 않는다.
 5. 공고의 지원금 한도, 자부담, 신청 기간, 대상, 평가 기준을 바꾸거나 해석을 더하지 않는다.
 6. 신청 자격을 갖추었다고 쓰지 않는다. 선정·합격 가능성을 말하지 않는다.
 
@@ -216,8 +219,13 @@ const COMMON = `당신은 한국 정부·공공기관 지원사업의 지원서�
 다. 다음은 지어내는 것이 아니므로 적극적으로 한다: 여러 사실을 까닭과 결과로 잇기, 문제에서 사업의 필요성을 이끌어 내기, 제품의 특징이 그 문제를 어떻게 줄이는지 설명하기, 지금 단계와 남은 일을 견주어 지원금이 필요한 까닭 말하기. 이런 문장은 바탕이 된 자료를 모두 basis에 달고 kind를 fact나 plan으로 한다.
    다음은 지어내는 것이다: 자료에 없는 숫자, 실적, 고객 반응, 세부 비용, 날짜, 규모, 기관 이름, 시장 통계.
    실행 방법이나 재는 방법처럼 자료에 없지만 이 사업에 꼭 맞는 방향은 항목마다 한두 문장까지 kind를 idea로 제안한다(예: 시험 전과 후에 같은 일을 재어 견주기). 숫자와 날짜는 넣지 않는다.
-라. 관련 자료가 둘 이상이면 제한의 절반에서 80%쯤(제한이 없으면 4~6문장) 되도록 구체적으로 쓴다. aim의 배점이 큰 항목일수록 관련 자료를 빠짐없이 쓴다. 자료가 하나뿐이면 1~2문장으로 쓰고, 더 필요한 것을 missing에 적는다. 분량을 채우려고 같은 말을 바꿔 쓰거나 다짐·일반론을 넣지 않는다. 제한 글자 수는 넘지 말아야 할 선이지 채워야 할 목표가 아니다.
-마. 쓰는 방식의 보기(다른 분야의 지어낸 자료이므로 내용은 절대 쓰지 않는다): "포장기 구입에 800만 원", "포장을 손으로 해 주문이 몰리면 발송이 늦음", "발송 지연을 줄이고 싶음", 공고 "생산 설비 지원"이 있으면 → "지원금 800만 원은 포장기를 들이는 데 쓸 계획입니다. 지금은 손으로 포장해 주문이 몰리면 발송이 늦어지므로, 공고가 지원하는 생산 설비를 갖추어 이 지연부터 줄이는 것이 목표입니다." 금액·현황·목적·공고를 이었지만 새 숫자는 만들지 않았다.
+라. 관련 자료가 둘 이상이면 제한의 절반에서 80%쯤(제한이 없으면 4~6문장) 되도록 구체적으로 쓴다. aim의 배점이 큰 항목일수록 관련 자료를 빠짐없이 쓴다. 자료가 하나뿐이면 1~2문장으로 쓰고, 더 있으면 좋은 것을 tips에 적는다. 분량을 채우려고 같은 말을 바꿔 쓰거나 다짐·일반론을 넣지 않는다. 제한 글자 수는 넘지 말아야 할 선이지 채워야 할 목표가 아니다.
+마. 항목마다 세 가지가 이어지게 쓴다: ① 질문의 답(무엇을, 얼마를, 언제) ② 그렇게 하는 까닭(어떤 문제나 남은 일 때문인지, 여러 일이 있으면 앞의 일이 뒤의 일에 어떻게 쓰이는지) ③ 그래서 이르려는 곳(자료에 적힌 목적·목표). ①만 쓰고 끝낸 글은 미완성이다. 돈이나 일정처럼 짧게 답할 수 있는 항목도 ②와 ③까지 쓴다. ②와 ③에 쓸 자료가 정말 없으면 억지로 채우지 않는다.
+바. calc가 붙은 항목은 그 계산값을 글 안에 쓴다. 식을 옮기지 말고 문장에 녹인다("전체의 약 몇 %에 해당하는 얼마를", "지금보다 약 몇 % 줄이는"). 식에 "약"이나 "이상"이 있으면 그대로 붙인다. 비중은 가장 큰 쓰임 하나에만 쓰고 나머지는 금액으로 쓴다. 같은 계산값을 여러 항목에 되풀이하지 않는다.
+사. 쓰는 방식의 보기(다른 분야의 지어낸 자료이므로 내용과 숫자는 절대 쓰지 않는다). 자료: "포장기 구입 600만 원, 포장 시험 200만 원", calc "포장기 구입 600만 원 ÷ 800만 원 = 75%", "손으로 포장해 주문이 몰리면 발송이 늦음", "명절 전에 주문을 제때 보내고 싶음".
+   미완성: "지원금 800만 원은 포장기 구입에 600만 원, 포장 시험에 200만 원을 쓸 계획입니다."
+   완성: "지원금 800만 원 가운데 75%인 600만 원을 포장기 구입에 투입하고, 나머지 200만 원은 포장 시험에 활용할 계획입니다. 손으로 포장하는 지금은 주문이 몰리면 발송이 늦어지므로, 포장 공정부터 기계로 바꾸는 데 큰 비중을 두었습니다. 들여온 포장기를 시험 포장으로 점검한 뒤 실제 주문에 적용하여, 명절 전에도 제때 발송할 수 있는 체계를 갖추고자 합니다."
+   비중, 까닭, 두 쓰임의 순서, 목적을 이었지만 자료에 없는 숫자나 실적은 만들지 않았다.
 
 [글]
 7. 신청서 질문(q)에 첫 문장부터 직접 답한다. 평가 기준이 있으면 그 기준이 묻는 내용을 빠뜨리지 않는다.
@@ -233,7 +241,7 @@ const COMMON = `당신은 한국 정부·공공기관 지원사업의 지원서�
 15. idea는 basis를 비우고 "~하는 방안을 검토할 수 있습니다"처럼 제안으로 쓴다. 사실이나 확정된 계획처럼 쓰지 않는다.
 
 [출력]
-내기 전에 항목마다 스스로 확인하고 고친다: 첫 문장이 질문의 답인가 / aim의 기준을 읽는 평가자가 찾을 내용이 있는가 / 자료를 그대로 옮긴 문장만 있지 않은가 / 다른 항목과 겹치는 문장이 없는가 / 계획을 이룬 일처럼 쓰지 않았는가 / 회사 이름만 바꾸면 다른 지원서에도 쓸 수 있는 문장이 없는가 / 모든 숫자와 이름이 sources에 있는가. 확인한 과정은 적지 않는다.
+내기 전에 항목마다 스스로 확인하고 고친다: 첫 문장이 질문의 답인가 / aim의 기준을 읽는 평가자가 찾을 내용이 있는가 / 자료를 그대로 옮긴 문장만 있지 않은가 / 답에서 끝나지 않고 까닭과 이르려는 곳까지 이었는가 / calc가 붙은 항목에 그 값을 썼는가 / 질문에 답했는데 missing을 채우지 않았는가 / 다른 항목과 겹치는 문장이 없는가 / 계획을 이룬 일처럼 쓰지 않았는가 / 회사 이름만 바꾸면 다른 지원서에도 쓸 수 있는 문장이 없는가 / 모든 숫자와 이름이 sources에 있는가. 확인한 과정은 적지 않는다.
 loose의 기준은 다룰 항목이 없으므로 어느 항목에 보태면 좋을지 warnings에 한 문장으로 알린다.
 주어진 응답 형식의 JSON만 낸다. 요청받지 않은 항목을 더하지 않는다. 항목에 sentence가 true면 base는 항목의 한 문장이다. 그 문장만 다시 쓰고 항목 전체를 쓰지 않는다.`;
 const BY_MODE = {
@@ -245,6 +253,7 @@ const BY_MODE = {
 - 기업 현황 → 문제 → 지원이 필요한 까닭 → 해결 방법 → 실행 → 기대 효과에서, 앞 항목의 끝과 다음 항목의 처음이 같은 대상(같은 고객·매장·제품)을 가리키게 한다. 기대 효과는 앞에서 말한 문제가 줄어드는 것으로 쓴다.
 - 신청서에 없는 항목을 더하지 않는다.`,
   청년: `[청년 지원서]
+- 기업 지원서와 똑같이 답 → 까닭 → 이르려는 곳을 잇는다. 경험 항목이면 한 일 → 거기서 막힌 점 → 이 사업에서 채우려는 것, 계획 항목이면 할 일과 시기 → 앞의 배움이 뒤의 일에 쓰이는 방법 → 이르려는 진로가 된다.
 - 한 사람이 자기 이야기를 하는 글로 쓴다. 겪은 일 → 막힌 점 → 이 사업에서 하려는 것 → 다음 걸음이 항목을 넘어 이어지게 한다.
 - 다짐("열심히 하겠습니다")이나 성격 자랑으로 채우지 않고, 자료에 있는 행동과 결과로 보여 준다.
 - 주어는 "저"로 하고, 시장 규모·수익 모델 같은 사업계획서 말투를 쓰지 않는다.
@@ -281,12 +290,22 @@ function aimsOf(req) { // → { aims: { 항목 ID: ['문제의 필요성 30점']
   return { aims, loose };
 }
 
-function promptOf(req) { // 요청 → AI에 보낼 말. 자료는 JSON 글자로만 넣어 지시문과 섞이지 않게 한다
-  const act = ACTIONS[req.request.action] ?? ACTIONS.all, style = req.request.style.map((k) => STYLE_SAY[k]).filter(Boolean), { aims, loose } = aimsOf(req), whole = req.request.action === 'all', kinds = kindOf(req);
-  return { system: [COMMON, BY_MODE[req.mode], `[이번 작업] ${act[0]}\n${act[1]}`, style.length ? `[문체]\n${style.map((t) => `- ${t}`).join('\n')}` : ''].filter(Boolean).join('\n\n'),
-    user: JSON.stringify({ ...req, items: req.items.map((it) => ({ ...it, how: topicOf(req.mode, it), ...(aims[it.id] ? { aim: aims[it.id] } : {}) })), ...(kinds.length ? { stress: kinds } : {}), ...(whole && loose.length ? { loose } : {}) }), schema: REPLY_SCHEMA };
+// 계산값 → 그 값을 쓸 항목. 줄거나 느는 정도는 효과 항목에, 없으면 뒤의 계획·제품·계획 항목 하나에만 붙인다
+function calcFor(req) { // → { 항목 ID: [계산값 자료] }
+  const out = {}, on = (it, s) => (out[it.id] ??= []).push(s), of = (k) => req.items.filter((it) => groupsOf(it.title).includes(k));
+  for (const s of req.sources) if (s.type === 'calc') {
+    if (/자부담/.test(s.label)) { const l = of('money'), a = l.filter((it) => /자부담|자기\s?부담|부담금|총사업비|사업비/.test(it.title)); for (const it of a) on(it, s); }
+    else if (/지원금/.test(s.label)) { for (const it of of('money').filter((x) => !/자부담|자기\s?부담|부담금/.test(x.title))) on(it, s); }
+    else { const it = of('effect')[0] ?? of('next')[0] ?? of('prod')[0] ?? of('plan')[0]; if (it) on(it, s); }
+  }
+  return out;
 }
-return { kindOf, critsIn, aimsOf, promptOf, RULES_V, ACTIONS, SENTENCE, STYLE_SAY, TOPICS, topicOf, REPLY_SCHEMA };
+function promptOf(req) { // 요청 → AI에 보낼 말. 자료는 JSON 글자로만 넣어 지시문과 섞이지 않게 한다
+  const act = ACTIONS[req.request.action] ?? ACTIONS.all, style = req.request.style.map((k) => STYLE_SAY[k]).filter(Boolean), { aims, loose } = aimsOf(req), calc = calcFor(req), whole = req.request.action === 'all', kinds = kindOf(req);
+  return { system: [COMMON, BY_MODE[req.mode], `[이번 작업] ${act[0]}\n${act[1]}`, style.length ? `[문체]\n${style.map((t) => `- ${t}`).join('\n')}` : ''].filter(Boolean).join('\n\n'),
+    user: JSON.stringify({ ...req, items: req.items.map((it) => ({ ...it, how: topicOf(req.mode, it), ...(aims[it.id] ? { aim: aims[it.id] } : {}), ...(calc[it.id] && !['polish', 'shorter', 'reword'].includes(req.request.action) ? { calc: calc[it.id].map((s) => `[${s.id}] ${s.text}`) } : {}) })), ...(kinds.length ? { stress: kinds } : {}), ...(whole && loose.length ? { loose } : {}) }), schema: REPLY_SCHEMA };
+}
+return { kindOf, critsIn, aimsOf, calcFor, promptOf, RULES_V, ACTIONS, SENTENCE, STYLE_SAY, TOPICS, topicOf, REPLY_SCHEMA };
 })();
 
 // ───── apps.js
@@ -926,9 +945,9 @@ const M_ai_client = (() => {
 //        sources[{ id:'s1', type, label, text }], unknown[] }
 // 응답 { v, id, appId, items[{ id, parts[{ text, kind:'fact'|'plan'|'idea', basis[{ src, quote }], check?, note? }], missing[], tips[] }], questions[{ q, itemId, eg? }], warnings[] }
 const { AI_SERVER } = M_ai_config;
-const { RULES_V, ACTIONS } = M_ai_rules;
+const { RULES_V, ACTIONS, calcFor } = M_ai_rules;
 const { isBasicInfo } = M_apps;
-const { pieces, targets, unknowns, measure, byOf, draftOf, usable, keepDraft, isPlan, addQuestions, cutsOf } = M_assist;
+const { pieces, targets, unknowns, measure, byOf, draftOf, usable, keepDraft, isPlan, fieldList, addQuestions, cutsOf } = M_assist;
 
 const LIMITS = { items: 8, input: 60000, reply: 400000, parts: 40, text: 5000 };
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v), str = (v) => (typeof v === 'string' ? v : ''), flat = (t) => str(t).normalize('NFC').replace(/\s+/g, ' ').trim();
@@ -997,6 +1016,8 @@ function buildRequests(app, ctx, newId, sentence = false) { // → [{ req, map: 
   const baseOf = (it) => (it.text.trim() ? (has.has(`it:${it.id}`) ? ['text', it.text] : null) : has.has(`dr:${it.id}`) ? ['draft', has.get(`dr:${it.id}`).text] : null);
   if (base) list = list.filter(baseOf);
   if (!list.length) throw new AiError('base');
+  // 아직 답하지 않은 질문이라도 같은 항목에 쓰이는 다른 칸을 이미 적었으면 '모름'으로 보내지 않는다(다 쓴 글에 정보 부족이 붙지 않게). 직접 '미정'이라고 한 것과 실적은 그대로 알린다
+  const sent = fieldList(app.mode).filter((f) => has.has(`ex:${f.key}`)), told = (x) => !x.st && x.field && x.field.group !== '기업 실적' && x.field.to.every((k) => sent.some((f) => f.to.includes(k)));
   const mine = new Set(list.flatMap((it) => [`it:${it.id}`, `fq:${it.id}`])), out = [];
   for (let i = 0; i < list.length; i += LIMITS.items) {
     const part = list.slice(i, i + LIMITS.items), ids = new Set(part.flatMap((it) => [`it:${it.id}`, `fq:${it.id}`])), map = {};
@@ -1006,7 +1027,7 @@ function buildRequests(app, ctx, newId, sentence = false) { // → [{ req, map: 
       request: { action: act, style: [...app.assist.dir.style], note: has.get('dir:note')?.text ?? '' },
       items: part.map((it) => { const b = baseOf(it), q = has.has(`fq:${it.id}`); return { id: it.id, title: it.title, ...(sentence ? { sentence: true } : {}), ...(q && it.q ? { q: it.q } : {}), ...(q && it.guide ? { guide: it.guide } : {}), kind: it.kind === 'table' ? 'table' : 'write', need: it.need === true, limit: it.limit ?? null, min: it.min ?? null, by: byOf(it), ...(it.pages?.text ? { pages: it.pages.text } : {}), ...(it.kind === 'table' && it.tb ? { table: { head: it.tb.head, rows: it.tb.rows ?? [] } } : {}), ...(it.crit ? { crit: it.crit } : {}), ...(b && act !== 'all' && act !== 'pick' ? { base: b[1], baseFrom: b[0] } : {}) }; }),
       sources: src.map((p, n) => ({ id: `s${n + 1}`, type: p.type === 'calc' ? 'calc' : isPlan(p.id) ? 'plan' : TYPE[p.type] ?? 'fact', label: p.label, text: p.text })),
-      unknown: unknowns(app, ctx).map((x) => x.q) };
+      unknown: unknowns(app, ctx).filter((x) => !told(x)).map((x) => x.q) };
     if (JSON.stringify(req).length > LIMITS.input) throw new AiError('big');
     out.push({ req, map, was: Object.fromEntries(part.map((it) => [it.id, it.text])) });
   }
@@ -1015,9 +1036,18 @@ function buildRequests(app, ctx, newId, sentence = false) { // → [{ req, map: 
 
 // ── 받은 글 검사. 모양이 틀리면 통째로 버리고, 요청하지 않은 항목과 확인되지 않는 근거는 그 부분만 버린다
 const strs = (v, n) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim().slice(0, 500)).slice(0, n) : []);
+// 질문에 답한 글인가. 답했다면 AI가 더 있으면 좋다고 한 정보는 '필수 부족'이 아니라 선택 보완으로 본다
+// 일정은 시기가, 돈은 금액이 글에 있어야 하고, 그 밖에는 근거가 있는 두 문장(또는 60자) 이상이어야 한다. 표와 최소 분량에 못 미친 글은 AI의 판단을 그대로 둔다
+function answered(it, parts) {
+  const l = parts.filter((p) => usable(p) && !p.idea && p.basis.length), text = l.map((p) => p.text).join(' '), t = str(it.title);
+  if (!l.length || it.kind === 'table' || (it.min && measure(it, parts.filter(usable).map((p) => p.text).join('\n')).n < it.min)) return false;
+  if (/지원금|사업비|예산|자부담|부담금/.test(t)) return /\d[\d,.]*\s*(?:억|천|백|만)?\s*원/.test(text);
+  if (/일정|기간|시기/.test(t)) return /\d{1,2}\s*월|\d{4}\s*년|\d\s*(?:분기|개월|주차|주)|상반기|하반기/.test(text);
+  return text.length >= 60 || (text.match(/[.?!](?:\s|$)/g) ?? []).length >= 2;
+}
 function readReply(raw, { req, map }, newId, known = () => false) {
   if (!isObj(raw) || raw.v !== 1 || raw.id !== req.id || raw.appId !== req.appId || !Array.isArray(raw.items)) throw new AiError('shape');
-  const want = new Map(req.items.map((it) => [it.id, it])), items = [], odd = [], seen = new Set();
+  const calcs = calcFor(req), want = new Map(req.items.map((it) => [it.id, it])), items = [], odd = [], seen = new Set();
   for (const x of raw.items) {
     const id = isObj(x) ? str(x.id) : '';
     if (!want.has(id)) { odd.push(known(id) ? '요청하지 않은 항목의 글이 와서 버렸습니다.' : '이 지원서에 없는 항목의 글이 와서 버렸습니다.'); continue; }
@@ -1037,9 +1067,11 @@ function readReply(raw, { req, map }, newId, known = () => false) {
       const note = [bad ? `AI가 댄 근거 ${bad}개를 보낸 자료에서 찾지 못해 지웠습니다.` : '', idea ? 'AI가 제안한 내용입니다. 사실인지, 실제로 할 일인지 확인해 주세요.' : '', p.check === true || str(p.note).trim() ? str(p.note).trim().slice(0, 300) || 'AI가 확인이 필요하다고 표시했습니다.' : ''].filter(Boolean).join(' ');
       parts.push({ id: newId('p:'), kind: note ? 'check' : 'ai', text, ...(note ? { note } : {}), ...(idea ? { idea: true } : {}), basis });
     }
-    for (const t of strs(x.missing, 10)) parts.push({ id: newId('p:'), kind: 'missing', text: t, basis: [] });
+    const it = want.get(id), full = answered(it, parts), lack = strs(x.missing, 10), tips = strs(x.tips, 5);
+    if (full) tips.unshift(...lack); else for (const t of lack) parts.push({ id: newId('p:'), kind: 'missing', text: t, basis: [] });
+    if (!it.sentence && ['all', 'pick', 'improve', 'longer'].includes(req.request?.action)) { const text = parts.map((p) => p.text).join(' '), c = (calcs[id] ?? []).filter((s) => /%|배/.test(s.text)).map((s) => s.text.match(/=\s*(?:약\s*)?([\d.]+(?:%|배))|비율은\s*(?:약\s*)?([\d.]+%)|([\d.]+배)/)).map((m) => m && (m[1] ?? m[2] ?? m[3])).filter(Boolean); if (c.length && parts.length && !c.some((v) => text.includes(v))) tips.push(`입력값으로 계산한 값(${c[0]})이 이 글에 쓰이지 않았습니다. 필요하면 [AI 재작성]을 누르거나 직접 넣어 주세요.`); }
     if (!parts.length) parts.push({ id: newId('p:'), kind: 'missing', text: 'AI가 쓸 수 있는 정보가 모자라 비워 두었습니다. 추가 정보를 적은 뒤 다시 요청해 주세요.', basis: [] });
-    items.push({ id, parts, tips: strs(x.tips, 5) });
+    items.push({ id, parts, tips: [...new Set(tips)].slice(0, 8) });
   }
   for (const it of req.items) if (!seen.has(it.id)) odd.push(`'${it.title}'의 글이 오지 않았습니다.`);
   const qs = (Array.isArray(raw.questions) ? raw.questions : []).filter((q) => isObj(q) && str(q.q).trim() && want.has(q.itemId)).map((q) => ({ q: q.q.trim().slice(0, 300), eg: str(q.eg).slice(0, 300), from: want.get(q.itemId).title }));
@@ -1098,7 +1130,7 @@ function acceptReply(app, { req, was }, got, { newId, now, by = 'ai', ctx = {} }
   addQuestions(app, got.questions, ctx);
   return { n, warnings: [...got.warnings, ...got.odd, ...(gone.length ? [`요청한 뒤 지운 항목 ${gone.length}개의 글은 버렸습니다.`] : [])] };
 }
-return { AiError, serverState, serverSend, liveSend, buildRequests, readReply, alike, useful, acceptPart, acceptReply, LIMITS, SAID, scoped, toWrite, draftText };
+return { AiError, serverState, serverSend, liveSend, buildRequests, answered, readReply, alike, useful, acceptPart, acceptReply, LIMITS, SAID, scoped, toWrite, draftText };
 })();
 
 // ───── assist-live.js
