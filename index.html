@@ -4129,9 +4129,9 @@ function changeOf(a) {
 }
 const CV = makeChangeView({ esc, clip, longDay, when: (t) => kstLabel(t) });
 function changeBar(a, c = changeOf(a)) { // 작성 화면·목록의 한 줄 안내
-  if (!c.items.length) return logOf(a).length ? '<button type="button" class="lnk" data-chg>확인한 공고 변경 보기</button>' : '';
+  if (!c.items.length) return logOf(a).length ? '<button type="button" class="lnk" data-app-chg>확인한 공고 변경 보기</button>' : '';
   const ad = adviceOf(a, c.items), left = ad.filter((x) => !doneOf(a, c.sig).includes(x.id)).length;
-  return `<div class="cg-bar"><p><b>연결된 공고가 바뀌었습니다</b> · ${esc(c.items.map((x) => x.label).slice(0, 4).join(', '))}${c.items.length > 4 ? ` 외 ${c.items.length - 4}곳` : ''}<br><span class="none">${left ? `확인할 안내 ${left}개` : '안내를 모두 확인했습니다. 창에서 확인을 마쳐 주세요'}${statusOf(a) === '제출 완료' ? " · '제출 완료'로 표시한 지원서입니다. 다시 내야 하는지 기관에 확인해 주세요" : ''}</span></p><button type="button" class="btn ghost" data-chg>변경 내용과 고칠 곳 보기</button></div>`;
+  return `<div class="cg-bar"><p><b>연결된 공고가 바뀌었습니다</b> · ${esc(c.items.map((x) => x.label).slice(0, 4).join(', '))}${c.items.length > 4 ? ` 외 ${c.items.length - 4}곳` : ''}<br><span class="none">${left ? `확인할 안내 ${left}개` : '안내를 모두 확인했습니다. 창에서 확인을 마쳐 주세요'}${statusOf(a) === '제출 완료' ? " · '제출 완료'로 표시한 지원서입니다. 다시 내야 하는지 기관에 확인해 주세요" : ''}</span></p><button type="button" class="btn ghost" data-app-chg>변경 내용과 고칠 곳 보기</button></div>`;
 }
 function saveChg(id, fn) { // 변경 확인 기록만 저장한다. 지원서 글과 저장 표(rev)는 그대로라 쓰고 있던 창과 부딪히지 않는다
   let hit = false; const ok = saveSafe((d) => { const a = findApp(d, id); if (a) { fn(a); hit = true; } });
@@ -4667,7 +4667,7 @@ $('wEdit').addEventListener('change', (e) => {
 });
 $('wEdit').addEventListener('click', async (e) => {
   if (!ED) return;
-  if (e.target.closest('[data-chg]')) { openChange(ED.id); return; }
+  if (e.target.closest('[data-app-chg]')) { openChange(ED.id); return; }
   const toc = e.target.closest('[data-toc]')?.dataset.toc, act = e.target.closest('[data-it-do]')?.dataset.itDo, cmd = e.target.closest('[data-ed]')?.dataset.ed, list = ED.app.items;
   if (e.target.closest('#edSave')) { if (ED.err === 'clash' || ED.err === 'gone') { $('edClash').scrollIntoView({ block: 'center' }); return; } const had = ED.dirty; if (saveEd()) { if (!had) ED.at = findApp(S.doc, ED.id)?.updatedAt ?? ED.at; edState(); toast(had ? '저장했습니다.' : '이미 모두 저장되어 있습니다.'); } return; }
   if (toc) { const t = $(`t-${toc}`); if (!matchMedia('(min-width: 1100px)').matches) $('edToc').open = false; t.closest('.it').scrollIntoView({ block: 'start' }); t.focus({ preventScroll: true }); return; }
@@ -4815,7 +4815,7 @@ $('dReset').addEventListener('click', resetDocs);
 $('docList').addEventListener('click', (e) => {
   const go = e.target.closest('[data-go]')?.dataset.go, id = e.target.closest('[data-doc]')?.dataset.doc, act = e.target.closest('[data-doc-do]')?.dataset.docDo;
   if (go === 'reset') resetDocs(); else if (go === 'write') showView('write');
-  else if (id && e.target.closest('[data-chg]')) openChange(id);
+  else if (id && e.target.closest('[data-app-chg]')) openChange(id);
   else if (id && act) ({ open: openApp, view: viewApp, name: renameApp, copy: openCopy, del: deleteApp, judge: toJudge })[act](id);
 });
 $('docList').addEventListener('change', (e) => {
