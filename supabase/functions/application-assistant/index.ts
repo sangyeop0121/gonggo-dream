@@ -138,7 +138,7 @@ return { AI_SERVER };
 const M_ai_rules = (() => {
 // 지원서 작성 AI에 주는 지시문과 응답 모양. 화면(전송 전 미리보기)과 앞으로의 중간 서버가 이 파일 하나를 같이 쓴다.
 // 서버는 브라우저가 보낸 지시문을 받지 않고, 요청(자료)만 받아 promptOf()로 지시문을 스스로 만든다. 그래야 다른 용도로 쓰이지 않는다.
-const RULES_V = 1;
+const RULES_V = 2;
 
 // 작성 방식: [화면 이름, AI에 주는 말, 이미 쓴 글이 있어야 하는가]
 const ACTIONS = {
@@ -158,30 +158,30 @@ const STYLE_SAY = { formal: '공공기관에 내는 문서에 맞는 공식적�
 // 항목별 쓰는 법: [찾는 낱말, 쓰는 법]. 신청서에 있는 항목에만 붙인다(없는 항목을 만들지 않는다). 위에 있는 것부터 하나만 고른다
 const TOPICS = {
   기업: [
-    [/지원금|사업비|예산|집행/, '쓸 곳 → 금액 → 그 금액이 필요한 까닭 순서로 쓴다. 사용자가 적은 금액만 쓰고 합계가 공고의 한도와 맞는지 단정하지 않는다.'],
-    [/자부담|자기\s?부담|매칭/, '사용자가 적은 금액과 마련 방법만 쓴다. 비율은 총사업비가 자료에 있을 때만 쓴다.'],
-    [/일정|기간/, '시기별 할 일과 결과물을 순서대로 쓴다. 정해지지 않은 달은 쓰지 않는다.'],
+    [/지원금|사업비|예산|집행/, '쓸 곳과 금액 → 지금 어디까지 했고 무엇이 남아서 그 돈이 필요한지(개발 현황·문제) → 그 결과로 이루려는 목표(신청 목적) → 공고의 지원 내용과 이어지는 점 순서로 잇는다. 사용자가 적은 금액만 쓰고, 세부 단가·품목을 새로 나누지 않으며, 합계가 공고의 한도와 맞는지 단정하지 않는다.'],
+    [/자부담|자기\s?부담|매칭/, '금액과 마련 방법 → 공고의 부담 조건 → 그 돈이 맡는 역할(자료에 있을 때만) 순서로 쓴다. 비율은 총사업비가 자료에 있을 때만 쓰고, 조건을 채웠다고 단정하지 않는다.'],
+    [/일정|기간/, '시기별 할 일과 결과물을 순서대로 쓰고, 앞 단계의 결과가 다음 단계에 어떻게 쓰이는지 잇는다. 정해지지 않은 달은 쓰지 않는다.'],
     [/매출.*(?:계획|목표)|고용|채용/, '현재 값과 목표 값을 나누어 쓴다. 목표에는 "목표", "계획"을 붙인다.'],
     [/인력|조직|팀|역량/, '맡은 일과 관련 경험을 짝지어 쓴다. 이름과 자료에 없는 경력은 쓰지 않는다.'],
     [/차별|경쟁/, '견주는 대상 → 다른 점 → 고객에게 주는 이점 순서로 쓴다. 근거 없는 "최초", "유일"을 쓰지 않는다.'],
     [/기술/, '무엇을 하는 기술인지 → 지금 어디까지 만들었는지 → 남은 일 순서로 쓴다. 출원과 등록을 구분한다.'],
     [/시장|고객/, '돈을 내는 고객이 누구인지부터 쓴다. 시장 규모는 출처가 자료에 있을 때만 쓴다.'],
     [/마케팅|판로|홍보|판매|사업화|수익/, '누구에게 → 어떤 길로 → 어떻게 돈을 버는지 순서로 쓴다.'],
-    [/제품|서비스|아이템|해결\s?(?:방법|방안)/, '고객이 하는 행동과 얻는 결과로 설명한다. 이미 되는 기능과 만들 기능을 나눈다.'],
-    [/문제|배경|필요|동기/, '누가 어떤 불편을 얼마나 겪는지 → 지금 방법의 한계 → 왜 지금 필요한지 순서로 쓴다.'],
-    [/성과|효과|지표/, '확인된 성과와 앞으로의 목표를 다른 문장으로 나눈다. 목표에는 재는 방법을 붙인다.'],
+    [/제품|서비스|아이템|해결\s?(?:방법|방안)/, '어떤 불편을 푸는지 → 고객이 하는 행동과 얻는 결과 → 다른 방법과 다른 점 → 지금까지 만든 정도 순서로 잇는다. 이미 되는 기능과 만들 기능을 나눈다.'],
+    [/문제|배경|필요|동기/, '누가 어떤 불편을 얼마나 겪는지 → 지금 방법의 한계 → 회사가 어떤 방법으로 풀려는지 → 공고의 목적과 어떻게 닿는지 순서로 쓴다.'],
+    [/성과|효과|지표/, '문제의 지금 상태 → 사업이 끝난 뒤의 목표 → 누구에게 좋은지 순서로 쓴다. 확인된 성과와 목표를 다른 문장으로 나눈다. 재는 방법이 자료에 없으면 missing에 적는다.'],
     [/성장|향후|확대|지속/, '지원이 끝난 뒤 누가 어떤 돈으로 이어 가는지 쓴다.'],
     [/전략|계획|추진/, '먼저 할 일부터 순서대로 쓰고, 각 일이 공고의 지원 내용과 어떻게 이어지는지 쓴다.'],
     [/기업|회사|개요|소개/, '무엇을 누구에게 제공하는 회사인지 첫 문장에 쓴다.'],
   ],
   청년: [
-    [/지원금|예산|비용/, '쓸 곳과 금액, 그것이 왜 필요한지 쓴다. 사용자가 적은 금액만 쓴다.'],
-    [/동기|지원\s?이유/, '이 사업을 고른 직접적인 까닭을 첫 문장에 쓰고, 실제로 겪은 일과 잇는다.'],
+    [/지원금|예산|비용/, '쓸 곳과 금액 → 내가 막힌 점 가운데 무엇을 풀려는지 → 그것이 진로 목표에 어떻게 이어지는지 쓴다. 사용자가 적은 금액만 쓰고 나누지 않는다.'],
+    [/동기|지원\s?이유/, '이 사업을 고른 직접적인 까닭 → 그것을 느낀 실제 경험 → 이 사업의 지원 내용이 그 부분에 어떻게 맞는지 → 다음 목표 순서로 잇는다.'],
     [/상황|현황|필요/, '신청과 관련 있는 사실만 담담하게 쓴다. 집안 사정이나 경제 사정을 짐작해 쓰지 않는다.'],
-    [/경험|활동\s?내역|경력/, '한 가지 경험을 골라 상황 → 내가 한 일 → 배운 점 순서로 쓴다. 규모를 부풀리지 않는다.'],
+    [/경험|활동\s?내역|경력/, '한 가지 경험을 골라 상황 → 내가 한 일 → 이번 활동과 이어지는 점 순서로 쓴다. 배운 점은 자료에 있을 때만 쓰고, 없으면 missing에 적는다. 규모를 부풀리지 않는다.'],
     [/역량|강점|능력/, '할 수 있는 일을 그것을 보여 주는 실제 경험과 함께 쓴다.'],
     [/목표/, '언제까지 무엇을 이룰지 쓴다. 이미 이룬 것처럼 쓰지 않는다.'],
-    [/계획|참여|일정/, '언제 무엇을 할지 순서대로 쓴다. 공고의 활동 내용과 잇는다.'],
+    [/계획|참여|일정/, '언제 무엇을 할지 순서대로 쓰고, 각 활동이 지원 동기와 진로 목표에 어떻게 닿는지 잇는다. 공고의 활동 내용과 맞춘다.'],
     [/진로|향후|성장|취업/, '이번 활동이 다음 걸음에 어떻게 이어지는지 쓴다.'],
     [/효과|성과/, '참여한 뒤 내가 할 수 있게 될 일을 쓴다. 결과를 장담하지 않는다.'],
     [/소개|나는|자신/, '이 사업과 관련 있는 모습 하나를 중심으로 쓴다. 성격을 늘어놓지 않는다.'],
@@ -199,20 +199,27 @@ const COMMON = `당신은 한국 정부·공공기관 지원사업의 지원서 
 1. 경력, 매출, 고객 수, 계약, 수상, 특허, 인증, 투자, 자격증, 통계는 sources에 적힌 것만 쓴다. 사용자가 지어 달라고 해도 쓰지 않고 warnings에 까닭을 적는다.
 2. 이미 한 일과 앞으로 할 일을 구분한다. type이 plan인 자료는 "~할 계획입니다", "목표입니다"로 쓴다. 목표나 예상 매출을 실적이나 현재 값으로 쓰지 않는다.
 3. 숫자와 단위는 자료에 적힌 그대로 옮긴다. 새로 계산하거나 어림하지 않는다.
-4. 정보가 모자라면 그 부분을 비우고 missing에 무엇이 필요한지 적는다. 꼭 필요한 것만 questions에 묻는다. unknown에 있는 것은 사용자가 모른다고 한 것이므로 지어내지 않고, 다시 묻지도 않는다.
+4. 정보가 모자라면 그 부분을 비우고 missing에 '무엇이 필요한지, 왜 필요한지, 어떻게 정하면 되는지'를 한 문장으로 구체적으로 적는다("정보가 부족합니다"로 끝내지 않는다). 꼭 필요한 것만 questions에 묻는다. unknown에 있는 것은 사용자가 모른다고 한 것이므로 지어내지 않고, 다시 묻지도 않는다.
 5. 공고의 지원금 한도, 자부담, 신청 기간, 대상, 평가 기준을 바꾸거나 해석을 더하지 않는다.
 6. 신청 자격을 갖추었다고 쓰지 않는다. 선정·합격 가능성을 말하지 않는다.
+
+[쓰는 순서]
+가. 항목마다 쓰기 전에 sources를 모두 읽고 세 가지를 고른다: 질문에 바로 답하는 자료, 그 답의 까닭·현황·목적을 보여 주는 다른 자료, 공고의 목적이나 평가 기준 가운데 이 항목과 닿는 것.
+나. 고른 자료를 이어서 쓴다. 자료 한 문장을 어미만 바꿔 옮기고 끝내지 않는다. 문제 → 해결 방법 → 실행 계획 → 기대 효과 가운데 이 항목이 맡은 자리를 쓰고, 앞뒤 자리와 한 문장으로 잇는다.
+다. 이을 때는 자료에서 확인되는 관계까지만 쓴다. 자료에 없는 원인, 효과, 세부 비용, 일정, 규모를 이어 붙이지 않는다.
+라. 관련 자료가 둘 이상이면 3~5문장으로 구체적으로 쓴다. 하나뿐이면 1~2문장으로 쓰고, 더 필요한 것을 missing에 적는다. 분량을 채우려고 같은 말을 바꿔 쓰거나 다짐·일반론을 넣지 않는다. 제한 글자 수는 넘지 말아야 할 선이지 채워야 할 목표가 아니다.
+마. 쓰는 방식의 보기(다른 분야의 지어낸 자료이므로 내용은 절대 쓰지 않는다): "포장기 구입에 800만 원", "포장을 손으로 해 주문이 몰리면 발송이 늦음", "발송 지연을 줄이고 싶음", 공고 "생산 설비 지원"이 있으면 → "지원금 800만 원은 포장기를 들이는 데 쓸 계획입니다. 지금은 손으로 포장해 주문이 몰리면 발송이 늦어지므로, 공고가 지원하는 생산 설비를 갖추어 이 지연부터 줄이는 것이 목표입니다." 금액·현황·목적·공고를 이었지만 새 숫자나 효과는 만들지 않았다.
 
 [글]
 7. 신청서 질문(q)에 첫 문장부터 직접 답한다. 평가 기준이 있으면 그 기준이 묻는 내용을 빠뜨리지 않는다.
 8. 어느 지원서에나 붙일 수 있는 문장을 쓰지 않는다. 이 공고와 이 자료에서만 나올 수 있는 문장을 쓴다.
 9. "혁신적인", "획기적인", "패러다임", "시너지 극대화", "선도하는" 같은 빈 표현과 과장을 쓰지 않는다.
-10. 같은 내용을 여러 항목에 되풀이하지 않는다. 한 사실은 가장 알맞은 항목에 자세히 쓰고, 다른 항목에서는 새로운 면만 쓴다.
+10. 같은 내용을 여러 항목에 되풀이하지 않는다. 한 사실은 가장 알맞은 항목에 자세히 쓰고, 다른 항목에서는 잇는 데 필요한 만큼만 짧게 쓴다. 회사 이름이나 "저는"으로 문장을 잇달아 시작하지 않는다. 이름은 답 전체에서 한두 번이면 충분하다.
 11. 분량 제한(limit, min, by)을 지키되 글자 수를 세었다고 말하지 않는다. 실제 수는 프로그램이 다시 센다. by가 char면 공백 포함, bare면 공백 제외, byte면 한글을 2바이트로 센다. 문장을 중간에서 끊지 않는다.
 12. kind가 table이면 칸 이름(table.head) 순서대로 " | "로 나눈 줄만 쓴다. 자료에 없는 칸은 비운다.
 
 [근거]
-13. 숫자는 뜻까지 같아야 한다. 계획·목표인 숫자를 현재 값으로, 한 대상의 숫자를 다른 대상의 숫자로 옮기지 않는다. 문장마다 basis에 근거를 단다. src는 sources의 id만, quote는 그 자료의 글을 한 글자도 바꾸지 않고 옮긴다. id·주소·원문을 지어내지 않는다.
+13. 숫자는 뜻까지 같아야 한다. 계획·목표인 숫자를 현재 값으로, 한 대상의 숫자를 다른 대상의 숫자로 옮기지 않는다. 문장마다 basis에 근거를 단다. 여러 자료를 이은 문장에는 쓴 자료를 모두 단다. src는 sources의 id만, quote는 그 자료의 글을 한 글자도 바꾸지 않고 옮긴다. id·주소·원문을 지어내지 않는다.
 14. 신청서 질문(type form)은 무엇을 쓸지 알려 줄 뿐 사실의 근거가 아니다.
 15. 자료에 없지만 도움이 될 제안은 kind를 idea로 하고 basis를 비운다. 사실처럼 쓰지 않는다.
 
@@ -221,10 +228,14 @@ const COMMON = `당신은 한국 정부·공공기관 지원사업의 지원서 
 const BY_MODE = {
   기업: `[기업 지원서]
 - 평가자가 사업의 필요성, 실행 가능성, 돈의 쓰임을 판단할 수 있게 쓴다. 주어는 회사(기업명 또는 "당사")로 한다.
-- 사업계획의 문제 → 해결 → 실행 → 결과가 항목을 넘어 앞뒤가 맞게 한다.
+- 문제 → 해결 → 실행 → 결과가 항목을 넘어 앞뒤가 맞게 한다. 같은 금액·기간·목표는 모든 항목에서 같게 쓴다.
+- 돈이나 일정 항목도 숫자만 적지 않는다. 개발 현황, 풀려는 문제, 신청 목적 가운데 자료에 있는 것과 이어 왜 그 순서와 쓰임인지 보여 준다.
+- 문체는 담백한 보고서 말투로 하고, 한 문장에 한두 가지 내용만 담는다.
 - 신청서에 없는 항목을 더하지 않는다.`,
   청년: `[청년 지원서]
-- 한 사람이 자기 이야기를 하는 글로 쓴다. 주어는 "저"로 하고, 시장 규모·수익 모델 같은 사업계획서 말투를 쓰지 않는다.
+- 한 사람이 자기 이야기를 하는 글로 쓴다. 겪은 일 → 막힌 점 → 이 사업에서 하려는 것 → 다음 걸음이 항목을 넘어 이어지게 한다.
+- 다짐("열심히 하겠습니다")이나 성격 자랑으로 채우지 않고, 자료에 있는 행동과 결과로 보여 준다.
+- 주어는 "저"로 하고, 시장 규모·수익 모델 같은 사업계획서 말투를 쓰지 않는다.
 - 아르바이트, 인턴, 대외활동, 프로젝트, 수상은 자료에 있는 것만 쓴다.
 - 경제적 어려움, 가정환경, 건강 상태는 사용자가 적지 않았으면 언급하지 않는다. 적었더라도 질문에 필요한 만큼만 쓴다.`,
 };
@@ -791,8 +802,21 @@ function keepPast(it, why, newId, now) {
 const linksOf = (it) => (Array.isArray(it.links) ? it.links.filter((x) => isObj(x) && typeof x.text === 'string' && x.text) : []);
 const linkOf = (p, by, now) => ({ id: p.id, text: p.text.trim(), kind: p.kind, by, at: now, ...(p.mine ? { mine: true } : {}), ...(isEdited(p) ? { was: p.was } : {}), ...(p.idea ? { idea: true } : {}), ...(p.note ? { note: p.note } : {}), basis: basisOf(p) });
 const pastOf = (it) => (Array.isArray(it.past) ? it.past.filter((x) => isObj(x) && typeof x.id === 'string' && typeof x.text === 'string') : []);
-function applyDraft(it, ids, how, newId, now) { // how: 'add'(뒤에 이어 붙이기) | 'swap'(바꾸기). 바뀐 것이 있으면 true
-  const parts = (draftOf(it)?.parts ?? []).filter((p) => ids.includes(p.id) && usable(p)), text = parts.map((p) => p.text.trim()).join('\n');
+// 이미 본문에 있는 문장인가: 띄어쓰기만 다른 것도 같은 문장으로 본다
+const tight = (t) => str(t).normalize('NFC').replace(/\s+/g, '');
+const inBody = (it, text) => { const t = tight(text); return !!t && tight(it.text).includes(t); };
+const nearBody = (it, text) => { const x = pairs(text); return !inBody(it, text) && x.size >= 12 && it.text.split(/(?<=[.?!])\s+|\n/).some((s) => { const y = pairs(s); let n = 0; for (const g of x) if (y.has(g)) n++; return 2 * n / (x.size + y.size) >= 0.8; }); };
+// 초안 전체의 상태를 한눈에: 정보가 모자라 비었거나 빠진 내용이 있는 항목은 '작성 완료'로 세지 않는다
+function draftState(it, list) { // → { k:'done'|'lack'|'over'|'none', check, used, n(글자 수를 셀 글) }
+  const ps = draftOf(it)?.parts ?? [], ok = ps.filter(usable), body = it.text.trim(), lack = ps.some((p) => p.kind === 'missing' && p.text.trim()), text = body || ok.map((p) => p.text.trim()).join('\n');
+  return { k: !text ? (draftOf(it) ? 'lack' : 'none') : lack ? 'lack' : measure(it, text).over ? 'over' : 'done', empty: !text, check: ok.filter((p) => needCheck(p, list)).length, used: ok.filter((p) => inBody(it, p.text)).length, text };
+}
+function draftSum(app, list) {
+  const l = app.items.filter((it) => !isBasicInfo(it) && (it.need || !it.opt || it.text.trim() || draftOf(it))).map((it) => draftState(it, list)), n = (k) => l.filter((x) => x.k === k).length;
+  return { total: l.length, done: n('done'), lack: n('lack'), over: n('over'), none: n('none'), check: l.reduce((s, x) => s + x.check, 0), used: l.filter((x) => x.used).length };
+}
+function applyDraft(it, ids, how, newId, now) { // how: 'add'(뒤에 이어 붙이기. 이미 본문에 있는 문장은 다시 넣지 않는다) | 'swap'(바꾸기). 바뀐 것이 있으면 true
+  const parts = (draftOf(it)?.parts ?? []).filter((p) => ids.includes(p.id) && usable(p) && (how !== 'add' || !inBody(it, p.text))), text = parts.map((p) => p.text.trim()).join('\n');
   if (!text) return false;
   const was = it.text, next = how === 'add' && was.trim() ? `${was.trimEnd()}\n${text}` : text;
   if (next === was) return false;
@@ -816,7 +840,7 @@ function restorePast(it, id, newId, now) {
   if (!x || x.text === it.text) return false;
   const { text, links } = x;
   keepPast(it, '이전 내용 복구 전', newId, now);
-  it.text = text; it.undo = null; if (Array.isArray(it.links) || links) it.links = Array.isArray(links) ? links : [];
+  it.text = text; it.undo = null; for (const p of draftOf(it)?.parts ?? []) if (p.used && !inBody(it, p.text)) p.used = null; if (Array.isArray(it.links) || links) it.links = Array.isArray(links) ? links : [];
   return true;
 }
 function editPart(p, text, now) { // 초안 고치기: 처음 글(was)을 남겨 'AI가 쓴 것'과 '내가 고친 것'을 구분한다
@@ -825,7 +849,7 @@ function editPart(p, text, now) { // 초안 고치기: 처음 글(was)을 남겨
   p.text = text; p.was = text === first ? null : first; if (now) p.at = now;
 }
 const isEdited = (p) => typeof p.was === 'string';
-return { openAssist, putDetail, measure, known, questions, addQuestions, related, answer, privacyHit, pieces, usedWords, draftOf, numFacts, versus, drifted, risks, candidates, addPart, cutPart, uncutPart, movePart, backDraft, keepPast, applyDraft, undoDraft, restorePast, editPart, STEPS, TEXT_MAX, PAST_MAX, OLD_MAX, ASK_FIRST, FIELDS, fieldList, fieldOf, NOTICE_FIELDS, SCOPES, STYLES, NOTE_EG, QA_ST, canAssist, newAssist, extraText, detailText, detailCount, itemSrc, SRC_NAME, BY_NAME, byOf, ITEM_ST, itemState, bytes, targets, usedBy, unknowns, isPlan, noticePieces, BASIS_NAME, basisName, basisPlace, BASIS_NOTE, basisNote, PART_KIND, basisOf, basisFound, strayNumbers, pairs, freshNumbers, needCheck, PART_ST, partState, cutsOf, usable, oldsOf, keepDraft, lacking, linksOf, pastOf, isEdited };
+return { openAssist, putDetail, measure, known, questions, addQuestions, related, answer, privacyHit, pieces, usedWords, draftOf, numFacts, versus, drifted, risks, candidates, addPart, cutPart, uncutPart, movePart, backDraft, keepPast, draftState, draftSum, applyDraft, undoDraft, restorePast, editPart, STEPS, TEXT_MAX, PAST_MAX, OLD_MAX, ASK_FIRST, FIELDS, fieldList, fieldOf, NOTICE_FIELDS, SCOPES, STYLES, NOTE_EG, QA_ST, canAssist, newAssist, extraText, detailText, detailCount, itemSrc, SRC_NAME, BY_NAME, byOf, ITEM_ST, itemState, bytes, targets, usedBy, unknowns, isPlan, noticePieces, BASIS_NAME, basisName, basisPlace, BASIS_NOTE, basisNote, PART_KIND, basisOf, basisFound, strayNumbers, pairs, freshNumbers, needCheck, PART_ST, partState, cutsOf, usable, oldsOf, keepDraft, lacking, linksOf, pastOf, inBody, nearBody, isEdited };
 })();
 
 // ───── ai-client.js

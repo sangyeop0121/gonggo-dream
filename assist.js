@@ -389,8 +389,21 @@ export function keepPast(it, why, newId, now) {
 export const linksOf = (it) => (Array.isArray(it.links) ? it.links.filter((x) => isObj(x) && typeof x.text === 'string' && x.text) : []);
 const linkOf = (p, by, now) => ({ id: p.id, text: p.text.trim(), kind: p.kind, by, at: now, ...(p.mine ? { mine: true } : {}), ...(isEdited(p) ? { was: p.was } : {}), ...(p.idea ? { idea: true } : {}), ...(p.note ? { note: p.note } : {}), basis: basisOf(p) });
 export const pastOf = (it) => (Array.isArray(it.past) ? it.past.filter((x) => isObj(x) && typeof x.id === 'string' && typeof x.text === 'string') : []);
-export function applyDraft(it, ids, how, newId, now) { // how: 'add'(뒤에 이어 붙이기) | 'swap'(바꾸기). 바뀐 것이 있으면 true
-  const parts = (draftOf(it)?.parts ?? []).filter((p) => ids.includes(p.id) && usable(p)), text = parts.map((p) => p.text.trim()).join('\n');
+// 이미 본문에 있는 문장인가: 띄어쓰기만 다른 것도 같은 문장으로 본다
+const tight = (t) => str(t).normalize('NFC').replace(/\s+/g, '');
+export const inBody = (it, text) => { const t = tight(text); return !!t && tight(it.text).includes(t); };
+export const nearBody = (it, text) => { const x = pairs(text); return !inBody(it, text) && x.size >= 12 && it.text.split(/(?<=[.?!])\s+|\n/).some((s) => { const y = pairs(s); let n = 0; for (const g of x) if (y.has(g)) n++; return 2 * n / (x.size + y.size) >= 0.8; }); };
+// 초안 전체의 상태를 한눈에: 정보가 모자라 비었거나 빠진 내용이 있는 항목은 '작성 완료'로 세지 않는다
+export function draftState(it, list) { // → { k:'done'|'lack'|'over'|'none', check, used, n(글자 수를 셀 글) }
+  const ps = draftOf(it)?.parts ?? [], ok = ps.filter(usable), body = it.text.trim(), lack = ps.some((p) => p.kind === 'missing' && p.text.trim()), text = body || ok.map((p) => p.text.trim()).join('\n');
+  return { k: !text ? (draftOf(it) ? 'lack' : 'none') : lack ? 'lack' : measure(it, text).over ? 'over' : 'done', empty: !text, check: ok.filter((p) => needCheck(p, list)).length, used: ok.filter((p) => inBody(it, p.text)).length, text };
+}
+export function draftSum(app, list) {
+  const l = app.items.filter((it) => !isBasicInfo(it) && (it.need || !it.opt || it.text.trim() || draftOf(it))).map((it) => draftState(it, list)), n = (k) => l.filter((x) => x.k === k).length;
+  return { total: l.length, done: n('done'), lack: n('lack'), over: n('over'), none: n('none'), check: l.reduce((s, x) => s + x.check, 0), used: l.filter((x) => x.used).length };
+}
+export function applyDraft(it, ids, how, newId, now) { // how: 'add'(뒤에 이어 붙이기. 이미 본문에 있는 문장은 다시 넣지 않는다) | 'swap'(바꾸기). 바뀐 것이 있으면 true
+  const parts = (draftOf(it)?.parts ?? []).filter((p) => ids.includes(p.id) && usable(p) && (how !== 'add' || !inBody(it, p.text))), text = parts.map((p) => p.text.trim()).join('\n');
   if (!text) return false;
   const was = it.text, next = how === 'add' && was.trim() ? `${was.trimEnd()}\n${text}` : text;
   if (next === was) return false;
@@ -414,7 +427,7 @@ export function restorePast(it, id, newId, now) {
   if (!x || x.text === it.text) return false;
   const { text, links } = x;
   keepPast(it, '이전 내용 복구 전', newId, now);
-  it.text = text; it.undo = null; if (Array.isArray(it.links) || links) it.links = Array.isArray(links) ? links : [];
+  it.text = text; it.undo = null; for (const p of draftOf(it)?.parts ?? []) if (p.used && !inBody(it, p.text)) p.used = null; if (Array.isArray(it.links) || links) it.links = Array.isArray(links) ? links : [];
   return true;
 }
 export function editPart(p, text, now) { // 초안 고치기: 처음 글(was)을 남겨 'AI가 쓴 것'과 '내가 고친 것'을 구분한다

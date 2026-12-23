@@ -469,6 +469,13 @@
   .basis-box > div + div { margin-top: 10px; padding-top: 10px; border-top: 1px solid #D5DDEA; }
   .basis-box q { display: block; margin: 4px 0; font-weight: 600; }
   .basis-box small { color: var(--muted); }
+  .dr > summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; min-height: 48px; margin: -8px 0; cursor: pointer; list-style: none; }
+  .dr > summary::-webkit-details-marker, .dr-m > summary::-webkit-details-marker { display: none; }
+  .dr > summary h3 { flex: 1 1 240px; margin: 0 !important; } .dr > summary h3::before { content: '▸'; display: inline-block; width: 1.1em; color: var(--muted); } .dr[open] > summary h3::before { content: '▾'; }
+  .dr[open] > summary { margin-bottom: 10px; } .dr { margin-top: 10px; scroll-margin-top: 130px; }
+  .dr-st { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+  .dr-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } .dr-m > summary { display: inline-flex; align-items: center; list-style: none; cursor: pointer; } .dr-m[open] { flex: 1 1 100%; } .dr-m[open] > summary { background: var(--bg); }
+  .as-fold { display: flex; flex-wrap: wrap; gap: 8px; } .part.miss .as-ul { padding-left: 18px; }
   .as-cmp.one { grid-template-columns: minmax(0, 1fr); }
   .basis-box .bs-w { margin: 0; }
   .as-tool { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; }
@@ -483,10 +490,10 @@
   dialog.ask:has(#askMore:not([hidden])) { width: 92vw; max-width: min(680px, 94vw); }
   #askMore { margin-bottom: 14px; } #askMore .df { max-height: 42vh; overflow-y: auto; }
   .fin-tabs { flex-wrap: wrap; margin: 0 0 12px; }
-  .fin-sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0 0 8px; padding: 0; list-style: none; }
-  .fin-sum li { padding: 10px; border: 1px solid var(--line); border-radius: 12px; text-align: center; }
-  .fin-sum b { display: block; font-size: var(--fs-l); color: var(--navy); } .fin-sum .bad b { color: var(--orange); }
-  .fin-sum span { font-size: var(--fs-s); color: var(--muted); }
+  .fin-sum, .dr-sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0 0 8px; padding: 0; list-style: none; }
+  .fin-sum li, .dr-sum li { padding: 10px; border: 1px solid var(--line); border-radius: 12px; text-align: center; }
+  .fin-sum b, .dr-sum b { display: block; font-size: var(--fs-l); color: var(--navy); } .fin-sum .bad b, .dr-sum .bad b { color: var(--orange); }
+  .fin-sum span, .dr-sum span { font-size: var(--fs-s); color: var(--muted); }
   .fin-g { margin-top: 18px; } .fin-g .as-ul { margin: 0; padding-left: 1.2em; font-size: var(--fs-s); color: var(--muted); }
   .fin-why { font-size: var(--fs-s); color: var(--check); } .fin-ok .fin-why { color: var(--muted); }
   .fin-b { flex: none; display: flex; flex-direction: column; align-items: flex-end; } .fin-pre { white-space: pre-line; }
@@ -508,9 +515,9 @@
     .as-row { grid-template-columns: minmax(0, 1fr); gap: 2px; }
     .as-top { padding: 10px 8px; } .as-prog, .as-bar { margin-left: 6px; margin-right: 6px; }
     .part-f { padding-left: 0; }
-    .fin-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fin-doc { padding: 14px; }
+    .fin-sum, .dr-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fin-doc { padding: 14px; }
     .fin .as-done li { flex-direction: column; } .fin-b { flex-direction: row; align-self: flex-end; }
-    .as-tool .btn, .as-tool select { flex: 1 1 100%; }
+    .as-tool select { flex: 1 1 100%; } .as-fold { flex: 1 1 100%; } .as-tool .btn { flex: 1 1 auto; padding: 0 10px; font-size: var(--fs-s); } .dr .part-f { gap: 0; } .dr .part-f .lnk { padding: 0 7px; }
     .as-q .btn-row .btn { flex: 1 1 45%; padding: 0 8px; }
   }
   @media (max-width: 1099px) { .ed-bar { top: 56px; } .ed-clash { top: 118px; } }
@@ -1126,7 +1133,7 @@
   window.gonggoUp = function () { up = true; $('boot').hidden = true; try { sessionStorage.removeItem(KEY); } catch (e) { /* 없어도 된다 */ } };
 })();
 </script>
-<script type="importmap" id="versions">{"imports":{"./ai-client.js":"./ai-client.js?v=2c1f536c6c","./ai-config.js":"./ai-config.js?v=682cf72c04","./ai-rules.js":"./ai-rules.js?v=dabbb28eb7","./alerts.js":"./alerts.js?v=09e4b70bf2","./apps.js":"./apps.js?v=25bbb6aead","./assist-demo.js":"./assist-demo.js?v=16699ea36e","./assist-final.js":"./assist-final.js?v=e009cfe30b","./assist-live-view.js":"./assist-live-view.js?v=743e1281e4","./assist-live.js":"./assist-live.js?v=55ca3fe9eb","./assist-view.js":"./assist-view.js?v=c3dd281635","./assist.js":"./assist.js?v=821361fa8a","./form-items.js":"./form-items.js?v=5a5aa4016f","./form-read.js":"./form-read.js?v=2003bdd7a0","./form-view.js":"./form-view.js?v=7f9a7a26b1","./judge.js":"./judge.js?v=a45301466b","./people.js":"./people.js?v=2992e65394"}}</script>
+<script type="importmap" id="versions">{"imports":{"./ai-client.js":"./ai-client.js?v=2c1f536c6c","./ai-config.js":"./ai-config.js?v=682cf72c04","./ai-rules.js":"./ai-rules.js?v=6ed441b1c9","./alerts.js":"./alerts.js?v=09e4b70bf2","./apps.js":"./apps.js?v=25bbb6aead","./assist-demo.js":"./assist-demo.js?v=16699ea36e","./assist-final.js":"./assist-final.js?v=e009cfe30b","./assist-live-view.js":"./assist-live-view.js?v=743e1281e4","./assist-live.js":"./assist-live.js?v=55ca3fe9eb","./assist-view.js":"./assist-view.js?v=233d4981c5","./assist.js":"./assist.js?v=5d5433f145","./form-items.js":"./form-items.js?v=5a5aa4016f","./form-read.js":"./form-read.js?v=2003bdd7a0","./form-view.js":"./form-view.js?v=7f9a7a26b1","./judge.js":"./judge.js?v=a45301466b","./people.js":"./people.js?v=2992e65394"}}</script>
 <script type="module">
 import { judgeAll } from './judge.js';
 import { judgePeople, STATUSES, SCHOOLS, WORKS, INCOMES, MEDIANS, UNKNOWN, condName } from './people.js'; // 청년 판정(기업 판정과 따로)
