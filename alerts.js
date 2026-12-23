@@ -4,7 +4,8 @@
 // 사용자 저장본에 더하는 것 (없어도 되는 항목. 예전 저장본·백업에는 없다)
 //   scraps[].due { end, text, state, at, prev, kind, changedAt } : 스크랩한 뒤 바뀐 것이 확인된 마감일. 담을 때 저장한 notice는 고치지 않는다
 //   alerts { items[], gone{ 지운 알림 번호: 지운 시각 }, set{ d1, change } } : gone은 지운 알림이 다시 생기지 않게 하는 표시
-//   items[] { id, kind: 'd1'|'change', key: 공고 번호, title, at, readAt?, end, text?, from?, what? }
+//   items[] { id, kind: 'd1'|'change'|'app', key: 공고 번호, title, at, readAt?, end, text?, from?, what? }
+//     kind 'app': 지원서와 연결된 공고가 바뀜 { app: 지원서 번호, what: 바뀐 항목 이름들, n } (changes.js가 찾은 것)
 //   누가 스크랩했는지·프로필 내용은 알림에 저장하지 않는다(보여 줄 때 스크랩 기록에서 찾는다)
 
 const DAY = 86400000, HOUR = 3600000;
@@ -61,7 +62,7 @@ function dueChange(x, fact) {
 const alertsOf = (d) => (isObj(d?.alerts) ? d.alerts : {});
 export const alertItems = (d) => {
   const xs = Array.isArray(alertsOf(d).items) ? alertsOf(d).items : [], seen = new Set();
-  return xs.filter((a) => isObj(a) && typeof a.id === 'string' && typeof a.key === 'string' && ['d1', 'change'].includes(a.kind) && !seen.has(a.id) && seen.add(a.id))
+  return xs.filter((a) => isObj(a) && typeof a.id === 'string' && typeof a.key === 'string' && ['d1', 'change', 'app'].includes(a.kind) && !seen.has(a.id) && seen.add(a.id))
     .sort((a, b) => ms(b.at) - ms(a.at));
 };
 export const alertOn = (d, k) => !(isObj(alertsOf(d).set) && alertsOf(d).set[k] === false);
@@ -100,6 +101,12 @@ export function applyAlerts(d, scraps, facts, now) {
     if (told) { own(d).gone[d1Id(key, due.end)] ??= at; continue; } // 변경 알림에 남은 기간까지 적으므로 하루 전 알림을 따로 만들지 않는다
     if (alertOn(d, 'd1') && put(d, { id: d1Id(key, due.end), kind: 'd1', key, title, at, end: due.end, text: due.text })) changed = true;
   }
+  return changed;
+}
+/** 지원서와 연결된 공고가 바뀐 알림. list: [{ app, key, title, sig, what, n }]. 같은 변경은 한 번만 알린다 */
+export function applyAppAlerts(d, list, now) {
+  let changed = false;
+  if (alertOn(d, 'app')) for (const x of list) if (put(d, { id: `app|${x.app}|${x.sig}`, kind: 'app', key: x.key, app: x.app, title: String(x.title ?? '').slice(0, 200), what: x.what, n: x.n, at: new Date(now).toISOString() })) changed = true;
   return changed;
 }
 // 읽음·지우기·설정. ids가 없으면 전체
