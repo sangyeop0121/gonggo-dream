@@ -45,7 +45,7 @@
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
   body { margin: 0; font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
-    font-size: var(--fs-m); background: var(--color-page); color: var(--color-text); line-height: 1.55; padding-bottom: 48px; word-break: keep-all; overflow-wrap: anywhere; }
+    font-size: var(--fs-m); background: var(--color-page); color: var(--color-text); line-height: 1.55; word-break: keep-all; overflow-wrap: anywhere; }
   .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
   button, input, select { font: inherit; }
   input, select, textarea, dialog { color: var(--color-text); } /* 브라우저 기본 검정 대신 글자 토큰 */
@@ -675,6 +675,25 @@
   body:has([data-pane="write"]:not([hidden]) > div:not([hidden]) .as-root:not([hidden]) .as-nav, #rvRoot:not([hidden]) .as-nav) .saved:not(.bad) { display: none; } /* 아래 고정 단추를 가리지 않게. 저장 상태는 위에 보인다 */
   .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: 56px; background: var(--color-main); color: var(--color-main-text); padding: 10px 16px; border-radius: 10px; font-size: var(--fs-s); z-index: 60; max-width: 90vw; }
   .toast[hidden] { display: none; }
+  /* 공통 푸터: 오른쪽 본문 영역 맨 아래. 내용이 짧으면 화면 맨 아래에 붙고, 길면 끝까지 내리면 나온다(고정하지 않음) */
+  .page { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+  main.wrap { flex: 1 0 auto; width: 100%; }
+  .sfoot { flex: none; order: 5; width: 100%; margin-top: 32px; font-size: var(--fs-s); color: var(--color-text-sub); line-height: 1.6; }
+  .sfoot-in { border-top: 1px solid var(--color-border); padding: 24px 0 calc(24px + env(safe-area-inset-bottom, 0px)); }
+  .sfoot p { margin: 0; }
+  .sfoot-clip { overflow: hidden; margin: -4px; padding: 4px; } /* 줄 첫머리의 구분점을 잘라 내서 줄 끝이나 줄 앞에 구분점만 남지 않게 한다 */
+  .sfoot-in > .sfoot-clip:first-child { margin-top: -16px; }
+  .sfoot-row { display: flex; flex-wrap: wrap; align-items: center; margin-left: -1.3em; }
+  .sfoot-row > span { white-space: nowrap; }
+  .sfoot-row > span::before { content: "·"; content: "·" / ""; display: inline-block; width: 1.3em; text-align: center; }
+  .sfoot-row > .pipe::before { content: "|"; content: "|" / ""; }
+  .sfoot .brand { color: var(--color-text); font-weight: 800; }
+  .sfoot a { display: inline-block; padding: 12px 0; line-height: 20px; color: var(--color-sub-text); text-decoration: underline; text-underline-offset: 2px; } /* 누르는 곳 높이 44px */
+  .sfoot a.key { font-weight: 800; }
+  .sfoot-note { margin-top: 4px; }
+  /* 알림·저장 표시는 화면에 보이는 푸터 위로 올려서 푸터 글자·링크를 가리지 않게 한다(--foot-vis는 푸터 스크립트가 적는다) */
+  .toast { bottom: max(56px, calc(var(--foot-vis, 0px) + 16px)); }
+  .saved { bottom: calc(12px + var(--foot-vis, 0px)); }
   .toast.bad { background: var(--color-error); }
 
   /* 설정·데이터 관리 */
@@ -1190,6 +1209,22 @@
     </div>
   </section>
 </main>
+<!-- 공통 푸터: 모든 화면에 하나만. 이름·연락처는 account-config.js에서 채운다(아래 푸터 스크립트) -->
+<footer class="wrap sfoot" id="siteFoot">
+  <div class="sfoot-in">
+    <div class="sfoot-clip"><div class="sfoot-row">
+      <span><b class="brand">© 2026 공고드림</b></span>
+      <span data-ft="who" hidden></span>
+      <span class="pipe" hidden><a data-ft="mail"></a></span>
+    </div></div>
+    <div class="sfoot-clip"><div class="sfoot-row">
+      <span><a href="./terms.html" target="_blank" rel="noopener">이용약관<span class="sr"> (새 탭)</span></a></span>
+      <span><a class="key" href="./privacy.html" target="_blank" rel="noopener">개인정보 수집·이용 안내<span class="sr"> (새 탭)</span></a></span>
+      <span>공고 출처: <a href="https://www.bizinfo.go.kr" target="_blank" rel="noopener">기업마당<span class="sr"> (새 탭)</span></a>, <a href="https://www.youthcenter.go.kr" target="_blank" rel="noopener">온통청년<span class="sr"> (새 탭)</span></a></span>
+    </div></div>
+    <p class="sfoot-note">판정과 AI 결과는 참고용입니다. 신청 전에 원문을 확인하세요.</p>
+  </div>
+</footer>
 </div>
 </div>
 
@@ -1265,6 +1300,23 @@
 })();
 </script>
 <script type="importmap" id="versions">{"imports":{"./account-config.js":"./account-config.js?v=2877b1db1f","./account-docs.js":"./account-docs.js?v=96a32c4cf8","./account.js":"./account.js?v=7cc1a2f430","./ai-client.js":"./ai-client.js?v=a7db7c497c","./ai-config.js":"./ai-config.js?v=5e68773e21","./ai-rules.js":"./ai-rules.js?v=082cc29af7","./alerts.js":"./alerts.js?v=92f3ad6571","./app-docx.js":"./app-docx.js?v=4b25b68f71","./apps.js":"./apps.js?v=460f381e0c","./assist-demo.js":"./assist-demo.js?v=67b92ed264","./assist-final.js":"./assist-final.js?v=d3d79f571b","./assist-live-view.js":"./assist-live-view.js?v=1f4b764392","./assist-live.js":"./assist-live.js?v=4f716fa32d","./assist-view.js":"./assist-view.js?v=15201b272d","./assist.js":"./assist.js?v=9fb3634a64","./changes-view.js":"./changes-view.js?v=94b722fcfa","./changes.js":"./changes.js?v=e4e048c4ac","./form-items.js":"./form-items.js?v=a2bfba1f9a","./form-read.js":"./form-read.js?v=35d671697e","./form-view.js":"./form-view.js?v=bd0c89a1fb","./judge.js":"./judge.js?v=368ae5916c","./notice-check.js":"./notice-check.js?v=5dedbc0f87","./people.js":"./people.js?v=44488029b2","./review-ai.js":"./review-ai.js?v=0aa3673de6","./review-demo.js":"./review-demo.js?v=bc083a8498","./review-read.js":"./review-read.js?v=c4ea257e87","./review-view.js":"./review-view.js?v=f36c184c17","./review.js":"./review.js?v=669518a52e","./sync-rules.js":"./sync-rules.js?v=bdd2b64e52","./sync-view.js":"./sync-view.js?v=fe63bc0577","./sync.js":"./sync.js?v=865ec1f042"}}</script>
+<script type="module">
+// 공통 푸터: 화면 스크립트와 따로 돌아서, 로그인 서버가 멈추거나 화면 스크립트에 문제가 있어도 푸터는 채워진다
+import { MEMBER as M } from './account-config.js';
+(() => {
+  const f = document.getElementById('siteFoot'); if (!f) return;
+  const who = f.querySelector('[data-ft="who"]'), mail = f.querySelector('[data-ft="mail"]'), names = (M.operators ?? []).filter(Boolean).join(', ');
+  if (names) { who.textContent = names; who.hidden = false; }
+  if (M.contact) { mail.textContent = M.contact; mail.href = `mailto:${M.contact}`; mail.parentElement.hidden = false; }
+  // 화면에 보이는 푸터 높이를 적어 둔다: 알림(토스트)·저장 표시가 그만큼 위로 올라가 푸터를 가리지 않는다
+  let wait = 0;
+  const lift = () => { wait = 0; const r = f.getBoundingClientRect(), v = Math.max(0, Math.min(r.height, innerHeight - r.top)); document.documentElement.style.setProperty('--foot-vis', `${Math.round(v)}px`); };
+  const ask = () => { if (!wait) wait = requestAnimationFrame(lift); };
+  addEventListener('scroll', ask, { passive: true }); addEventListener('resize', ask);
+  if ('ResizeObserver' in window) new ResizeObserver(ask).observe(document.body);
+  lift();
+})();
+</script>
 <script type="module">
 import { judgeAll } from './judge.js';
 import { judgePeople, STATUSES, SCHOOLS, WORKS, INCOMES, MEDIANS, UNKNOWN, condName, isWide, WIDE_SIDO } from './people.js'; // 청년 판정(기업 판정과 따로)
