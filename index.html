@@ -245,6 +245,8 @@
   .empty { text-align: center; padding: 28px 16px; color: var(--muted); }
   .empty b { color: var(--navy); display: block; margin-bottom: 4px; }
   .empty .btn { margin-top: 12px; }
+  .empty-acts { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 12px; } .empty-acts .btn { margin-top: 0; }
+  @media (max-width: 720px) { .empty-acts { flex-direction: column; align-items: stretch; } }
   /* 판정 배지: 알약 모양은 여기에만 */
   .st { display: inline-block; flex: none; font-size: var(--fs-s); font-weight: 700; line-height: 1.4; border-radius: 999px; padding: 1px 10px; border: 1px solid; white-space: nowrap; }
   .st.fit { background: var(--fit-bg); color: var(--fit); border-color: #BFE3CD; }
@@ -2596,7 +2598,8 @@ function render() {
     if (isPeople()) {
       const had = profilesOf(S.doc).length > 0;
       setResult('', `${S.mode} 프로필을 등록하면 ${MODES[S.mode].thing}을 나눠 드려요`, '만 나이와 거주지역만 넣어도 볼 수 있어요.');
-      return noList(emptyHtml(had ? '이 프로필의 정보를 읽을 수 없습니다' : `등록된 ${S.mode} 프로필이 없습니다.`, had ? ' [프로필 관리]에서 [수정]을 눌러 정보를 다시 저장하거나 다른 프로필을 골라 주세요.' : ` ${S.mode} 프로필을 추가하고 맞춤 공고를 확인해 보세요.`, had ? null : { go: 'profile:new', label: `+ ${S.mode} 프로필 추가` }));
+      if (!had) return noList(`<div class="empty"><b>등록된 ${esc(S.mode)} 프로필이 없습니다.</b>샘플 청년으로 바로 둘러보거나, ${esc(S.mode)} 프로필을 추가해 맞춤 공고를 확인해 보세요.<div class="empty-acts"><button type="button" class="btn primary" data-go="sample">샘플 청년으로 보기</button><button type="button" class="btn ghost" data-go="profile:new">+ ${esc(S.mode)} 프로필 추가</button></div><p class="small">가상 인물입니다. 공고는 온통청년의 실제 공고입니다.</p></div>`); // 샘플은 누를 때만 넣는다(설정의 [샘플 데이터 넣기]와 같은 기능)
+      return noList(emptyHtml('이 프로필의 정보를 읽을 수 없습니다', ' [프로필 관리]에서 [수정]을 눌러 정보를 다시 저장하거나 다른 프로필을 골라 주세요.', null));
     }
     if (S.companyId === 'my') setResult('', '기업 프로필을 등록하면 공고를 나눠 드려요', '기업 정보를 넣고 저장해 주세요. 가상 회사 A·B·C를 골라 볼 수도 있어요.');
     else setResult('', '회사를 고르면 공고를 나눠 드려요', '위 선택 상자에서 가상 회사 A·B·C나 내 회사를 골라 주세요.');
@@ -3853,6 +3856,7 @@ $('list').addEventListener('click', (e) => {
   if (go) {
     const [kind, val] = go.dataset.go.split(':');
     if (kind === 'profile') { openForm(null); return; }
+    if (kind === 'sample') { runSample(); return; } // 청년 빈 화면의 [샘플 청년으로 보기]
     if (kind === 'tab') { S.tab = val; S.narrow = 'all'; } else S.narrow = val;
     render(); return;
   }
@@ -5151,11 +5155,12 @@ function sampleHint() {
     : '가상 기업 프로필 1개, 관심 공고 2개, 점검표 일부 체크를 한 번에 더하고 결과 화면으로 갑니다. 이미 등록한 프로필과 기록은 지우지 않습니다. (가상 데이터)';
 }
 let sampleBusy = false; // 두 번 눌러도 한 번만 넣는다
-$('btnSample').addEventListener('click', async () => {
+async function runSample() {
   if (sampleBusy) return;
   sampleBusy = true;
   try { await (isPeople() ? addSamplePerson() : addSampleCompany()); } finally { sampleBusy = false; }
-});
+}
+$('btnSample').addEventListener('click', runSample);
 async function addSampleCompany() {
   if (hasUserData() && await ask('기업 샘플 데이터 넣기', '가상의 샘플 기업 프로필과 관심 공고·점검표 체크를 더합니다.\n지금 등록한 프로필과 기록은 지우지 않습니다.',
     [{ id: 'ok', label: '샘플 더하기', cls: 'primary' }, CANCEL]) !== 'ok') return;
