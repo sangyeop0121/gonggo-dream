@@ -245,6 +245,8 @@
   .empty { text-align: center; padding: 28px 16px; color: var(--muted); }
   .empty b { color: var(--navy); display: block; margin-bottom: 4px; }
   .empty .btn { margin-top: 12px; }
+  .empty-acts { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 12px; } .empty-acts .btn { margin-top: 0; }
+  @media (max-width: 720px) { .empty-acts { flex-direction: column; align-items: stretch; } }
   /* 판정 배지: 알약 모양은 여기에만 */
   .st { display: inline-block; flex: none; font-size: var(--fs-s); font-weight: 700; line-height: 1.4; border-radius: 999px; padding: 1px 10px; border: 1px solid; white-space: nowrap; }
   .st.fit { background: var(--fit-bg); color: var(--fit); border-color: #BFE3CD; }
@@ -694,7 +696,7 @@
     </div>
     <div class="gate-busy" id="gateBusy" role="status" hidden><span class="gate-spin" aria-hidden="true"></span><h2 id="gateWait"></h2></div>
     <button type="button" class="btn ghost" id="gateGuest">로그인 없이 둘러보기</button>
-    <p class="gate-note">로그인하면 구글에서 이메일·이름·프로필 사진 주소를 받습니다. 로그인하지 않아도 모든 기능을 쓸 수 있습니다.</p>
+    <p class="gate-note">로그인하면 구글에서 이메일·이름·프로필 사진 주소를 받습니다. 로그인하지 않아도 공고 찾기와 지원서 작성을 쓸 수 있습니다. 실제 AI 체험에는 시연용 접근 코드가 필요합니다.</p>
     <button type="button" class="gate-link" data-gate-doc="terms">이용약관</button><button type="button" class="gate-link" data-gate-doc="privacy">개인정보 안내</button>
   </div>
   <ul class="gate-do">
@@ -1227,7 +1229,7 @@
   window.gonggoUp = function () { up = true; $('boot').hidden = true; try { sessionStorage.removeItem(KEY); } catch (e) { /* 없어도 된다 */ } };
 })();
 </script>
-<script type="importmap" id="versions">{"imports":{"./account-config.js":"./account-config.js?v=97780aff13","./account-docs.js":"./account-docs.js?v=95ec7d8475","./account.js":"./account.js?v=b0276df010","./ai-client.js":"./ai-client.js?v=a7db7c497c","./ai-config.js":"./ai-config.js?v=5e68773e21","./ai-rules.js":"./ai-rules.js?v=082cc29af7","./alerts.js":"./alerts.js?v=92f3ad6571","./app-docx.js":"./app-docx.js?v=4b25b68f71","./apps.js":"./apps.js?v=460f381e0c","./assist-demo.js":"./assist-demo.js?v=67b92ed264","./assist-final.js":"./assist-final.js?v=d3d79f571b","./assist-live-view.js":"./assist-live-view.js?v=1f4b764392","./assist-live.js":"./assist-live.js?v=4f716fa32d","./assist-view.js":"./assist-view.js?v=15201b272d","./assist.js":"./assist.js?v=9fb3634a64","./changes-view.js":"./changes-view.js?v=94b722fcfa","./changes.js":"./changes.js?v=e4e048c4ac","./form-items.js":"./form-items.js?v=a2bfba1f9a","./form-read.js":"./form-read.js?v=35d671697e","./form-view.js":"./form-view.js?v=bd0c89a1fb","./judge.js":"./judge.js?v=7066f103a7","./notice-check.js":"./notice-check.js?v=5dedbc0f87","./people.js":"./people.js?v=44488029b2","./review-ai.js":"./review-ai.js?v=0aa3673de6","./review-demo.js":"./review-demo.js?v=bc083a8498","./review-read.js":"./review-read.js?v=c4ea257e87","./review-view.js":"./review-view.js?v=8d314c677a","./review.js":"./review.js?v=669518a52e","./sync-rules.js":"./sync-rules.js?v=bdd2b64e52","./sync-view.js":"./sync-view.js?v=baebcda163","./sync.js":"./sync.js?v=865ec1f042"}}</script>
+<script type="importmap" id="versions">{"imports":{"./account-config.js":"./account-config.js?v=97780aff13","./account-docs.js":"./account-docs.js?v=95ec7d8475","./account.js":"./account.js?v=c19029d493","./ai-client.js":"./ai-client.js?v=a7db7c497c","./ai-config.js":"./ai-config.js?v=5e68773e21","./ai-rules.js":"./ai-rules.js?v=082cc29af7","./alerts.js":"./alerts.js?v=92f3ad6571","./app-docx.js":"./app-docx.js?v=4b25b68f71","./apps.js":"./apps.js?v=460f381e0c","./assist-demo.js":"./assist-demo.js?v=67b92ed264","./assist-final.js":"./assist-final.js?v=d3d79f571b","./assist-live-view.js":"./assist-live-view.js?v=1f4b764392","./assist-live.js":"./assist-live.js?v=4f716fa32d","./assist-view.js":"./assist-view.js?v=15201b272d","./assist.js":"./assist.js?v=9fb3634a64","./changes-view.js":"./changes-view.js?v=94b722fcfa","./changes.js":"./changes.js?v=e4e048c4ac","./form-items.js":"./form-items.js?v=a2bfba1f9a","./form-read.js":"./form-read.js?v=35d671697e","./form-view.js":"./form-view.js?v=bd0c89a1fb","./judge.js":"./judge.js?v=368ae5916c","./notice-check.js":"./notice-check.js?v=5dedbc0f87","./people.js":"./people.js?v=44488029b2","./review-ai.js":"./review-ai.js?v=0aa3673de6","./review-demo.js":"./review-demo.js?v=bc083a8498","./review-read.js":"./review-read.js?v=c4ea257e87","./review-view.js":"./review-view.js?v=f36c184c17","./review.js":"./review.js?v=669518a52e","./sync-rules.js":"./sync-rules.js?v=bdd2b64e52","./sync-view.js":"./sync-view.js?v=baebcda163","./sync.js":"./sync.js?v=865ec1f042"}}</script>
 <script type="module">
 import { judgeAll } from './judge.js';
 import { judgePeople, STATUSES, SCHOOLS, WORKS, INCOMES, MEDIANS, UNKNOWN, condName, isWide, WIDE_SIDO } from './people.js'; // 청년 판정(기업 판정과 따로)
@@ -2596,7 +2598,8 @@ function render() {
     if (isPeople()) {
       const had = profilesOf(S.doc).length > 0;
       setResult('', `${S.mode} 프로필을 등록하면 ${MODES[S.mode].thing}을 나눠 드려요`, '만 나이와 거주지역만 넣어도 볼 수 있어요.');
-      return noList(emptyHtml(had ? '이 프로필의 정보를 읽을 수 없습니다' : `등록된 ${S.mode} 프로필이 없습니다.`, had ? ' [프로필 관리]에서 [수정]을 눌러 정보를 다시 저장하거나 다른 프로필을 골라 주세요.' : ` ${S.mode} 프로필을 추가하고 맞춤 공고를 확인해 보세요.`, had ? null : { go: 'profile:new', label: `+ ${S.mode} 프로필 추가` }));
+      if (!had) return noList(`<div class="empty"><b>등록된 ${esc(S.mode)} 프로필이 없습니다.</b>샘플 청년으로 바로 둘러보거나, ${esc(S.mode)} 프로필을 추가해 맞춤 공고를 확인해 보세요.<div class="empty-acts"><button type="button" class="btn primary" data-go="sample">샘플 청년으로 보기</button><button type="button" class="btn ghost" data-go="profile:new">+ ${esc(S.mode)} 프로필 추가</button></div><p class="small">가상 인물입니다. 공고는 온통청년의 실제 공고입니다.</p></div>`); // 샘플은 누를 때만 넣는다(설정의 [샘플 데이터 넣기]와 같은 기능)
+      return noList(emptyHtml('이 프로필의 정보를 읽을 수 없습니다', ' [프로필 관리]에서 [수정]을 눌러 정보를 다시 저장하거나 다른 프로필을 골라 주세요.', null));
     }
     if (S.companyId === 'my') setResult('', '기업 프로필을 등록하면 공고를 나눠 드려요', '기업 정보를 넣고 저장해 주세요. 가상 회사 A·B·C를 골라 볼 수도 있어요.');
     else setResult('', '회사를 고르면 공고를 나눠 드려요', '위 선택 상자에서 가상 회사 A·B·C나 내 회사를 골라 주세요.');
@@ -3853,6 +3856,7 @@ $('list').addEventListener('click', (e) => {
   if (go) {
     const [kind, val] = go.dataset.go.split(':');
     if (kind === 'profile') { openForm(null); return; }
+    if (kind === 'sample') { runSample(); return; } // 청년 빈 화면의 [샘플 청년으로 보기]
     if (kind === 'tab') { S.tab = val; S.narrow = 'all'; } else S.narrow = val;
     render(); return;
   }
@@ -5151,11 +5155,12 @@ function sampleHint() {
     : '가상 기업 프로필 1개, 관심 공고 2개, 점검표 일부 체크를 한 번에 더하고 결과 화면으로 갑니다. 이미 등록한 프로필과 기록은 지우지 않습니다. (가상 데이터)';
 }
 let sampleBusy = false; // 두 번 눌러도 한 번만 넣는다
-$('btnSample').addEventListener('click', async () => {
+async function runSample() {
   if (sampleBusy) return;
   sampleBusy = true;
   try { await (isPeople() ? addSamplePerson() : addSampleCompany()); } finally { sampleBusy = false; }
-});
+}
+$('btnSample').addEventListener('click', runSample);
 async function addSampleCompany() {
   if (hasUserData() && await ask('기업 샘플 데이터 넣기', '가상의 샘플 기업 프로필과 관심 공고·점검표 체크를 더합니다.\n지금 등록한 프로필과 기록은 지우지 않습니다.',
     [{ id: 'ok', label: '샘플 더하기', cls: 'primary' }, CANCEL]) !== 'ok') return;
