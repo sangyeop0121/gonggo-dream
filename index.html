@@ -229,6 +229,7 @@
   .row .top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
   .row h3 { margin: 6px 0 2px; font-size: var(--fs-m); font-weight: 700; line-height: 1.45; color: #1d2433; }
   .row .why { margin: 0; font-size: var(--fs-s); color: var(--muted); }
+  .row h3.two { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; } /* 청년 카드 제목: 두 줄 넘으면 … */
   .row.unfit h3 { color: #4B5363; font-weight: 600; }
   .due { font-size: var(--fs-s); color: var(--muted); font-weight: 600; white-space: nowrap; }
   .due.urgent { color: var(--red); font-weight: 800; }
@@ -1223,10 +1224,10 @@
   window.gonggoUp = function () { up = true; $('boot').hidden = true; try { sessionStorage.removeItem(KEY); } catch (e) { /* 없어도 된다 */ } };
 })();
 </script>
-<script type="importmap" id="versions">{"imports":{"./account-config.js":"./account-config.js?v=a983bde158","./account-docs.js":"./account-docs.js?v=b45eb38fa6","./account.js":"./account.js?v=aba889bd10","./ai-client.js":"./ai-client.js?v=b94803f9e5","./ai-config.js":"./ai-config.js?v=682cf72c04","./ai-rules.js":"./ai-rules.js?v=cec38a5c2a","./alerts.js":"./alerts.js?v=b321d08716","./app-docx.js":"./app-docx.js?v=074ca05e9f","./apps.js":"./apps.js?v=25bbb6aead","./assist-demo.js":"./assist-demo.js?v=691ae99809","./assist-final.js":"./assist-final.js?v=e009cfe30b","./assist-live-view.js":"./assist-live-view.js?v=306d519f5c","./assist-live.js":"./assist-live.js?v=3e5d7a13d8","./assist-view.js":"./assist-view.js?v=247bba951c","./assist.js":"./assist.js?v=c466fa1e36","./changes-view.js":"./changes-view.js?v=ee381c8e70","./changes.js":"./changes.js?v=035f0447da","./form-items.js":"./form-items.js?v=5a5aa4016f","./form-read.js":"./form-read.js?v=2003bdd7a0","./form-view.js":"./form-view.js?v=7f9a7a26b1","./judge.js":"./judge.js?v=a45301466b","./notice-check.js":"./notice-check.js?v=993b4b47e3","./people.js":"./people.js?v=2992e65394","./review-ai.js":"./review-ai.js?v=88ffc4eda5","./review-demo.js":"./review-demo.js?v=b3daf95d53","./review-read.js":"./review-read.js?v=3c4271e426","./review-view.js":"./review-view.js?v=3be55fa599","./review.js":"./review.js?v=569f38bb35"}}</script>
+<script type="importmap" id="versions">{"imports":{"./account-config.js":"./account-config.js?v=8ac29a2c78","./account-docs.js":"./account-docs.js?v=6320d8a4d6","./account.js":"./account.js?v=239c596826","./ai-client.js":"./ai-client.js?v=a7db7c497c","./ai-config.js":"./ai-config.js?v=5e68773e21","./ai-rules.js":"./ai-rules.js?v=082cc29af7","./alerts.js":"./alerts.js?v=92f3ad6571","./app-docx.js":"./app-docx.js?v=4b25b68f71","./apps.js":"./apps.js?v=460f381e0c","./assist-demo.js":"./assist-demo.js?v=67b92ed264","./assist-final.js":"./assist-final.js?v=d3d79f571b","./assist-live-view.js":"./assist-live-view.js?v=1f4b764392","./assist-live.js":"./assist-live.js?v=4f716fa32d","./assist-view.js":"./assist-view.js?v=15201b272d","./assist.js":"./assist.js?v=9fb3634a64","./changes-view.js":"./changes-view.js?v=94b722fcfa","./changes.js":"./changes.js?v=e4e048c4ac","./form-items.js":"./form-items.js?v=a2bfba1f9a","./form-read.js":"./form-read.js?v=35d671697e","./form-view.js":"./form-view.js?v=bd0c89a1fb","./judge.js":"./judge.js?v=7066f103a7","./notice-check.js":"./notice-check.js?v=5dedbc0f87","./people.js":"./people.js?v=44488029b2","./review-ai.js":"./review-ai.js?v=0aa3673de6","./review-demo.js":"./review-demo.js?v=bc083a8498","./review-read.js":"./review-read.js?v=c4ea257e87","./review-view.js":"./review-view.js?v=8d314c677a","./review.js":"./review.js?v=669518a52e"}}</script>
 <script type="module">
 import { judgeAll } from './judge.js';
-import { judgePeople, STATUSES, SCHOOLS, WORKS, INCOMES, MEDIANS, UNKNOWN, condName } from './people.js'; // 청년 판정(기업 판정과 따로)
+import { judgePeople, STATUSES, SCHOOLS, WORKS, INCOMES, MEDIANS, UNKNOWN, condName, isWide, WIDE_SIDO } from './people.js'; // 청년 판정(기업 판정과 따로)
 import { isDate, endTime, endMs, curDue, alertItems, alertOn, applyAlerts, applyAppAlerts, readAlerts, dropAlert, setAlert } from './alerts.js'; // 스크랩한 공고의 마감 계산·알림
 import { APP_STATUS, TITLE_MAX, ITEM_TITLE_MAX, LIMIT_MAX, basicOf, isBasicInfo, newItem, missingBasics, countText, readLimit, readQuestions, wholeText, FORMS, FORM_KEYS, basicItems, isApp, appsOf, findApp, statusOf, ownerOfApp, checkApps, newApp, addApp, putApp, copyItems, leaveProfile } from './apps.js'; // 지원서 양식·저장 규칙
 import { STEPS, newAssist, openAssist, canAssist, detailText, detailCount, putDetail, measure, byOf, BY_NAME, ITEM_ST, itemSrc, SRC_NAME, keepPast, pastOf, noticePieces } from './assist.js'; // AI와 함께 작성하기: 저장 규칙
@@ -2554,14 +2555,14 @@ function whyLine(r) {
 }
 
 function rowHtml(r, first = '') { // first: 먼저 보여 주는 까닭
-  const n = r.notice, person = isPeople(); // 청년 카드에는 기관·지역·대상·내용을 더 보여 준다
+  const n = r.notice, person = isPeople(); // 청년 카드: 제목은 두 줄까지, 아래에 "분야 · 지역" 한 줄
   const fav = isMine(n.id); // ★는 지금 고른 기업이 담았는지
   const low = aiLow(r);
   const lowTip = r.aiLowered ? 'AI 확인 요청 · 규칙 판정: 적합 후보' : r.condLowered ? '추가 조건 확인 요청 · 규칙 판정: 적합 후보' : '';
   return `<article class="row${r.status === '부적합' ? ' unfit' : ''}${S.selectedId === n.id ? ' selected' : ''}" role="button" tabindex="0" data-id="${esc(n.id)}" data-status="${esc(r.status)}" aria-label="${esc(r.status)}: ${esc(n.title)} — 눌러서 자세히 보기">
     <div class="main">
       <div class="top"><span class="st ${ST_CLASS[r.status]}">${esc(r.status)}</span>${dueHtml(n)}</div>
-      <h3>${esc(person ? n.title : shortTitle(n))}</h3>${person ? cardLines(n) : ''}
+      ${person ? `<h3 class="two" title="${esc(n.title)}">${esc(n.title)}</h3>${cardLines(n)}` : `<h3>${esc(shortTitle(n))}</h3>`}
       <p class="why">${low ? `<span class="ai-mark" title="${esc(lowTip)}">AI</span>` : ''}${esc(whyLine(r))}</p>${first ? `<p class="why first">${esc(first)}</p>` : ''}
     </div>
     <button type="button" class="fav" data-fav="${esc(n.id)}" aria-pressed="${fav}" aria-label="${fav ? '관심 공고에서 빼기' : '관심 공고로 담기'}" title="${fav ? '관심 공고에서 빼기' : '관심 공고로 담기'}">${fav ? '★' : '☆'}</button>
@@ -3430,8 +3431,44 @@ function renderPeopleHeader() {
   if (S.companyId === 'my' && myProfile(S.doc)?.sample === true) bits.push(`<span class="md v">샘플 · 가상 데이터</span><span>${n && !n.virtual ? '프로필(사람)만 지어낸 정보 · 공고는 실제 공고' : '프로필(사람)은 지어낸 정보'}</span>`);
   $('basis').innerHTML = bits.join('');
 }
+// 청년 카드는 기업 카드처럼 간결하게: "분야 · 지역" 한 줄만. 기관·대상·내용은 상세 화면에서 본다
+const Y_FIELD = { 일자리: '일자리', 주거: '주거', '교육･직업훈련': '교육', '참여･기반': '참여' };
+function fieldWord(n) { // 대표 분야 한 단어(일자리·주거·교육·금융·복지·참여). 'A,A'처럼 겹친 말은 하나로
+  const [big = '', mid = ''] = String(n?.field ?? '').split(' · ');
+  const first = big.split(',').map((x) => x.trim()).find(Boolean) ?? '';
+  if (!first) return '';
+  if (Y_FIELD[first]) return Y_FIELD[first];
+  if (/금융|복지|문화/.test(first)) return /금융/.test(mid) ? '금융' : '복지';
+  return first.split(/[･·\s]/)[0];
+}
+function placeShort(code, name) { // 한 곳의 짧은 이름: 경기 / 수원 / 서울 중구
+  const c = String(code), s = S.regions?.sido.find((x) => x.code === c.slice(0, 2));
+  if (s && c.length === 2) return s.short;
+  const sg = s?.items.find((x) => x.code === c);
+  if (sg) return /[시군]$/.test(sg.name) && sg.name.length > 2 ? sg.name.slice(0, -1) : `${s.short} ${sg.name}`;
+  const up = s?.items.find((x) => x.gu?.some((g) => g.code === c));
+  if (up) return `${up.name.replace(/시$/, '')} ${up.gu.find((g) => g.code === c).name}`;
+  return String(name ?? '').trim().split(/\s+/).pop() || '';
+}
+function regionShort(n) {
+  const rg = n?.region ?? {}, codes = rg.codes ?? [];
+  if (rg.scope === '전국') return '전국';
+  if (isWide(rg)) return '전국(원문 확인)'; // 시·도 거의 전부가 적혀 있다
+  if (rg.scope !== '지역' || !codes.length) return '지역 확인 필요';
+  const first = placeShort(codes[0], rg.names?.[0]) || '지역 확인 필요';
+  return codes.length > 1 ? `${first} 외 ${codes.length - 1}곳` : first;
+}
+function regionTextShort(t) { // 스크랩할 때 저장해 둔 지역 글('서울특별시, 부산광역시 외 21곳')을 짧게
+  const s = String(t ?? '').trim(), more = +(s.match(/ 외 (\d+)곳$/)?.[1] ?? 0), names = s.replace(/ 외 \d+곳$/, '').split(/,\s*/).filter(Boolean);
+  if (!names.length) return '';
+  if (names.length + more >= WIDE_SIDO && names.every((x) => !/\s/.test(x))) return '전국(원문 확인)';
+  const [sd, sg] = names[0].split(/\s+/), sido = S.regions?.sido.find((x) => x.name === sd);
+  const first = sido && !sg ? sido.short : sido && sg ? placeShort(sido.items.find((x) => x.name === sg)?.code ?? '', names[0]) : names[0];
+  return names.length + more > 1 ? `${first} 외 ${names.length + more - 1}곳` : first;
+}
+const metaLine = (n) => [fieldWord(n), regionShort(n)].filter(Boolean).join(' · ');
 function cardLines(n) {
-  return `<p class="why">${esc([n.agency, regionName(n), n.field].filter(Boolean).join(' · '))}</p>${n.target ? `<p class="why">대상: ${esc(clip(n.target, 60))}</p>` : ''}${n.support ? `<p class="why">내용: ${esc(clip(n.support, 60))}</p>` : ''}`;
+  return `<p class="why">${esc(metaLine(n))}</p>`;
 }
 function openPersonDetail(r) {
   const n = r.notice, virtual = S.notices.virtual === true;
@@ -3959,8 +3996,9 @@ function scrapCard(v) {
   return `<article class="row" role="button" tabindex="0" data-scrap="${esc(v.id)}" aria-label="${esc(v.title)} — 눌러서 자세히 보기">
     <div class="main">
       <div class="top"><span class="md">${esc(v.mode)}</span>${v.virtual ? '<span class="md v">가상 공고</span>' : ''}${dueLabel(v)}</div>
-      <h3>${esc(v.title)}</h3>
-      <p class="why">${esc([v.agency || '기관 정보 없음', v.region, v.field || '분야 정보 없음'].filter(Boolean).join(' · '))}</p>
+      ${isPeople(v.mode) ? `<h3 class="two" title="${esc(v.title)}">${esc(v.title)}</h3>
+      <p class="why">${esc([fieldWord({ field: v.field }), v.n ? regionShort(v.n) : regionTextShort(v.region)].filter(Boolean).join(' · ') || '분야·지역 정보 없음')}</p>` : `<h3>${esc(v.title)}</h3>
+      <p class="why">${esc([v.agency || '기관 정보 없음', v.region, v.field || '분야 정보 없음'].filter(Boolean).join(' · '))}</p>`}
       <p class="why">신청기간: ${esc(clip(period, 80))}</p>
       <p class="why who">저장 프로필: ${esc(v.names.join(', '))}</p>${SF.sort === 'mod' && v.modAt ? `
       <p class="why">수정 확인: ${esc(longDay(kstDay(v.modAt)))}</p>` : ''}${v.notes.map((t) => `
@@ -4364,7 +4402,7 @@ function drawPick() {
   const has = (id) => appsOf(S.doc).filter((a) => appId(a) === id && ownerOfApp(a) === owner).length;
   show(list.slice(0, PK.max).map((x) => `<article class="row" role="button" tabindex="0" data-pk="${esc(x.id)}" aria-label="${esc(x.n.title)} — 이 공고로 지원서 작성">
     <div class="main"><div class="top"><span class="st ${ST_CLASS[x.status]}">${esc(x.status)}</span>${x.due}${has(x.id) ? `<span class="md">쓴 지원서 ${has(x.id)}개</span>` : ''}</div>
-      <h3>${esc(x.n.title)}</h3><p class="why">${esc([x.n.agency, regionName(x.n), x.n.field].filter(Boolean).join(' · '))}</p><p class="why">${esc(x.why)}</p></div>
+      ${isPeople(mode) ? `<h3 class="two" title="${esc(x.n.title)}">${esc(x.n.title)}</h3>${cardLines(x.n)}` : `<h3>${esc(x.n.title)}</h3><p class="why">${esc([x.n.agency, regionName(x.n), x.n.field].filter(Boolean).join(' · '))}</p>`}<p class="why">${esc(x.why)}</p></div>
     <span class="lnk" aria-hidden="true">작성하기</span></article>`).join('') + (list.length > PK.max ? `<div class="empty"><button type="button" class="btn ghost" data-pk-more>공고 더 보기 (${list.length - PK.max}건 남음)</button></div>` : ''), basis);
 }
 async function pickNotice(id) {
