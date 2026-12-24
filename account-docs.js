@@ -7,7 +7,7 @@ export const mail = () => `<a href="mailto:${esc(M.contact)}">${esc(M.contact)}<
 const who = () => `${esc(M.operatorTitle)} ${M.operators.map(esc).join(', ')}`;
 const list = (a) => `<ul>${a.map((x) => `<li>${x}</li>`).join('')}</ul>`;
 const part = (h, body) => `<h3>${h}</h3>${body}`;
-const foot = () => `<p class="muted small">시행일: ${esc(M.docVersion)} · 제${esc(M.docEdition)}판</p>`;
+const foot = () => `<p class="muted small">시행일: ${esc(String(M.docVersion).slice(0, 10))} · 제${esc(M.docEdition)}판</p>`;
 
 export const DOCS = {
   terms: { title: '이용약관', html: () => [
