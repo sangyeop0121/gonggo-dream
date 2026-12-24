@@ -3230,7 +3230,7 @@ function setMode(m) { // 보고 있는 모드만 바꾼다(저장은 switchMode�
   footBiz ??= $('foot').innerHTML;
   $('foot').innerHTML = isPeople(m) ? `<summary>출처: <span id="footFrom">${esc(MODES[m].from)}</span> · 판정은 참고용이며 최종 판단은 원문으로 <span class="arrow">▸</span></summary>
     <p>판정은 공고에 적힌 조건과 입력한 프로필을 규칙으로 견준 결과입니다. 신청 자격이나 선정 여부를 보장하지 않습니다. 최종 판단은 반드시 원문을 보고 하세요.</p>
-    <p>실제 공고가 연결되기 전에는 '가상 공고'라고 표시된 예시를 보여 줍니다. 예시의 기관·금액·조건은 모두 지어낸 것입니다.</p>` : footBiz;
+    <p id="footVirtual" hidden>실제 공고가 연결되기 전에는 '가상 공고'라고 표시된 예시를 보여 줍니다. 예시의 기관·금액·조건은 모두 지어낸 것입니다.</p>` : footBiz;
 }
 async function switchMode(m) {
   if (m === S.mode || !Object.hasOwn(MODES, m)) return;
@@ -3417,6 +3417,7 @@ const personShort = (p) => [p.region.name, p.age != null ? `만 ${p.age}세` : n
 // ── 그리기
 function renderPeopleHeader() {
   $('footFrom').textContent = S.notices?.virtual ? '가상 공고(기능 확인용 예시)' : MODES[S.mode].from;
+  if ($('footVirtual')) $('footVirtual').hidden = S.notices?.virtual !== true; // 실제 공고일 때는 가상 공고 안내를 숨긴다
   const n = S.notices, bits = [], when = kstLabel(n?.updatedAt);
   if (n?.virtual) bits.push(`<span>실제 공고 연결 전</span><span class="warn" title="${esc(n['안내'] ?? '')}">⚠ 가상 공고 · 실제로 있는 정책이 아닙니다</span>`);
   else if (n) {
