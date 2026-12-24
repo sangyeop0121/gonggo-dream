@@ -22,7 +22,7 @@
   사용자가 화면에서 직접 입력한 '내 회사'도 즉시 판정해야 하기 때문(과제 카드 필수 기능 1 = 회사 정보 입력).
 - `.github/workflows/collect.yml` : 한국시간 08~20시 2시간마다 + 수동 실행 버튼. `data/` 폴더만 커밋.
 - `index.html` : 화면. `data/notices.json`을 읽고 `judge.js`로 판정. 실패하면 내장 예비 공고로 표시.
-- 사용자 데이터(내 회사, 관심 공고, 계획서 점검표 체크)는 브라우저(localStorage)에만 저장, 서버로 보내지 않음.
+- 사용자 데이터(내 회사, 관심 공고, 계획서 점검표 체크)는 브라우저(localStorage)에 저장. 비회원 자료는 서버로 보내지 않음. 회원이 동의하면 기업 프로필·스크랩·기업 지원서만 계정에도 저장(12장 '계정 저장').
 - `data/companies.json` : 가상 회사 3개. `data/rules.json` : 판정 규칙. `data/expected_A.json` : 사람이 판정한 기대 결과(검사용).
 - `data/ai_cache.json` : 공고별 AI 분석 결과(같은 공고는 다시 분석하지 않음). `data/usage_log.json` : AI 사용량 기록.
 - `BUILDLOG.md` : 제작 기록.
@@ -107,9 +107,10 @@
 배포 링크는 로그아웃한 브라우저에서도 열려야 한다.
 
 ## 12. 앞으로의 방향과 AI 지원서 원칙 `[확인: 사용자 결정 2026-12-22]`
-- 이용 모드는 **기업·청년 두 가지**. 회원 기능은 구현하기로 바뀜(2026-12-23): 1차는 구글 로그인·필수 동의·탈퇴(`account.js`), 회원별 자료 저장은 다음 단계.
+- 이용 모드는 **기업·청년 두 가지**. 회원 기능은 구현하기로 바뀜(2026-12-23): 1차는 구글 로그인·필수 동의·탈퇴(`account.js`), 2차는 계정 저장(`sync.js`).
 - 첫 화면은 `index.html` 안의 로그인 페이지(`gonggoGate`)다. 새 주소를 만들지 않는다. 필수 동의는 구글로 가기 전에 받고, 동의를 확인하기 전에는 로그인된 상태로 본페이지에 들어가지 않는다. '로그인 없이 둘러보기'는 서버가 멈춰도 항상 작동해야 한다.
-- 회원 기능: `account.js`(화면·로그인), `account-docs.js`(약관·개인정보 안내), `account-config.js`(운영자·연락처·공개용 키는 여기 한 곳에만), 서버는 `supabase/member-consent.sql`. `gonggo.data.v2`는 읽지도 보내지도 않는다. 설정·시험 순서는 `docs/login-setup.md`. **계정 2개 시험을 통과하기 전에는 `main`에 합치지 않는다.**
+- 회원 기능: `account.js`(화면·로그인), `account-docs.js`(약관·개인정보 안내), `account-config.js`(운영자·연락처·공개용 키는 여기 한 곳에만), 서버는 `supabase/member-consent.sql`. 설정·시험 순서는 `docs/login-setup.md`. **계정 2개 시험을 통과하기 전에는 `main`에 합치지 않는다.**
+- 계정 저장: `sync-rules.js`(올릴 것·빼는 것·충돌 판단), `sync.js`(저장 순서·다시 시도), `sync-view.js`(창·문구·배지), 서버는 `supabase/member-data.sql`. 회원 자료는 회원 번호가 붙은 별도 칸에 두고 **`gonggo.data.v2`는 읽기만 한다.** 이 브라우저에 먼저 저장하고, 서버가 돌려준 내용이 같을 때만 '저장됨'이라고 쓴다. 장애인 기업 여부, 청년 자료, 장애·소득 줄이 있는 지원서, 가상·샘플 자료, 파일 이름은 올리지 않는다. 다른 기기에서 받은 프로필의 `disabledOwned`는 `null`(판정은 '확인 필요'). 규칙을 고치면 `node scripts/check-sync.mjs`. 합치는 날의 순서는 `docs/login-setup.md` 9번.
 - 개발 순서: STEP 10(AI 지원서) → 11(AI 모의 심사위원) → 12(수정공고 감지·수정 제안) → 13(최종 디자인·검증).
 - 개발은 **작업용 브랜치**에서만. `main` 반영·배포·커밋·푸시는 그때마다 사용자 승인을 따로 받는다. 강제 푸시 금지.
 - 공동작업자의 수집 코드(`scripts/collect.mjs`·`scripts/track.mjs`·`.github/workflows/collect.yml`)와 `data/`의 공고·AI 자료는 승인 없이 고치지 않는다.

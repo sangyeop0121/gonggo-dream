@@ -34,7 +34,14 @@ async function start() {
     const fix = await db.from('member_consents').update({ doc_version: '2000-01-02' }).eq('user_id', other); line(denied(fix.error), '상대 기록을 고칠 수 없음');
     const out = await db.rpc('delete_my_account', { p_me: other }); line(denied(out.error), '상대 계정을 탈퇴시킬 수 없음');
     const no = await anon.from('member_consents').select('user_id'); line(denied(no.error), '로그인하지 않으면 아무 기록도 볼 수 없음');
-    $('sum').textContent = all ? '6개 모두 좋음입니다. 상대 계정 창에서도 똑같이 해 주세요.' : '문제가 있습니다. 합치지 말고 이 화면을 Claude에게 알려 주세요.'; $('sum').className = all ? 'ok' : 'bad';
+    // 회원 자료 표(member-data.sql). 막혀 있지 않더라도 상대의 내용이 바뀌지 않는 요청만 쓴다
+    const T = () => db.from('member_items'), K = { user_id: other, kind: 'app', item_id: 'check:denied' };
+    const own = await T().select('user_id').limit(1000); line(!own.error && own.data.length > 0 && own.data.every((r) => r.user_id === me.id), `회원 자료: 모두 요청해도 내 것만 옴 (${own.data?.length ?? '오류'}줄)${own.data?.length === 0 ? ' · 먼저 앱에서 [내 계정에 저장]을 해 주세요' : ''}`);
+    const see = await T().select('user_id').eq('user_id', other); line(!see.error && see.data.length === 0, '회원 자료: 상대 것을 콕 집어 요청해도 보이지 않음');
+    const put = await T().insert({ ...K, deleted: true }); line(denied(put.error), '회원 자료: 상대 이름으로 더할 수 없음');
+    const mod = await T().update({ deleted: false }).eq('user_id', other).eq('deleted', false).select('user_id'); line(!mod.error && mod.data.length === 0, '회원 자료: 상대 것을 고칠 수 없음');
+    const non = await anon.from('member_items').select('user_id'); line(denied(non.error), '회원 자료: 로그인하지 않으면 볼 수 없음');
+    $('sum').textContent = all ? '11개 모두 좋음입니다. 상대 계정 창에서도 똑같이 해 주세요.' : '문제가 있습니다. 합치지 말고 이 화면을 Claude에게 알려 주세요.'; $('sum').className = all ? 'ok' : 'bad';
   };
 }
 start().catch((e) => { $('me').textContent = `확인하지 못했습니다: ${e.message}`; });

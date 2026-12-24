@@ -1,7 +1,7 @@
 // 회원 기능: 구글 로그인, 필수 동의, 로그아웃, 회원 탈퇴. 설정은 account-config.js, 약관·개인정보 안내의 글은 account-docs.js
 // - 로그인 페이지는 index.html의 첫 화면(gonggoGate)이다. 필수 동의를 확인하기 전에는 로그인된 상태로 본페이지에 들어가지 않는다.
 // - 로그인을 누르거나 이미 로그인한 브라우저에서만 라이브러리를 불러오고 서버에 접속한다. 실패해도 다른 기능에는 영향이 없다.
-// - 사용자 자료(gonggo.data.v2)는 읽지도 보내지도 지우지도 않는다. 회원별 자료 저장은 다음 단계에서 따로 만든다.
+// - 사용자 자료는 이 파일에서 다루지 않는다. 로그인·로그아웃을 sync.js에 알려 주기만 한다(sync가 없어도 로그인은 작동한다).
 import { MEMBER as M } from './account-config.js';
 import { DOCS, esc, mail } from './account-docs.js';
 
@@ -38,7 +38,7 @@ const dayOf = (iso) => new Date(iso).toLocaleString('ko-KR', { timeZone: 'Asia/S
 const isGone = (e) => e?.name === 'AuthSessionMissingError' || (e?.name !== 'AuthRetryableFetchError' && [400, 401, 403, 404].includes(e?.status));
 
 /** 화면이 열린 뒤 한 번 부른다. leave: 입력하던 내용이 있으면 묻고, 떠나도 되면 true */
-export function startAccount({ button, toast, leave = async () => true }) {
+export function startAccount({ button, toast, leave = async () => true, sync = null }) {
   // st: out 비회원 | wait 확인 중 | in 회원 | agree 동의 필요 | unsure 서버에 닿지 않음
   const A = { st: 'out', user: null, at: null, db: null, store: null, busy: false, view: null, any: false, run: 0, going: false, leaving: false };
   const gate = window.gonggoGate; // 로그인 페이지(index.html)
@@ -70,7 +70,8 @@ export function startAccount({ button, toast, leave = async () => true }) {
     return (A.db = db);
   }
   // 이 브라우저의 로그인 값만 치운다. 사용자 자료는 건드리지 않는다
-  function forget() {
+  function forget(o) {
+    try { sync?.exit(o); } catch (e) { console.warn('회원 저장 닫기 오류', e); } // 회원 자료를 화면에서 치운다
     if (A.store) A.store.off = true;
     A.db?.auth.stopAutoRefresh?.();
     try { mark(OK, false); for (const k of Object.keys(localStorage)) if (k === KEY || k.startsWith(`${KEY}-`)) localStorage.removeItem(k); } catch { /* 저장이 막힌 브라우저 */ }
@@ -99,6 +100,8 @@ export function startAccount({ button, toast, leave = async () => true }) {
     return got.now;
   }
 
+  // 동의까지 확인된 회원만 계정에 저장한다. 확인되지 않은 사람에게는 회원 자료를 보여 주지 않는다
+  const tellSync = () => { try { if (A.st === 'in') { const db = A.db; sync?.enter({ id: A.user.id, db, same: async () => A.db === db && await sameUser(db) })?.catch?.((e) => console.warn('회원 저장 오류', e)); } else if (A.st === 'agree') sync?.exit(); } catch (e) { console.warn('회원 저장을 켜지 못함', e); } };
   function welcome(row) { A.at = row.agreed_at; A.st = 'in'; mark(OK, true); mark(BEFORE, true); }
 
   // 로그인한 사람을 서버에서 확인하고 상태를 정한다. joined: 방금 가입 화면에서 지금 판에 동의하고 왔는지
@@ -117,7 +120,7 @@ export function startAccount({ button, toast, leave = async () => true }) {
       A.any = got.any;
       if (got.now) welcome(got.now); else if (!M.openSignup && !got.any) { await signOut(); gate.show({ fresh: true }); show('closed', { left: true }); return; } else if (joined && M.openSignup) { const row = await writeAgree(db); if (db !== A.db) return; welcome(row); } else { mark(OK, false); A.st = 'agree'; }
     } catch (e) { if (db && db !== A.db) return; console.warn('회원 확인 실패', e?.message); A.st = 'unsure'; }
-    paint();
+    paint(); tellSync();
   }
 
   // 확인한 뒤 어느 화면을 보일지. force: 둘러보는 중이 아니면 본페이지에서도 로그인 페이지로 되돌린다
@@ -214,7 +217,7 @@ export function startAccount({ button, toast, leave = async () => true }) {
     try {
       const db = await connect();
       await erase(db);
-      mark(BEFORE, false); forget(); gate.show({ fresh: true }); show('left');
+      const had = sync?.inBox(); mark(BEFORE, false); forget({ erase: true, all: true }); gate.show({ fresh: true }); show('left', { had });
     } catch (e) { console.warn('탈퇴 실패', e?.message); show('leftFail'); } finally { A.busy = false; }
   }
 
@@ -237,12 +240,14 @@ export function startAccount({ button, toast, leave = async () => true }) {
     agree: () => ['동의가 필요합니다', `<p>${esc(nameOf(A.user))}님, ${A.any ? '약관이나 개인정보 안내가 바뀌었습니다. 다시' : '아직 동의 기록이 없습니다. 로그인하려면'} 아래 세 가지에 동의해 주세요.</p>${agreeRows()}${btns(btn('agreeGo', '동의하고 시작', 'primary'), btn('refuse', A.any ? '동의하지 않고 로그아웃' : '동의하지 않고 계정 지우기'))}${A.any ? '' : '<p class="small muted" style="margin:12px 0 0">동의하지 않으면 방금 구글로 만든 공고드림 계정을 지웁니다. 구글 계정과 이 브라우저의 자료는 그대로입니다.</p>'}<p class="small" style="margin:4px 0 0"><button type="button" class="ac-link" style="padding:0" data-ac="guest">로그인 없이 둘러보기</button></p>`],
     refuseFail: () => ['계정을 지웠는지 확인하지 못했습니다', `<p>동의하지 않아 로그아웃했지만, <b>방금 만든 계정(이메일·이름 등)이 남아 있을 수 있습니다.</b></p><p>삭제를 원하면 ${mail()}로 연락해 주세요. 나중에 다시 로그인해 [동의하지 않고 계정 지우기]를 눌러도 됩니다.</p>${btns(btn('close', '확인', 'primary'))}`],
     member: () => ['내 계정', `<div class="ac-who"><b>${esc(nameOf(A.user))}</b>${esc(A.user?.email)}${A.at ? `<br><span class="muted small">필수 동의: ${esc(dayOf(A.at))}</span>` : ''}</div>
-      <p class="small muted" style="margin-top:12px">프로필·스크랩·지원서는 이 브라우저에만 저장됩니다. 다른 기기에서는 보이지 않습니다.</p>${btns(btn('logout', '로그아웃'))}${links}<div class="ac-out"><button type="button" class="ac-link" data-ac="leave1">회원 탈퇴</button></div>`],
+      <p class="small muted" style="margin-top:12px">${sync?.about() ? '' : '프로필·스크랩·지원서는 이 브라우저에만 저장됩니다. 다른 기기에서는 보이지 않습니다.'}</p>${sync?.about() ? `<div style="display:grid;gap:8px">${sync.about()}</div>` : ''}${btns(btn('logout', '로그아웃'))}${links}<div class="ac-out"><button type="button" class="ac-link" data-ac="leave1">회원 탈퇴</button></div>`],
     wait: () => ['내 계정', `<p>로그인 상태를 확인하고 있습니다…</p>${btns(btn('logout', '로그아웃'))}`],
     unsure: () => ['연결을 확인하지 못했습니다', `<p>회원 서버에 닿지 않아 로그인 상태를 확인하지 못했습니다. 공고 찾기와 지원서 작성은 그대로 쓸 수 있습니다.</p>${btns(btn('again', '다시 확인', 'primary'), btn('logout', '로그아웃'))}`],
-    leave1: () => ['회원 탈퇴', `<h3>지워지는 것</h3><ul><li>공고드림 계정: 이메일, 이름, 프로필 사진 주소, 로그인 정보</li><li>약관·개인정보·나이 동의 기록</li></ul><h3>남는 것</h3><ul><li>이 브라우저의 프로필·스크랩·지원서</li><li>구글 계정(공고드림과 별개입니다)</li></ul><p>지운 계정은 되돌릴 수 없습니다.</p>${btns(btn('home', '취소', 'primary'), btn('leave2', '계속'))}`],
-    leave2: () => ['정말 탈퇴할까요?', `<p><b>${esc(A.user?.email)}</b> 계정과 동의 기록을 지웁니다. 되돌릴 수 없습니다.</p>${btns(btn('home', '취소', 'primary'), btn('leaveGo', '탈퇴하기', 'danger'))}`],
-    left: () => ['탈퇴했습니다', `<p>계정과 동의 기록을 지우고 로그아웃했습니다.</p><p>이 브라우저의 프로필·스크랩·지원서는 <b>지우지 않고 그대로 남아 있습니다.</b> 지우려면 [설정 및 데이터 관리]의 [전체 삭제]를 이용해 주세요.</p>${btns(btn('close', '확인', 'primary'))}`],
+    bye: (o) => ['로그아웃할까요?', `${sync.bye(o.rest)}${btns(btn('byeGo', '로그아웃', 'primary'), btn('home', '취소'))}`],
+    byeSure: (o) => ['이 기기에서도 지울까요?', `${byeText(o.rest)}${btns(btn('byeKeep', '지우지 않고 로그아웃', 'primary'), btn('byeErase', '지우고 로그아웃', 'danger'), btn('home', '취소'))}`],
+    leave1: () => ['회원 탈퇴', `<h3>지워지는 것</h3><ul><li>공고드림 계정: 이메일, 이름, 프로필 사진 주소, 로그인 정보</li><li>약관·개인정보·나이 동의 기록</li>${sync?.member() ? '<li><b>계정에 저장한 기업 프로필·스크랩·지원서</b>(다른 기기에서도 볼 수 없게 됩니다)</li>' : ''}${sync?.inBox() ? '<li>로그인한 동안 이 브라우저에 쓴 자료(이 기기에만 저장된 것 포함). 필요하면 먼저 [설정 및 데이터 관리]에서 백업해 두세요</li>' : ''}</ul><h3>남는 것</h3><ul><li>${sync?.inBox() ? '로그인하기 전에 이 브라우저에 저장한 원본' : '이 브라우저의 프로필·스크랩·지원서'}</li><li>구글 계정(공고드림과 별개입니다)</li></ul><p>지운 계정은 되돌릴 수 없습니다.</p>${btns(btn('home', '취소', 'primary'), btn('leave2', '계속'))}`],
+    leave2: () => ['정말 탈퇴할까요?', `<p><b>${esc(A.user?.email)}</b> 계정과 동의 기록${sync?.member() ? ', 계정에 저장한 자료를' : '을'} 지웁니다. 되돌릴 수 없습니다.</p>${btns(btn('home', '취소', 'primary'), btn('leaveGo', '탈퇴하기', 'danger'))}`],
+    left: (o) => ['탈퇴했습니다', `<p>계정과 동의 기록${o.had ? ', 계정에 저장한 자료를' : '을'} 지우고 로그아웃했습니다.</p><p>${o.had ? '로그인하기 전에 ' : ''}이 브라우저${o.had ? '에 저장한' : '의'} 프로필·스크랩·지원서는 <b>지우지 않고 그대로 남아 있습니다.</b> 지우려면 [설정 및 데이터 관리]의 [전체 삭제]를 이용해 주세요.</p>${btns(btn('close', '확인', 'primary'))}`],
     leftFail: () => ['탈퇴를 확인하지 못했습니다', `<p>계정이 아직 남아 있을 수 있습니다. 잠시 뒤 다시 시도해 주세요. 계속 안 되면 ${mail()}로 연락해 주세요.</p>${btns(btn('leave2', '다시 시도', 'primary'), btn('home', '닫기'))}`],
     closed: (o) => ['지금은 새 가입을 받지 않습니다', `<p>이미 가입한 분은 로그인할 수 있습니다. 비회원으로도 모든 기능을 쓸 수 있습니다.</p>${o.left ? remain() : ''}${btns(btn('close', '확인', 'primary'))}`],
     agreeFail: () => ['동의를 저장하지 못했습니다', `<p>아직 회원 이용이 시작되지 않았습니다. 잠시 뒤 다시 시도해 주세요.</p>${btns(btn('again', '다시 시도', 'primary'), btn('logout', '로그아웃'))}`],
@@ -251,6 +256,7 @@ export function startAccount({ button, toast, leave = async () => true }) {
     doc: (o) => [DOCS[o.doc].title, `${DOCS[o.doc].html()}${btns(btn(o.back ? 'back' : 'close', o.back ? '뒤로' : '닫기', 'primary'))}`],
   };
   const homeView = () => (!ready() ? 'off' : { out: 'wait', wait: 'wait', in: 'member', agree: 'agree', unsure: 'unsure' }[A.st]);
+  const byeText = (rest) => sync.bye(rest, true);
   let opts = {};
   function show(view = homeView(), o = {}) {
     A.view = view; opts = o;
@@ -264,6 +270,12 @@ export function startAccount({ button, toast, leave = async () => true }) {
   const allTicked = () => ['terms', 'privacy', 'age14'].every((k) => A.ticks?.[k] === true);
   function tickGate() { const b = box.querySelector('[data-ac="joinGo"], [data-ac="agreeGo"]'); if (b) b.disabled = !allTicked(); }
 
+  async function out(erase = false) {
+    if (A.busy) return; A.busy = true; const had = sync?.inBox(); show('busy', { say: '로그아웃하고 있습니다…' });
+    if (erase) sync.exit({ erase }); // 회원 번호를 아는 동안 먼저 지운다
+    await signOut(); A.busy = false; box.close();
+    gate.show({ fresh: true, say: erase ? '로그아웃하고 이 기기의 회원 자료를 지웠습니다. 계정에 저장된 자료는 그대로 있습니다.' : had ? '로그아웃했습니다. 이 계정의 자료는 숨겨 두었고, 다시 로그인하면 이어 쓸 수 있습니다.' : '로그아웃했습니다. 이 브라우저의 자료는 그대로 있습니다.' });
+  }
   const DO = {
     close: () => box.close(), home: () => show(), already: () => go('login'), refuse,
     guest: () => { box.close(); gate.guest(); }, joinGo: () => { if (allTicked()) go('join'); },
@@ -271,9 +283,17 @@ export function startAccount({ button, toast, leave = async () => true }) {
     async agreeGo() {
       if (!allTicked() || A.busy) return;
       A.busy = true; show('busy', { say: '동의를 저장하고 있습니다…' });
-      try { welcome(await writeAgree(await connect())); A.ticks = {}; paint(); box.close(); gate.enter(); toast(`${nameOf(A.user)}님, 가입을 마쳤습니다.`); } catch (e) { console.warn('동의 저장 실패', e?.message); show('agreeFail'); } finally { A.busy = false; }
+      try { welcome(await writeAgree(await connect())); A.ticks = {}; paint(); tellSync(); box.close(); gate.enter(); toast(`${nameOf(A.user)}님, 가입을 마쳤습니다.`); } catch (e) { console.warn('동의 저장 실패', e?.message); show('agreeFail'); } finally { A.busy = false; }
     },
-    async logout() { if (A.busy) return; A.busy = true; show('busy', { say: '로그아웃하고 있습니다…' }); await signOut(); A.busy = false; box.close(); gate.show({ fresh: true, say: '로그아웃했습니다. 이 브라우저의 자료는 그대로 있습니다.' }); },
+    async logout() {
+      if (A.busy) return;
+      if (!sync?.inBox()) { out(); return; }
+      A.busy = true; show('busy', { say: '저장하지 못한 글이 있는지 확인하고 있습니다…' });
+      let rest = null; try { rest = await sync.rest(); } catch (e) { console.warn('저장 상태 확인 실패', e?.message); } finally { A.busy = false; }
+      if (rest) show('bye', { rest }); else if (sync.inBox()) show(); else box.close();
+    },
+    byeGo() { const { rest } = opts; if (!box.querySelector('#syErase')?.checked) out(); else if (rest.n || rest.stuck || Object.values(rest.local).some(Boolean)) show('byeSure', { rest }); else out(true); },
+    byeKeep: () => out(), byeErase: () => out(true),
     async again() { show('wait'); await check(); if (A.st === 'agree' || gate.on) { if (A.st !== 'agree') box.close(); land(true); } else if (box.open && A.view === 'wait') { if (A.st === 'out') box.close(); else show(); } },
     leave1: () => show('leave1'), leave2: () => show('leave2'), leaveGo: withdraw,
   };

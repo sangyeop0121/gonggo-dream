@@ -18,6 +18,9 @@ export const MEMBER = {
   // Supabase의 Redirect URLs에 등록한 주소와 글자까지 같아야 한다. 여기에 없는 주소에서는 로그인하지 않는다
   pages: ['https://sangyeop0121.github.io/gonggo-dream/', 'http://127.0.0.1:8762/index.html'],
 
-  // 약관·개인정보 안내의 판. 내용을 바꾸면 날짜도 바꾼다(회원에게 다시 동의를 받는다)
-  docVersion: '2026-12-24',
+  // 약관·개인정보 안내의 판 = 실제 공개한 날짜 + 판 번호. 내용을 바꾸면 둘 다 바꾼다(회원에게 다시 동의를 받는다)
+  // docVersion: main에 합치는 날의 날짜를 그대로 적는다(앞날로 꾸미지 않는다). 동의 기록 표가 날짜만 받고, 같은 날짜로는 다시 동의받을 수 없다
+  // 제1판 = 2026-12-24. 제2판(계정 저장)은 아직 공개 전이라 날짜가 제1판 그대로다. 합치는 날 바꾸고 node scripts/check-sync.mjs --release 로 확인한다.
+  // 날짜를 바꾸기 전에는 계정 저장이 공개 사이트에서 켜지지 않는다(sync.js의 syncReady)
+  docVersion: '2026-12-24', docEdition: 2,
 };

@@ -1,0 +1,212 @@
+// 계정에 저장하는 규칙(화면·서버와 떨어진 계산만). 무엇을 올리고 무엇을 이 기기에만 두는지, 두 기기의 내용이 다를 때 어떻게 할지 정한다.
+// 서버와 주고받는 일은 sync.js, 화면은 sync-view.js가 맡는다. 시험: node scripts/check-sync.mjs
+//
+// 자료 하나(item)마다 이름표(key)가 있다: 'profile:번호' | 'app:번호' | 'scrap:공고번호|프로필번호'
+//   올리는 것: 기업 프로필, 실제 공고 스크랩, 기업 지원서(작성 상태 포함)
+//   이 기기에만 두는 것(held): 청년 자료, 샘플·가상 회사·예시 공고, 장애·소득 줄이나 주민등록번호가 있는 지원서
+//   빼고 올리는 것: 장애인 기업 여부, 불러온 파일의 이름, 장애·소득 줄이 든 '이전 내용'
+//   점검표·알림·모의 심사 결과는 이 파일이 다루지 않는다(올라가지 않는다)
+// 청년 자료를 나중에 올리려면 UP_MODES에 '청년'을 더하고, 소득·주거 칸을 빼는 규칙(PRIVATE)을 시험으로 확인한 뒤, 개인정보 안내도 고친다
+import { isApp } from './apps.js';
+
+const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+const arr = (v) => (Array.isArray(v) ? v : []);
+const copyOf = (v) => JSON.parse(JSON.stringify(v));
+export const UP_MODES = ['기업'];
+export const PRIVATE = ['disabledOwned', 'income', 'median', 'members', 'home', 'homeEtc', 'house', 'indep']; // 프로필에서 늘 빼는 칸
+export const MAX_BODY = 1900000; // 서버의 한도(2,000,000바이트)보다 조금 작게
+export const FILE_NAME = '파일 이름은 처음 불러온 기기에만 있음';
+
+// ── 글의 지문. 항목의 순서가 달라도 내용이 같으면 같다(서버가 순서를 바꿔 돌려준다)
+const sorted = (v) => (Array.isArray(v) ? v.map(sorted) : isObj(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v);
+export function finger(v) {
+  const s = JSON.stringify(sorted(v)) ?? ''; let a = 0xdeadbeef, b = 0x41c6ce57;
+  for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); a ^= a >>> 13; b ^= b >>> 16; }
+  return `${s.length}-${(a >>> 0).toString(36)}${(b >>> 0).toString(36)}`;
+}
+// 서버가 받지 못하는 글자(빈 글자, 반쪽 글자)를 정리한다
+const clean = (v) => (typeof v === 'string' ? v.replace(/\u0000/g, '').replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, '�')
+  : Array.isArray(v) ? v.map(clean) : isObj(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, clean(x)])) : v);
+
+// ── 민감한 줄 찾기. 앱이 프로필에서 넣은 줄과, 같은 뜻이 분명한 줄만 찾는다. 돌려 말한 글까지 찾지는 못한다
+const SENS = /^.*장애인\s?(?:기업|등록).*$|^\s*(?:(?:개인|가구|월|연)\s?)?소득(?:\s?(?:구간|금액|수준))?\s*(?:\([^)]*\))?\s*[:：].*$|^\s*(?:기준\s?)?중위소득.*[:：].*$|^\s*(?:가구원 수|주거 형태|무주택 여부|독립 거주 여부)[^:：\n]*[:：].*$/m;
+const RRN = /(?<!\d)\d{6}\s?-?\s?[1-8]\d{6}(?!\d)/;
+export const hitOf = (text) => { const t = String(text ?? ''); if (RRN.test(t)) return { why: 'rrn', line: '' }; const m = SENS.exec(t); return m ? { why: 'sens', line: m[0].trim().slice(0, 60) } : null; };
+// 공고·양식에서 온 글은 내 정보가 아니므로 보지 않는다. 모르는 칸은 일단 본다
+const NOT_MINE = new Set(['notice', 'noticeKey', 'form', 'chg', 'guide', 'crit', 'q', 'eg', 'tb', 'from', 'cond', 'near', 'pages', 'group', 'need', 'warn', 'tips', 'id', 'key', 'pk', 'at', 'rev', 'label', 'why']);
+function look(v, place, isItem = false) {
+  if (typeof v === 'string') { const h = hitOf(v); return h && { ...h, where: place }; }
+  if (Array.isArray(v)) { for (const x of v) { const h = look(x, place); if (h) return h; } return null; }
+  if (!isObj(v)) return null;
+  for (const [k, x] of Object.entries(v)) {
+    if (NOT_MINE.has(k) || (isItem && k === 'title') || (k === 'note' && 'basis' in v)) continue; // 항목 제목은 공고의 질문이다
+    const list = k === 'basis' ? arr(x).filter((b) => !['notice', 'file', 'typed'].includes(b?.type)) : x;
+    const at = { draft: 'AI 초안', extra: '추가 정보', qa: '질문에 대한 답변', dir: '작성 방향' }[k];
+    const h = look(list, at ? (place ? `${place}의 ${at}` : at) : place);
+    if (h) return h;
+  }
+  return null;
+}
+export function sensitiveIn(app) {
+  const items = (list, tail = '') => { for (const it of arr(list)) { const h = look(it, `${it?.title || '제목 없음'}${tail}`, true); if (h) return h; } return null; };
+  const { items: list, before, title, ...rest } = app;
+  return look(title, '지원서 제목') ?? items(list) ?? items(before?.items, ' (양식을 바꾸기 전 내용)') ?? look(rest, '작성 자료');
+}
+
+// ── 이 기기의 자료 → 올릴 것과 이 기기에만 둘 것
+const sampleOf = (d) => new Set(arr(d.profiles).filter((p) => isObj(p) && (p.sample === true || (d.sample === true && p.mode === '기업'))).map((p) => p.id));
+const realNotice = (k) => /^bizinfo:[A-Za-z0-9_-]{1,60}$/.test(k ?? '');
+const modeOfKey = (k) => (/^youth/.test(k ?? '') ? '청년' : '기업');
+const keepSafe = (list) => arr(list).filter((x) => !look(x, ''));
+const bare = (files, name) => (Array.isArray(files) ? files.map((f) => (isObj(f) ? { ...f, name: name(f) } : f)) : files);
+const trimItem = (it) => { if (!isObj(it)) return it; const o = { ...it }; for (const k of ['past', 'olds']) if (Array.isArray(o[k])) { o[k] = keepSafe(o[k]); if (!o[k].length) delete o[k]; } return o; };
+function trimApp(a) {
+  const o = clean(copyOf(a));
+  o.items = o.items.map(trimItem);
+  if (isObj(o.before) && Array.isArray(o.before.items)) o.before.items = o.before.items.map(trimItem);
+  for (const f of [o.form, o.before?.form]) if (isObj(f) && f.files) f.files = bare(f.files, () => FILE_NAME);
+  return o;
+}
+function trimProfile(p) {
+  const o = clean(copyOf(p));
+  for (const k of PRIVATE) delete o.info[k];
+  if (Array.isArray(o.info.keywords)) o.info.keywords = o.info.keywords.filter((w) => !hitOf(w));
+  if (isObj(o.detail)) o.detail = Object.fromEntries(Object.entries(o.detail).filter(([, v]) => !look(v, '')));
+  return o;
+}
+const hashOf = (kind, body) => finger(kind === 'scrap' ? body.save : kind === 'app' ? { ...body, rev: 0, updatedAt: 0 } : body); // 저장할 때마다 바뀌는 표는 견주지 않는다
+export const kindOf = (key) => key.slice(0, key.indexOf(':'));
+export const idOf = (key) => key.slice(key.indexOf(':') + 1);
+export const hashBody = (key, body) => (body ? hashOf(kindOf(key), body) : null);
+const scrapKey = (k, pid) => `scrap:${k}|${pid ?? ''}`;
+
+/** → { up: Map(key → { hash, body }), held: Map(key → { why, where?, line? }) } */
+export function collect(d) {
+  const up = new Map(), held = new Map(), sample = sampleOf(d);
+  const add = (key, body) => { const kind = kindOf(key); if (new TextEncoder().encode(JSON.stringify(body)).length > MAX_BODY) held.set(key, { why: 'big' }); else up.set(key, { hash: hashOf(kind, body), body }); };
+  for (const p of arr(d.profiles)) {
+    if (!isObj(p) || typeof p.id !== 'string' || !p.id || !isObj(p.info)) continue;
+    const key = `profile:${p.id}`;
+    if (sample.has(p.id)) held.set(key, { why: 'sample' });
+    else if (!UP_MODES.includes(p.mode)) held.set(key, { why: 'youth' });
+    else { const body = trimProfile(p), h = hitOf(JSON.stringify([body.info, body.nameNo])) ?? look(body.info, '프로필'); if (h) held.set(key, { where: '프로필', ...h }); else add(key, body); }
+  }
+  for (const a of arr(d.apps)) {
+    if (!isApp(a)) continue;
+    const key = `app:${a.id}`;
+    if (!UP_MODES.includes(a.mode)) held.set(key, { why: 'youth' });
+    else if (a.demoId || sample.has(a.profileId) || !realNotice(a.noticeKey)) held.set(key, { why: 'sample' });
+    else { const body = trimApp(a), h = sensitiveIn(body); if (h) held.set(key, h); else add(key, body); }
+  }
+  for (const x of arr(d.scraps)) {
+    if (!isObj(x) || typeof x.noticeKey !== 'string' || !Array.isArray(x.saves)) continue;
+    for (const s of x.saves) {
+      if (!isObj(s)) continue;
+      const key = scrapKey(x.noticeKey, s.profileId ?? (s.demoId ? `demo:${s.demoId}` : null));
+      if (!UP_MODES.includes(modeOfKey(x.noticeKey))) held.set(key, { why: 'youth' });
+      else if (s.demoId || sample.has(s.profileId) || !realNotice(x.noticeKey)) held.set(key, { why: 'sample' });
+      else add(key, clean(copyOf({ noticeKey: x.noticeKey, save: s, ...(isObj(x.notice) ? { notice: x.notice } : {}) })));
+    }
+  }
+  return { up, held };
+}
+
+// ── 서버에서 온 내용이 쓸 수 있는 모양인지
+export function okBody(key, b) {
+  const id = idOf(key);
+  if (!isObj(b)) return false;
+  if (kindOf(key) === 'profile') return b.id === id && UP_MODES.includes(b.mode) && isObj(b.info);
+  if (kindOf(key) === 'app') return b.id === id && isApp(b);
+  return kindOf(key) === 'scrap' && isObj(b.save) && scrapKey(b.noticeKey, b.save.profileId) === key;
+}
+// ── 이 기기의 저장본(d)에 넣기·빼기. 이 기기에만 있는 민감한 정보와 파일 이름은 그대로 둔다
+export function putBody(d, key, body) {
+  const b = copyOf(body), id = idOf(key);
+  if (kindOf(key) === 'scrap') {
+    let x = arr(d.scraps).find((v) => v?.noticeKey === b.noticeKey && Array.isArray(v.saves));
+    if (!x) { x = { noticeKey: b.noticeKey, saves: [], ...(b.notice ? { notice: b.notice } : {}) }; d.scraps.push(x); } else if (b.notice) x.notice ??= b.notice;
+    const i = x.saves.findIndex((s) => scrapKey(b.noticeKey, s?.profileId) === key && !s?.demoId);
+    if (i < 0) x.saves.push(b.save); else x.saves[i] = b.save;
+    return;
+  }
+  const box = kindOf(key) === 'app' ? 'apps' : 'profiles'; if (!Array.isArray(d[box])) d[box] = [];
+  const i = d[box].findIndex((x) => x?.id === id), was = i < 0 ? null : d[box][i];
+  if (box === 'profiles') {
+    // 여부를 모르는 기기에서는 '아니오'가 아니라 null(모름)로 둔다. 판정은 '확인 필요'가 된다
+    b.info.disabledOwned = typeof was?.info?.disabledOwned === 'boolean' ? was.info.disabledOwned : null;
+    const words = arr(was?.info?.keywords).filter((w) => hitOf(w)); if (words.length) b.info.keywords = [...arr(b.info.keywords), ...words];
+    const mine = Object.entries(isObj(was?.detail) ? was.detail : {}).filter(([, v]) => look(v, '')); if (mine.length) b.detail = { ...b.detail, ...Object.fromEntries(mine) };
+  } else if (was) {
+    const files = [...arr(was.form?.files), ...arr(was.before?.form?.files)].filter((f) => f?.name && f.name !== FILE_NAME);
+    for (const f of [b.form, b.before?.form]) if (isObj(f) && f.files) f.files = bare(f.files, (x) => files.find((y) => y.hash && y.hash === x.hash)?.name ?? x.name);
+    for (const it of b.items) { const old = arr(was.items).find((x) => x.id === it.id); for (const k of ['past', 'olds']) { const mine = arr(old?.[k]).filter((x) => look(x, '')); if (mine.length) it[k] = [...arr(it[k]), ...mine]; } }
+  }
+  if (i < 0) d[box].push(b); else d[box][i] = b;
+}
+export function dropKey(d, key) {
+  const id = idOf(key);
+  if (kindOf(key) === 'scrap') {
+    for (const x of arr(d.scraps)) if (Array.isArray(x?.saves)) x.saves = x.saves.filter((s) => s?.demoId || scrapKey(x.noticeKey, s?.profileId) !== key);
+    d.scraps = arr(d.scraps).filter((x) => !(Array.isArray(x?.saves) && !x.saves.length)); return;
+  }
+  const box = kindOf(key) === 'app' ? 'apps' : 'profiles';
+  d[box] = arr(d[box]).filter((x) => x?.id !== id);
+  if (box === 'apps' && Array.isArray(d.reviews)) d.reviews = d.reviews.filter((r) => r?.appId !== id);
+}
+
+// ── 할 일 정하기
+// up·held: 이 기기의 지금 내용(collect). base: 마지막으로 서버와 같았던 때 { key: { ver, hash, gone? } }. rows: 서버의 지금 목록 { key: { ver, deleted, at, body? } }
+// → { need[](내용을 받아 와야 함), push[{ key, ver|null, body|null }], pull[{ key, was, body|null, ver }], clash{ key: { ver, body, at, gone? } }, base{ 고칠 것 } }
+//   서버의 저장 번호(ver)가 내가 아는 번호와 다르면 절대로 덮어쓰지 않는다
+export function plan({ up, held, base, rows }) {
+  const out = { need: [], push: [], pull: [], clash: {}, base: {}, forget: [] };
+  for (const key of new Set([...up.keys(), ...Object.keys(base), ...Object.keys(rows)])) {
+    if (held.has(key)) continue; // 이 기기에만 두는 동안에는 서버의 것도 건드리지 않는다
+    const l = up.get(key), b = base[key], r = rows[key], scrap = kindOf(key) === 'scrap';
+    if (!r) { if (l) out.push.push({ key, ver: null, body: l.body, hash: l.hash }); else if (b) out.forget.push(key); continue; }
+    if (b && b.ver === r.ver) {
+      if (l && l.hash !== b.hash) out.push.push({ key, ver: r.ver, body: l.body, hash: l.hash });
+      else if (!l && !b.gone) out.push.push({ key, ver: r.ver, body: null, hash: null });
+      continue;
+    }
+    if (r.deleted) {
+      if (!l) out.base[key] = { ver: r.ver, gone: true };
+      else if (scrap ? !(Date.parse(l.body.save.savedAt) > Date.parse(r.at)) : b && !b.gone && l.hash === b.hash) out.pull.push({ key, was: l.hash, body: null, ver: r.ver });
+      else if (scrap) out.push.push({ key, ver: r.ver, body: l.body, hash: l.hash }); // 지운 뒤에 다시 스크랩함
+      else out.clash[key] = { ver: r.ver, body: null, at: r.at };
+      continue;
+    }
+    if (r.body === undefined) { out.need.push(key); continue; }
+    const rh = hashBody(key, r.body);
+    if (l && l.hash === rh) out.base[key] = { ver: r.ver, hash: rh };
+    else if (!l && b && !b.gone) { if (scrap) out.push.push({ key, ver: r.ver, body: null, hash: null }); else out.clash[key] = { ver: r.ver, body: r.body, at: r.at, gone: true }; }
+    else if (!l || scrap || (b && l.hash === b.hash)) out.pull.push({ key, was: l?.hash ?? null, body: r.body, ver: r.ver });
+    else out.clash[key] = { ver: r.ver, body: r.body, at: r.at };
+  }
+  return out;
+}
+/** 아직 계정에 저장되지 않은 것의 이름표 */
+export const waiting = ({ up, held }, base) => [...[...up].filter(([k, x]) => base[k]?.gone || base[k]?.hash !== x.hash).map(([k]) => k), ...Object.keys(base).filter((k) => !base[k].gone && !up.has(k) && !held.has(k))];
+
+// ── 세기와 비회원 자료 옮기기
+const NAMES = { profile: '기업 프로필', scrap: '스크랩', app: '지원서' };
+export const countKeys = (keys) => { const n = { profile: 0, scrap: 0, app: 0 }; for (const k of keys) n[kindOf(k)]++; return n; };
+export const sayCount = (n) => Object.entries(NAMES).filter(([k]) => n[k]).map(([k, t]) => `${t} ${n[k]}개`).join(' · ');
+export function countLocal(d) { // 이 기기에만 남는 것
+  const { held } = collect(d), of = (why, kind) => [...held].filter(([k, h]) => why.includes(h.why) && (!kind || kindOf(k) === kind)).length;
+  return { sens: of(['sens', 'rrn', 'big']), youthProfile: of(['youth'], 'profile'), youthApp: of(['youth'], 'app'), youthScrap: of(['youth'], 'scrap'), sample: of(['sample']), checks: arr(d.checks).filter((x) => x?.done === true).length, reviews: arr(d.reviews).length,
+    disabled: arr(d.profiles).filter((p) => p?.mode === '기업' && p.sample !== true && d.sample !== true && typeof p.info?.disabledOwned === 'boolean').length };
+}
+/** 비회원 자료(g)에서 이 기기에만 두는 것을 회원 칸(d)에 옮겨 적는다. 이미 있는 것은 건드리지 않는다 */
+export function bringLocal(d, g) {
+  const { held } = collect(g);
+  for (const box of ['profiles', 'apps']) for (const x of arr(g[box])) if (held.has(`${box === 'apps' ? 'app' : 'profile'}:${x?.id}`) && !arr(d[box]).some((y) => y?.id === x.id)) (d[box] ??= []).push(copyOf(x));
+  for (const r of arr(g.reviews)) if (isObj(r) && !arr(d.reviews).some((y) => y?.id === r.id)) (d.reviews ??= []).push(copyOf(r));
+  for (const c of arr(g.checks)) if (!arr(d.checks).some((y) => finger(y) === finger(c))) d.checks.push(copyOf(c));
+  for (const x of arr(g.scraps)) for (const s of arr(x?.saves)) {
+    if (!held.has(scrapKey(x.noticeKey, s?.profileId ?? (s?.demoId ? `demo:${s.demoId}` : null)))) continue;
+    let y = d.scraps.find((v) => v?.noticeKey === x.noticeKey); if (!y) { y = { ...copyOf(x), saves: [] }; d.scraps.push(y); }
+    if (!y.saves.some((v) => finger(v) === finger(s))) y.saves.push(copyOf(s));
+  }
+  for (const p of arr(g.profiles)) { const q = arr(d.profiles).find((y) => y?.id === p?.id); if (q && q.info?.disabledOwned === null && typeof p.info?.disabledOwned === 'boolean') q.info.disabledOwned = p.info.disabledOwned; }
+}
