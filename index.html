@@ -229,6 +229,7 @@
   .row .top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
   .row h3 { margin: 6px 0 2px; font-size: var(--fs-m); font-weight: 700; line-height: 1.45; color: #1d2433; }
   .row .why { margin: 0; font-size: var(--fs-s); color: var(--muted); }
+  .row h3.two { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; } /* 청년 카드 제목: 두 줄 넘으면 … */
   .row.unfit h3 { color: #4B5363; font-weight: 600; }
   .due { font-size: var(--fs-s); color: var(--muted); font-weight: 600; white-space: nowrap; }
   .due.urgent { color: var(--red); font-weight: 800; }
@@ -1123,9 +1124,9 @@
     <div class="set-inner">
       <p class="privacy" style="margin:0"><span data-sy="set">프로필·관심 공고·점검표 체크·지원서는 이 브라우저에만 저장되며 어디로도 보내지 않습니다. 바뀔 때마다 자동으로 저장합니다.</span><br><span id="dataStatus"></span><br><span id="dataSize"></span></p>
       <div class="set-item" id="sySet" hidden></div>
-      <div class="set-item" data-biz>
+      <div class="set-item">
         <b>샘플 데이터 넣기</b>
-        <span class="hint">가상 기업 프로필 1개, 관심 공고 2개, 점검표 일부 체크를 한 번에 더하고 결과 화면으로 갑니다. 이미 등록한 프로필과 기록은 지우지 않습니다. (가상 데이터)</span>
+        <span class="hint" id="sampleHint">가상 기업 프로필 1개, 관심 공고 2개, 점검표 일부 체크를 한 번에 더하고 결과 화면으로 갑니다. 이미 등록한 프로필과 기록은 지우지 않습니다. (가상 데이터)</span>
         <button type="button" class="btn ghost" id="btnSample">샘플 데이터 넣기</button>
       </div>
       <div class="set-item" data-biz>
@@ -1226,10 +1227,10 @@
   window.gonggoUp = function () { up = true; $('boot').hidden = true; try { sessionStorage.removeItem(KEY); } catch (e) { /* 없어도 된다 */ } };
 })();
 </script>
-<script type="importmap" id="versions">{"imports":{"./account-config.js":"./account-config.js?v=c2b9fdcb07","./account-docs.js":"./account-docs.js?v=7f8c57e149","./account.js":"./account.js?v=f8fe70a039","./ai-client.js":"./ai-client.js?v=b94803f9e5","./ai-config.js":"./ai-config.js?v=682cf72c04","./ai-rules.js":"./ai-rules.js?v=cec38a5c2a","./alerts.js":"./alerts.js?v=b321d08716","./app-docx.js":"./app-docx.js?v=074ca05e9f","./apps.js":"./apps.js?v=25bbb6aead","./assist-demo.js":"./assist-demo.js?v=691ae99809","./assist-final.js":"./assist-final.js?v=e009cfe30b","./assist-live-view.js":"./assist-live-view.js?v=306d519f5c","./assist-live.js":"./assist-live.js?v=3e5d7a13d8","./assist-view.js":"./assist-view.js?v=247bba951c","./assist.js":"./assist.js?v=c466fa1e36","./changes-view.js":"./changes-view.js?v=ee381c8e70","./changes.js":"./changes.js?v=035f0447da","./form-items.js":"./form-items.js?v=5a5aa4016f","./form-read.js":"./form-read.js?v=2003bdd7a0","./form-view.js":"./form-view.js?v=7f9a7a26b1","./judge.js":"./judge.js?v=a45301466b","./notice-check.js":"./notice-check.js?v=993b4b47e3","./people.js":"./people.js?v=2992e65394","./review-ai.js":"./review-ai.js?v=88ffc4eda5","./review-demo.js":"./review-demo.js?v=b3daf95d53","./review-read.js":"./review-read.js?v=3c4271e426","./review-view.js":"./review-view.js?v=3be55fa599","./review.js":"./review.js?v=569f38bb35","./sync-rules.js":"./sync-rules.js?v=e45c492023","./sync-view.js":"./sync-view.js?v=551e14b02e","./sync.js":"./sync.js?v=cf97bd89f3"}}</script>
+<script type="importmap" id="versions">{"imports":{"./account-config.js":"./account-config.js?v=97780aff13","./account-docs.js":"./account-docs.js?v=95ec7d8475","./account.js":"./account.js?v=b0276df010","./ai-client.js":"./ai-client.js?v=a7db7c497c","./ai-config.js":"./ai-config.js?v=5e68773e21","./ai-rules.js":"./ai-rules.js?v=082cc29af7","./alerts.js":"./alerts.js?v=92f3ad6571","./app-docx.js":"./app-docx.js?v=4b25b68f71","./apps.js":"./apps.js?v=460f381e0c","./assist-demo.js":"./assist-demo.js?v=67b92ed264","./assist-final.js":"./assist-final.js?v=d3d79f571b","./assist-live-view.js":"./assist-live-view.js?v=1f4b764392","./assist-live.js":"./assist-live.js?v=4f716fa32d","./assist-view.js":"./assist-view.js?v=15201b272d","./assist.js":"./assist.js?v=9fb3634a64","./changes-view.js":"./changes-view.js?v=94b722fcfa","./changes.js":"./changes.js?v=e4e048c4ac","./form-items.js":"./form-items.js?v=a2bfba1f9a","./form-read.js":"./form-read.js?v=35d671697e","./form-view.js":"./form-view.js?v=bd0c89a1fb","./judge.js":"./judge.js?v=7066f103a7","./notice-check.js":"./notice-check.js?v=5dedbc0f87","./people.js":"./people.js?v=44488029b2","./review-ai.js":"./review-ai.js?v=0aa3673de6","./review-demo.js":"./review-demo.js?v=bc083a8498","./review-read.js":"./review-read.js?v=c4ea257e87","./review-view.js":"./review-view.js?v=8d314c677a","./review.js":"./review.js?v=669518a52e","./sync-rules.js":"./sync-rules.js?v=bdd2b64e52","./sync-view.js":"./sync-view.js?v=baebcda163","./sync.js":"./sync.js?v=865ec1f042"}}</script>
 <script type="module">
 import { judgeAll } from './judge.js';
-import { judgePeople, STATUSES, SCHOOLS, WORKS, INCOMES, MEDIANS, UNKNOWN, condName } from './people.js'; // 청년 판정(기업 판정과 따로)
+import { judgePeople, STATUSES, SCHOOLS, WORKS, INCOMES, MEDIANS, UNKNOWN, condName, isWide, WIDE_SIDO } from './people.js'; // 청년 판정(기업 판정과 따로)
 import { isDate, endTime, endMs, curDue, alertItems, alertOn, applyAlerts, applyAppAlerts, readAlerts, dropAlert, setAlert } from './alerts.js'; // 스크랩한 공고의 마감 계산·알림
 import { APP_STATUS, TITLE_MAX, ITEM_TITLE_MAX, LIMIT_MAX, basicOf, isBasicInfo, newItem, missingBasics, countText, readLimit, readQuestions, wholeText, FORMS, FORM_KEYS, basicItems, isApp, appsOf, findApp, statusOf, ownerOfApp, checkApps, newApp, addApp, putApp, copyItems, leaveProfile } from './apps.js'; // 지원서 양식·저장 규칙
 import { STEPS, newAssist, openAssist, canAssist, detailText, detailCount, putDetail, measure, byOf, BY_NAME, ITEM_ST, itemSrc, SRC_NAME, keepPast, pastOf, noticePieces } from './assist.js'; // AI와 함께 작성하기: 저장 규칙
@@ -2559,14 +2560,14 @@ function whyLine(r) {
 }
 
 function rowHtml(r, first = '') { // first: 먼저 보여 주는 까닭
-  const n = r.notice, person = isPeople(); // 청년 카드에는 기관·지역·대상·내용을 더 보여 준다
+  const n = r.notice, person = isPeople(); // 청년 카드: 제목은 두 줄까지, 아래에 "분야 · 지역" 한 줄
   const fav = isMine(n.id); // ★는 지금 고른 기업이 담았는지
   const low = aiLow(r);
   const lowTip = r.aiLowered ? 'AI 확인 요청 · 규칙 판정: 적합 후보' : r.condLowered ? '추가 조건 확인 요청 · 규칙 판정: 적합 후보' : '';
   return `<article class="row${r.status === '부적합' ? ' unfit' : ''}${S.selectedId === n.id ? ' selected' : ''}" role="button" tabindex="0" data-id="${esc(n.id)}" data-status="${esc(r.status)}" aria-label="${esc(r.status)}: ${esc(n.title)} — 눌러서 자세히 보기">
     <div class="main">
       <div class="top"><span class="st ${ST_CLASS[r.status]}">${esc(r.status)}</span>${dueHtml(n)}</div>
-      <h3>${esc(person ? n.title : shortTitle(n))}</h3>${person ? cardLines(n) : ''}
+      ${person ? `<h3 class="two" title="${esc(n.title)}">${esc(n.title)}</h3>${cardLines(n)}` : `<h3>${esc(shortTitle(n))}</h3>`}
       <p class="why">${low ? `<span class="ai-mark" title="${esc(lowTip)}">AI</span>` : ''}${esc(whyLine(r))}</p>${first ? `<p class="why first">${esc(first)}</p>` : ''}
     </div>
     <button type="button" class="fav" data-fav="${esc(n.id)}" aria-pressed="${fav}" aria-label="${fav ? '관심 공고에서 빼기' : '관심 공고로 담기'}" title="${fav ? '관심 공고에서 빼기' : '관심 공고로 담기'}">${fav ? '★' : '☆'}</button>
@@ -2679,7 +2680,8 @@ function renderSettings() {
   const b = $('btnSampleView');
   b.setAttribute('aria-pressed', String(S.sampleView));
   b.textContent = S.sampleView ? '켜짐 · 눌러서 실시간 공고로 돌아가기' : '예시 공고로 보기';
-  for (const el of document.querySelectorAll('[data-biz]')) el.hidden = isPeople(); // 기업 공고로만 만드는 샘플·예시 기능
+  for (const el of document.querySelectorAll('[data-biz]')) el.hidden = isPeople(); // 기업 공고로만 만드는 예시 기능
+  $('sampleHint').textContent = sampleHint();
   const more = Object.keys(MODES).filter((m) => isPeople(m) && profilesOf(S.doc, m).length).map((m) => `${m} 프로필 ${profilesOf(S.doc, m).length}개 · `).join('');
   const when = S.savedAt && Number.isFinite(Date.parse(S.savedAt)) ? hhmm(new Date(S.savedAt)) : null;
   $('dataStatus').textContent = hasUserData()
@@ -3256,7 +3258,7 @@ function setMode(m) { // 보고 있는 모드만 바꾼다(저장은 switchMode�
   footBiz ??= $('foot').innerHTML;
   $('foot').innerHTML = isPeople(m) ? `<summary>출처: <span id="footFrom">${esc(MODES[m].from)}</span> · 판정은 참고용이며 최종 판단은 원문으로 <span class="arrow">▸</span></summary>
     <p>판정은 공고에 적힌 조건과 입력한 프로필을 규칙으로 견준 결과입니다. 신청 자격이나 선정 여부를 보장하지 않습니다. 최종 판단은 반드시 원문을 보고 하세요.</p>
-    <p>실제 공고가 연결되기 전에는 '가상 공고'라고 표시된 예시를 보여 줍니다. 예시의 기관·금액·조건은 모두 지어낸 것입니다.</p>` : footBiz;
+    <p id="footVirtual" hidden>실제 공고가 연결되기 전에는 '가상 공고'라고 표시된 예시를 보여 줍니다. 예시의 기관·금액·조건은 모두 지어낸 것입니다.</p>` : footBiz;
 }
 async function switchMode(m) {
   if (m === S.mode || !Object.hasOwn(MODES, m)) return;
@@ -3443,6 +3445,7 @@ const personShort = (p) => [p.region.name, p.age != null ? `만 ${p.age}세` : n
 // ── 그리기
 function renderPeopleHeader() {
   $('footFrom').textContent = S.notices?.virtual ? '가상 공고(기능 확인용 예시)' : MODES[S.mode].from;
+  if ($('footVirtual')) $('footVirtual').hidden = S.notices?.virtual !== true; // 실제 공고일 때는 가상 공고 안내를 숨긴다
   const n = S.notices, bits = [], when = kstLabel(n?.updatedAt);
   if (n?.virtual) bits.push(`<span>실제 공고 연결 전</span><span class="warn" title="${esc(n['안내'] ?? '')}">⚠ 가상 공고 · 실제로 있는 정책이 아닙니다</span>`);
   else if (n) {
@@ -3450,10 +3453,48 @@ function renderPeopleHeader() {
     const t = Date.parse(n.updatedAt);
     if (Number.isFinite(t) && Date.now() - t > 72 * 3600 * 1000) bits.push('<span class="warn">⚠ 3일 넘게 갱신 안 됨 · 마감·내용이 바뀌었을 수 있음</span>');
   } else bits.push(`<span>${S.loadFailed ? '공고를 읽지 못했습니다' : '공고를 불러오는 중…'}</span>`);
+  // 샘플 프로필을 보는 중: 사람만 가상이고 공고는 실제라는 것을 함께 적는다
+  if (S.companyId === 'my' && myProfile(S.doc)?.sample === true) bits.push(`<span class="md v">샘플 · 가상 데이터</span><span>${n && !n.virtual ? '프로필(사람)만 지어낸 정보 · 공고는 실제 공고' : '프로필(사람)은 지어낸 정보'}</span>`);
   $('basis').innerHTML = bits.join('');
 }
+// 청년 카드는 기업 카드처럼 간결하게: "분야 · 지역" 한 줄만. 기관·대상·내용은 상세 화면에서 본다
+const Y_FIELD = { 일자리: '일자리', 주거: '주거', '교육･직업훈련': '교육', '참여･기반': '참여' };
+function fieldWord(n) { // 대표 분야 한 단어(일자리·주거·교육·금융·복지·참여). 'A,A'처럼 겹친 말은 하나로
+  const [big = '', mid = ''] = String(n?.field ?? '').split(' · ');
+  const first = big.split(',').map((x) => x.trim()).find(Boolean) ?? '';
+  if (!first) return '';
+  if (Y_FIELD[first]) return Y_FIELD[first];
+  if (/금융|복지|문화/.test(first)) return /금융/.test(mid) ? '금융' : '복지';
+  return first.split(/[･·\s]/)[0];
+}
+function placeShort(code, name) { // 한 곳의 짧은 이름: 경기 / 수원 / 서울 중구
+  const c = String(code), s = S.regions?.sido.find((x) => x.code === c.slice(0, 2));
+  if (s && c.length === 2) return s.short;
+  const sg = s?.items.find((x) => x.code === c);
+  if (sg) return /[시군]$/.test(sg.name) && sg.name.length > 2 ? sg.name.slice(0, -1) : `${s.short} ${sg.name}`;
+  const up = s?.items.find((x) => x.gu?.some((g) => g.code === c));
+  if (up) return `${up.name.replace(/시$/, '')} ${up.gu.find((g) => g.code === c).name}`;
+  return String(name ?? '').trim().split(/\s+/).pop() || '';
+}
+function regionShort(n) {
+  const rg = n?.region ?? {}, codes = rg.codes ?? [];
+  if (rg.scope === '전국') return '전국';
+  if (isWide(rg)) return '전국(원문 확인)'; // 시·도 거의 전부가 적혀 있다
+  if (rg.scope !== '지역' || !codes.length) return '지역 확인 필요';
+  const first = placeShort(codes[0], rg.names?.[0]) || '지역 확인 필요';
+  return codes.length > 1 ? `${first} 외 ${codes.length - 1}곳` : first;
+}
+function regionTextShort(t) { // 스크랩할 때 저장해 둔 지역 글('서울특별시, 부산광역시 외 21곳')을 짧게
+  const s = String(t ?? '').trim(), more = +(s.match(/ 외 (\d+)곳$/)?.[1] ?? 0), names = s.replace(/ 외 \d+곳$/, '').split(/,\s*/).filter(Boolean);
+  if (!names.length) return '';
+  if (names.length + more >= WIDE_SIDO && names.every((x) => !/\s/.test(x))) return '전국(원문 확인)';
+  const [sd, sg] = names[0].split(/\s+/), sido = S.regions?.sido.find((x) => x.name === sd);
+  const first = sido && !sg ? sido.short : sido && sg ? placeShort(sido.items.find((x) => x.name === sg)?.code ?? '', names[0]) : names[0];
+  return names.length + more > 1 ? `${first} 외 ${names.length + more - 1}곳` : first;
+}
+const metaLine = (n) => [fieldWord(n), regionShort(n)].filter(Boolean).join(' · ');
 function cardLines(n) {
-  return `<p class="why">${esc([n.agency, regionName(n), n.field].filter(Boolean).join(' · '))}</p>${n.target ? `<p class="why">대상: ${esc(clip(n.target, 60))}</p>` : ''}${n.support ? `<p class="why">내용: ${esc(clip(n.support, 60))}</p>` : ''}`;
+  return `<p class="why">${esc(metaLine(n))}</p>`;
 }
 function openPersonDetail(r) {
   const n = r.notice, virtual = S.notices.virtual === true;
@@ -3981,8 +4022,9 @@ function scrapCard(v) {
   return `<article class="row" role="button" tabindex="0" data-scrap="${esc(v.id)}" aria-label="${esc(v.title)} — 눌러서 자세히 보기">
     <div class="main">
       <div class="top"><span class="md">${esc(v.mode)}</span>${v.virtual ? '<span class="md v">가상 공고</span>' : ''}${dueLabel(v)}</div>
-      <h3>${esc(v.title)}</h3>
-      <p class="why">${esc([v.agency || '기관 정보 없음', v.region, v.field || '분야 정보 없음'].filter(Boolean).join(' · '))}</p>
+      ${isPeople(v.mode) ? `<h3 class="two" title="${esc(v.title)}">${esc(v.title)}</h3>
+      <p class="why">${esc([fieldWord({ field: v.field }), v.n ? regionShort(v.n) : regionTextShort(v.region)].filter(Boolean).join(' · ') || '분야·지역 정보 없음')}</p>` : `<h3>${esc(v.title)}</h3>
+      <p class="why">${esc([v.agency || '기관 정보 없음', v.region, v.field || '분야 정보 없음'].filter(Boolean).join(' · '))}</p>`}
       <p class="why">신청기간: ${esc(clip(period, 80))}</p>
       <p class="why who">저장 프로필: ${esc(v.names.join(', '))}</p>${SF.sort === 'mod' && v.modAt ? `
       <p class="why">수정 확인: ${esc(longDay(kstDay(v.modAt)))}</p>` : ''}${v.notes.map((t) => `
@@ -4386,7 +4428,7 @@ function drawPick() {
   const has = (id) => appsOf(S.doc).filter((a) => appId(a) === id && ownerOfApp(a) === owner).length;
   show(list.slice(0, PK.max).map((x) => `<article class="row" role="button" tabindex="0" data-pk="${esc(x.id)}" aria-label="${esc(x.n.title)} — 이 공고로 지원서 작성">
     <div class="main"><div class="top"><span class="st ${ST_CLASS[x.status]}">${esc(x.status)}</span>${x.due}${has(x.id) ? `<span class="md">쓴 지원서 ${has(x.id)}개</span>` : ''}</div>
-      <h3>${esc(x.n.title)}</h3><p class="why">${esc([x.n.agency, regionName(x.n), x.n.field].filter(Boolean).join(' · '))}</p><p class="why">${esc(x.why)}</p></div>
+      ${isPeople(mode) ? `<h3 class="two" title="${esc(x.n.title)}">${esc(x.n.title)}</h3>${cardLines(x.n)}` : `<h3>${esc(x.n.title)}</h3><p class="why">${esc([x.n.agency, regionName(x.n), x.n.field].filter(Boolean).join(' · '))}</p>`}<p class="why">${esc(x.why)}</p></div>
     <span class="lnk" aria-hidden="true">작성하기</span></article>`).join('') + (list.length > PK.max ? `<div class="empty"><button type="button" class="btn ghost" data-pk-more>공고 더 보기 (${list.length - PK.max}건 남음)</button></div>` : ''), basis);
 }
 async function pickNotice(id) {
@@ -5102,14 +5144,26 @@ const CANCEL = { id: 'cancel', label: '취소' };
 const SAMPLE_COMPANY = { name: '(가상) 샘플 성남AI솔루션', sido: '경기', sigungu: '성남', foundedYear: 2023, stage: '초기', industry: '소프트웨어·인공지능 서비스',
   keywords: ['인공지능', 'AI', '소프트웨어', '플랫폼'], revenue: 1.5, employees: 4, ceoAge: 33, disabledOwned: false, restart: false, virtual: true };
 const SAMPLE_CHECKS = ['신청 자격(지역·업력·나이·업종)을 원문 공고문에서 다시 확인', '원문 첨부에서 사업계획서 양식을 내려받아 그 목차 순서에 맞추기'];
+// 설정 화면의 설명: 모드마다 넣는 샘플이 다르다
+function sampleHint() {
+  return isPeople()
+    ? '가상 청년 프로필 1개를 더하고, 그 프로필 기준으로 실제 청년 공고 2개를 관심 공고로 담은 뒤 결과 화면으로 갑니다. 사람 정보만 지어낸 것이고 공고는 온통청년 실제 공고입니다. 이미 등록한 프로필과 기록은 지우지 않습니다.'
+    : '가상 기업 프로필 1개, 관심 공고 2개, 점검표 일부 체크를 한 번에 더하고 결과 화면으로 갑니다. 이미 등록한 프로필과 기록은 지우지 않습니다. (가상 데이터)';
+}
+let sampleBusy = false; // 두 번 눌러도 한 번만 넣는다
 $('btnSample').addEventListener('click', async () => {
-  if (hasUserData() && await ask('샘플 데이터 넣기', '가상의 샘플 기업 프로필과 관심 공고·점검표 체크를 더합니다.\n지금 등록한 기업 프로필과 기록은 지우지 않습니다.',
+  if (sampleBusy) return;
+  sampleBusy = true;
+  try { await (isPeople() ? addSamplePerson() : addSampleCompany()); } finally { sampleBusy = false; }
+});
+async function addSampleCompany() {
+  if (hasUserData() && await ask('기업 샘플 데이터 넣기', '가상의 샘플 기업 프로필과 관심 공고·점검표 체크를 더합니다.\n지금 등록한 프로필과 기록은 지우지 않습니다.',
     [{ id: 'ok', label: '샘플 더하기', cls: 'primary' }, CANCEL]) !== 'ok') return;
   if (!await leaveForm('계속')) return;
   const prev = [S.companyId, S.profileId];
   const cur = readDoc();
   const doc = cur.state === 'ok' ? cur.doc : S.doc;
-  const old = profilesOf(doc).find((p) => p.sample === true || doc.sample === true); // 전에 넣은 샘플이 있으면 그것을 다시 쓴다
+  const old = profilesOf(doc, '기업').find((p) => p.sample === true || doc.sample === true); // 전에 넣은 기업 샘플이 있으면 그것을 다시 쓴다(청년 샘플은 건드리지 않는다)
   const pid = old?.id ?? newId('p:');
   S.my = fromStored(SAMPLE_COMPANY); S.companyId = 'my'; S.profileId = pid;
   // 관심 공고 2개: 샘플 회사 기준 '적합 후보' → '확인 필요' 순으로 위에서 2개
@@ -5138,7 +5192,58 @@ $('btnSample').addEventListener('click', async () => {
   render();
   $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
   if (S.persisted) toast(picks.length === 2 ? '샘플(가상 데이터)을 넣었습니다. ★ 관심 공고 2개, 점검표 체크 3개.' : `샘플 회사를 넣었습니다. 살펴볼 공고가 ${picks.length}개뿐이라 관심 공고는 ${picks.length}개만 담았습니다.`);
-});
+}
+
+// 청년 샘플: 사람은 지어낸 정보, 공고는 실제 청년 공고. 판정 규칙(people.js)은 그대로 쓴다
+const SAMPLE_PERSON = { name: '(가상) 샘플 청년', age: 26, status: ['구직자', '미취업자'], school: '대학교', work: '해당 없음',
+  income: 'i0', members: 1, median: 'm50', home: '월세', house: 'yes', indep: 'yes', interests: ['취업', '주거'] }; // 대학 졸업 뒤 소득 없는 1인 가구 구직자
+async function addSamplePerson() {
+  const m = S.mode;
+  if (hasUserData() && await ask(`${m} 샘플 데이터 넣기`, `가상의 샘플 ${m} 프로필 1개와 관심 공고를 더합니다.\n사람 정보만 지어낸 것이고, 관심 공고는 온통청년의 실제 공고에서 고릅니다.\n지금 등록한 프로필과 기록은 지우지 않습니다.`,
+    [{ id: 'ok', label: '샘플 더하기', cls: 'primary' }, CANCEL]) !== 'ok') return;
+  if (!await leaveForm('계속')) return;
+  await loadRegions();
+  const sido = S.regions?.sido.find((x) => x.name.startsWith('경기')), city = sido?.items.find((x) => x.name.startsWith('수원'));
+  const info = sido && city ? personFrom({ ...SAMPLE_PERSON, region: { sido: sido.code, sigungu: city.code, name: `${sido.name} ${city.name}` } }, m) : null;
+  if (S.mode !== m) return;
+  if (!info) { toast('지역 목록을 읽지 못해 샘플 프로필을 넣지 못했습니다. 잠시 뒤 다시 눌러 주세요.', true); return; }
+  if (!S.notices?.items?.length) await refresh();
+  if (S.mode !== m) return;
+  // 관심 공고 2개: 샘플 기준 '적합 후보' → '확인 필요' 순. 마감된 공고와 가상 공고는 고르지 않는다
+  const today = kstToday(), real = !!S.notices?.items?.length && S.notices.virtual !== true;
+  let picks = [];
+  if (real) {
+    try {
+      const res = judgePeople(S.notices.items, info, { today, regions: S.regions })
+        .filter((r) => r.notice.scheduleState !== '마감' && !(r.notice.applyEnd && r.notice.applyEnd < today))
+        .sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status) || b.score - a.score);
+      picks = [...res.filter((r) => r.status === '적합 후보'), ...res.filter((r) => r.status === '확인 필요')].slice(0, 2).map((r) => r.notice.id);
+    } catch { picks = []; }
+  }
+  const cur = readDoc(), doc = cur.state === 'ok' ? cur.doc : S.doc;
+  const pid = profilesOf(doc, m).find((p) => p.sample === true)?.id ?? newId('p:'); // 전에 넣은 이 모드의 샘플을 다시 쓴다(기업 샘플은 건드리지 않는다)
+  const now = new Date().toISOString(), asOf = S.notices?.updatedAt;
+  const ok = saveSafe((d) => {
+    let p = profilesOf(d, m).find((x) => x.id === pid);
+    if (!p) { p = { id: pid, mode: m, order: Math.max(0, ...profilesOf(d, m).map((x) => Number(x.order) || 0)) + 1 }; d.profiles.push(p); }
+    Object.assign(p, { info: copyOf(info), sample: true });
+    setActive(d, m, 'my', pid);
+    for (const id of picks) { const n = noticeOf(id); if (n) putScrap(d, id, true, noticeInfo(n, asOf), { mode: m, profileId: pid, savedAt: now }); }
+  });
+  if (!ok) { toast(FAIL_MSG, true); return; }
+  S.companyId = 'my'; S.profileId = pid; syncUser();
+  S.formOpen = false;
+  S.tab = 'fit'; S.narrow = 'all';
+  S.selectedId = picks[0] ?? null;
+  if (S.selectedId) store(LS.notice, S.selectedId);
+  showView('find', true);
+  render();
+  $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (!S.persisted) return;
+  if (!real) toast(`샘플 ${m} 프로필을 넣었습니다. 실제 공고를 읽지 못해 관심 공고는 담지 않았습니다. 잠시 뒤 다시 눌러 주세요.`, true);
+  else if (picks.length === 2) toast(`샘플(가상 ${m})을 넣었습니다. ★ 실제 공고 2개를 관심 공고로 담았습니다.`);
+  else toast(`샘플(가상 ${m})을 넣었습니다. 담을 만한 공고가 ${picks.length}개뿐이라 관심 공고는 ${picks.length}개만 담았습니다.`);
+}
 
 // ───────── 예시 공고로 보기 (발표장 인터넷 문제 대비: 화면에 넣어 둔 공고 사용)
 $('btnSampleView').addEventListener('click', async () => {

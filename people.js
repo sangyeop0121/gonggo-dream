@@ -154,9 +154,39 @@ export function inRegion(codes, me, regions) {
   return NO;
 }
 
+// 지역 값이 거의 전국인지: 시·도 16곳 중 15곳 이상이 들어 있으면 지역을 가려 적은 것으로 보기 어렵다
+export const WIDE_SIDO = 15;
+export const sidoCount = (r) => new Set((r?.codes ?? []).map((c) => String(c).slice(0, 2))).size;
+export const isWide = (r) => r?.scope === '지역' && sidoCount(r) >= WIDE_SIDO;
+
+// 운영 기관 이름에서 지역을 찾는다(예: '경상북도 의성군 관광복지국' → 의성군). 중앙부처·공공기관이면 null
+// 시·도는 정식 이름(개편 전 이름 포함)으로만 찾는다. '대구테크노파크'처럼 줄인 이름은 단정하지 않는다
+const OLD_SIDO = { 강원도: '51', 전라북도: '52', 전라남도: '12', 광주광역시: '12' };
+export function agencyRegion(agency, regions) {
+  const s = String(agency ?? '').replace(/^\s*(\((재|사)\)|재단법인|사단법인)\s*/, '').trim();
+  if (!s || !regions?.sido) return null;
+  const sido = regions.sido.find((x) => s.startsWith(x.name)) ?? regions.sido.find((x) => x.code === Object.entries(OLD_SIDO).find(([k]) => s.startsWith(k))?.[1]);
+  if (!sido) return null;
+  const head = [sido.name, ...Object.keys(OLD_SIDO).filter((k) => OLD_SIDO[k] === sido.code)].find((k) => s.startsWith(k));
+  const word = s.slice(head.length).trim().split(/\s+/)[0] ?? '';
+  const sg = word ? sido.items.find((x) => x.name === word) : null;
+  if (!sg) return { code: sido.code, name: sido.name };
+  const twin = regions.sido.some((x) => x !== sido && x.items.some((y) => y.name === sg.name)); // 중구·북구처럼 이름이 같은 곳이 있으면 시·도를 붙인다
+  return { code: sg.code, name: twin ? `${sido.short ?? sido.name} ${sg.name}` : sg.name };
+}
+
 function judgeRegion(n, p, add, regions) {
   const r = n.region ?? {}, me = p.region;
   const names = (r.names ?? []).slice(0, 3).join(', ') + ((r.names?.length ?? 0) > 3 ? ` 외 ${r.names.length - 3}곳` : '');
+  // 지역 값은 전국(또는 거의 전국)인데 운영 기관이 한 지역이면, 그 지역에 살지 않는 사람은 '확인 필요'로 둔다(부적합으로 하지 않는다)
+  // 원래 '적합'이 나올 때만 낮춘다(원래 부적합이면 그대로 둔다)
+  if (r.scope === '전국' || (isWide(r) && me?.sido && inRegion(r.codes, me, regions) === YES && (r.basis ?? '거주') === '거주')) {
+    const ag = agencyRegion(n.agency, regions);
+    if (ag && (!me?.sido || inRegion([ag.code], me, regions) !== YES)) {
+      const say = `${ag.name}에서 하는 사업이에요. 다른 지역 사람도 되는지 원문에서 확인하세요`;
+      return add('확인 필요', `${say}(공고 지역 표시: ${r.scope === '전국' ? '전국' : `시·도 ${sidoCount(r)}곳`}, 운영 기관: ${n.agency})`, { short: say });
+    }
+  }
   if (r.scope === '전국') return add('적합', '전국 대상 공고입니다', { label: '전국' });
   if (r.scope !== '지역' || !r.codes?.length) return add('확인 필요', `지원 대상 지역을 확인하지 못했습니다${names ? `(공고 표시: ${names})` : ''}`, { short: '지원 대상 지역을 원문에서 확인하세요' });
   if (!me?.sido) return add('확인 필요', `${names} 대상 공고입니다. 거주지역이 입력되지 않았습니다`, { short: '거주지역을 넣으면 판단할 수 있어요' });

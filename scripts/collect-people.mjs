@@ -137,11 +137,12 @@ export function youthItem(r, { today, regions }) {
   if (!no || !title) return null;
   if (str(r.plcyAprvSttsCd) && str(r.plcyAprvSttsCd) !== '0044002') return null; // 승인되지 않은 글
   const conds = [], more = (t, level = 'req') => { if (t) conds.push({ k: 'text', level, text: t }); };
-  // 나이. '제한여부' 값과 나이가 서로 어긋나면 단정하지 않는다
+  // 나이. 온통청년 상세 화면은 sprtTrgtAgeLmtYn이 'Y'이면 '제한없음', 아니면 '만 최소~최대세'로 보여 준다(2026-12-24 확인).
+  // '제한없음'인데 나이가 적혀 있거나, 최대 나이가 15세 미만(자녀 나이로 보임)이면 단정하지 않는다
   const [lo, hi] = [num(r.sprtTrgtMinAge) || null, num(r.sprtTrgtMaxAge) || null], lmt = str(r.sprtTrgtAgeLmtYn).toUpperCase();
   const real = compact({ min: lo, max: hi && hi < 99 ? hi : null });
-  if (Object.keys(real).length) conds.push({ k: 'age', level: lmt === 'N' ? 'unsure' : 'req', ...real });
-  else if (lmt === 'Y') more('나이 제한이 있다고 표시됨(나이는 원문 확인)');
+  if (Object.keys(real).length) conds.push({ k: 'age', level: lmt === 'Y' || (real.max != null && real.max < 15) ? 'unsure' : 'req', ...real });
+  else if (lmt === 'N') more('나이 제한이 있다고 표시됨(나이는 원문 확인)');
   conds.push(...choice(r.jobCd, JOB, '0013010', '취업요건'));
   const sc = codes(r.schoolCd);
   if (sc.length && !sc.includes('0049010')) {
@@ -153,19 +154,24 @@ export function youthItem(r, { today, regions }) {
   conds.push(...choice(r.sBizCd ?? r.sbizCd, SPECIAL, '0014010', '특화요건'));
   if (str(r.mrgSttsCd) === '0055001') more('기혼');
   if (str(r.mrgSttsCd) === '0055002') more('미혼');
-  // 소득. 금액의 단위가 문서에 없어 숫자로 판정하지 않는다
+  // 소득. 온통청년 상세 화면은 연소득(0043002) 금액을 '만원'으로 보여 준다(2026-12-24 확인).
+  // 개인 소득인지 가구 소득인지 알 수 없어 숫자로 판정하지 않는다
   const earn = line(r.earnEtcCn, 160), md = earn.match(/^(?:가구\s*)?(?:기준\s*)?중위\s*소득\s*(\d{2,3})\s*%\s*이하$/);
+  const [emin, emax] = [num(r.earnMinAmt), num(r.earnMaxAmt)];
   if (md) conds.push({ k: 'median', level: 'req', max: Number(md[1]) });
-  else if (str(r.earnCndSeCd) === '0043002' && (num(r.earnMinAmt) || num(r.earnMaxAmt))) more(`연소득 기준 있음(${[r.earnMinAmt, r.earnMaxAmt].map(num).map((x) => (x || '')).join('~')}, 단위는 원문 확인)`);
+  else if (str(r.earnCndSeCd) === '0043002' && (emin || emax)) more(`연소득 ${[emin ? `${emin}만원 이상` : '', emax ? `${emax}만원 이하` : ''].filter(Boolean).join(' ~ ')}(원문 확인)`);
   else if (earn) more(`소득: ${earn}`);
   else if (['0043002', '0043003'].includes(str(r.earnCndSeCd))) more('소득 기준 있음(원문 확인)');
   more(line(r.addAplyQlfcCndCn, 160));
   more(line(r.ptcpPrpTrgtCn, 160), 'excl');
   // 신청기간
+  // 사업 운영 기간이 이미 끝났다고 적혀 있으면 신청할 수 있는지 단정하지 않는다
+  const be = str(r.bizPrdEndYmd).match(/^(20\d\d)(\d\d)(\d\d)$/), bizEnd = be ? `${be[1]}-${be[2]}-${be[3]}` : '';
+  if (bizEnd && bizEnd < today) more(`사업 운영 기간이 ${bizEnd}에 끝난 것으로 적혀 있음(지금 신청할 수 있는지 원문 확인)`);
   const p = period(r.aplyYmd, today), kind = str(r.aplyPrdSeCd);
   const sch = kind === '0057003' ? { scheduleState: '마감', ...(p ? { applyStart: p[0], applyEnd: p[1] } : {}) } : kind === '0057002' ? { scheduleState: '상시' } : p ? when(p) : { scheduleState: '미확인' };
   const reg = regions.fromCodes(r.zipCd);
-  const free = lmt === 'N' && !Object.keys(real).length && ['0013010', '0049010', '0014010'].every((c, i) => codes([r.jobCd, r.schoolCd, r.sBizCd ?? r.sbizCd][i]).includes(c)) && str(r.earnCndSeCd) === '0043001';
+  const free = lmt === 'Y' && !Object.keys(real).length && ['0013010', '0049010', '0014010'].every((c, i) => codes([r.jobCd, r.schoolCd, r.sBizCd ?? r.sbizCd][i]).includes(c)) && str(r.earnCndSeCd) === '0043001';
   return finish({
     id: `youth:${no}`, title, agency: line(r.operInstCdNm, 80) || line(r.sprvsnInstCdNm, 80), field: [line(r.lclsfNm, 30), line(r.mclsfNm, 30)].filter(Boolean).join(' · '),
     interests: [...new Set(str(r.mclsfNm).split(',').flatMap((x) => YFIELD[x.trim()] ?? []))],
