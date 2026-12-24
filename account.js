@@ -235,7 +235,7 @@ export function startAccount({ button, toast, leave = async () => true, sync = n
   const agreeRows = () => agreeRow('terms', '이용약관에 동의합니다', 'terms') + agreeRow('privacy', '개인정보 수집·이용에 동의합니다', 'privacy') + agreeRow('age14', '만 14세 이상입니다');
   const remain = () => `<p>구글 로그인을 이미 마쳤다면 Supabase에 <b>계정 정보(이메일·이름 등)가 남아 있을 수 있습니다.</b> 삭제를 원하면 ${mail()}로 연락해 주세요.</p>`;
   const VIEWS = {
-    off: () => ['로그인', '<p>로그인 기능을 아직 연결하지 않았습니다. 로그인하지 않아도 모든 기능을 쓸 수 있습니다.</p>' + links],
+    off: () => ['로그인', '<p>로그인 기능을 아직 연결하지 않았습니다. 로그인하지 않아도 공고 찾기와 지원서 작성을 쓸 수 있습니다. 실제 AI 체험에는 시연용 접근 코드가 필요합니다.</p>' + links],
     join: () => ['처음이신가요?', `<p>아래 세 가지에 모두 동의하면 구글 계정으로 가입할 수 있습니다.</p>${agreeRows()}${btns(btn('joinGo', '동의하고 Google로 계속', 'primary'))}<p class="small" style="margin:12px 0 0">가입한 적이 있다면 <button type="button" class="ac-link" data-ac="already">이미 가입했어요</button></p>`],
     agree: () => ['동의가 필요합니다', `<p>${esc(nameOf(A.user))}님, ${A.any ? '약관이나 개인정보 안내가 바뀌었습니다. 다시' : '아직 동의 기록이 없습니다. 로그인하려면'} 아래 세 가지에 동의해 주세요.</p>${agreeRows()}${btns(btn('agreeGo', '동의하고 시작', 'primary'), btn('refuse', A.any ? '동의하지 않고 로그아웃' : '동의하지 않고 계정 지우기'))}${A.any ? '' : '<p class="small muted" style="margin:12px 0 0">동의하지 않으면 방금 구글로 만든 공고드림 계정을 지웁니다. 구글 계정과 이 브라우저의 자료는 그대로입니다.</p>'}<p class="small" style="margin:4px 0 0"><button type="button" class="ac-link" style="padding:0" data-ac="guest">로그인 없이 둘러보기</button></p>`],
     refuseFail: () => ['계정을 지웠는지 확인하지 못했습니다', `<p>동의하지 않아 로그아웃했지만, <b>방금 만든 계정(이메일·이름 등)이 남아 있을 수 있습니다.</b></p><p>삭제를 원하면 ${mail()}로 연락해 주세요. 나중에 다시 로그인해 [동의하지 않고 계정 지우기]를 눌러도 됩니다.</p>${btns(btn('close', '확인', 'primary'))}`],
@@ -249,7 +249,7 @@ export function startAccount({ button, toast, leave = async () => true, sync = n
     leave2: () => ['정말 탈퇴할까요?', `<p><b>${esc(A.user?.email)}</b> 계정과 동의 기록${sync?.member() ? ', 계정에 저장한 자료를' : '을'} 지웁니다. 되돌릴 수 없습니다.</p>${btns(btn('home', '취소', 'primary'), btn('leaveGo', '탈퇴하기', 'danger'))}`],
     left: (o) => ['탈퇴했습니다', `<p>계정과 동의 기록${o.had ? ', 계정에 저장한 자료를' : '을'} 지우고 로그아웃했습니다.</p><p>${o.had ? '로그인하기 전에 ' : ''}이 브라우저${o.had ? '에 저장한' : '의'} 프로필·스크랩·지원서는 <b>지우지 않고 그대로 남아 있습니다.</b> 지우려면 [설정 및 데이터 관리]의 [전체 삭제]를 이용해 주세요.</p>${btns(btn('close', '확인', 'primary'))}`],
     leftFail: () => ['탈퇴를 확인하지 못했습니다', `<p>계정이 아직 남아 있을 수 있습니다. 잠시 뒤 다시 시도해 주세요. 계속 안 되면 ${mail()}로 연락해 주세요.</p>${btns(btn('leave2', '다시 시도', 'primary'), btn('home', '닫기'))}`],
-    closed: (o) => ['지금은 새 가입을 받지 않습니다', `<p>이미 가입한 분은 로그인할 수 있습니다. 비회원으로도 모든 기능을 쓸 수 있습니다.</p>${o.left ? remain() : ''}${btns(btn('close', '확인', 'primary'))}`],
+    closed: (o) => ['지금은 새 가입을 받지 않습니다', `<p>이미 가입한 분은 로그인할 수 있습니다. 비회원으로도 공고 찾기와 지원서 작성을 쓸 수 있습니다. 실제 AI 체험에는 시연용 접근 코드가 필요합니다.</p>${o.left ? remain() : ''}${btns(btn('close', '확인', 'primary'))}`],
     agreeFail: () => ['동의를 저장하지 못했습니다', `<p>아직 회원 이용이 시작되지 않았습니다. 잠시 뒤 다시 시도해 주세요.</p>${btns(btn('again', '다시 시도', 'primary'), btn('logout', '로그아웃'))}`],
     where: () => ['이 주소에서는 로그인할 수 없습니다', `<p>로그인은 공식 주소에서만 됩니다. 이 주소에 저장한 프로필과 지원서는 공식 주소에서 보이지 않습니다.</p><p><a href="${esc(M.pages[0])}">${esc(M.pages[0])}</a></p>${btns(btn('close', '확인', 'primary'))}`],
     busy: (o) => ['잠시만 기다려 주세요', `<p role="status">${esc(o.say)}</p>`],
