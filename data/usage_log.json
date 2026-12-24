@@ -569,6 +569,23 @@
       "lowered": [],
       "errors": [],
       "skipped": null
+    },
+    {
+      "at": "2026-12-25T08:27:52+09:00",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "targets": 229,
+      "analyzed": 10,
+      "failed": 0,
+      "busy": 0,
+      "leftForNextRun": 219,
+      "inputTokens": 16065,
+      "outputTokens": 9727,
+      "quotePass": 18,
+      "quoteTotal": 20,
+      "lowered": [],
+      "errors": [],
+      "skipped": null
     }
   ]
 }
