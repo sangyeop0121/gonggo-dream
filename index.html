@@ -783,6 +783,7 @@
 </header>
 
 <main class="wrap">
+  <div class="sy-bar" id="syBar" hidden></div>
   <div class="basis" id="basis" data-pane="find settings">공고를 불러오는 중…</div>
 
   <div data-pane="find">
@@ -1004,6 +1005,7 @@
                 <label><input type="radio" name="disabled" value="yes"> 예</label>
                 <label><input type="radio" name="disabled" value="no" checked> 아니오</label>
               </div>
+              <div class="hint" id="h-disabled" hidden>이 기기에는 이 정보가 없어 관련 공고를 '확인 필요'로 보여 드려요. 고르면 이 기기에만 저장합니다.</div>
             </div>
             <div class="field">
               <span class="lbl" id="l-restart">재창업인가요?</span>
@@ -1020,7 +1022,7 @@
         <button type="submit" class="btn primary" id="formSave">저장하고 결과 보기</button>
         <button type="button" class="btn ghost" id="formCancel">닫기</button>
       </div>
-      <p class="privacy">🔒 이 정보는 이 브라우저에만 저장되며 어디로도 보내지 않습니다.<br>대회 시연에서는 실제 회사가 아닌 가상 정보를 넣어 주세요.</p>
+      <p class="privacy" data-sy="profile">🔒 이 정보는 이 브라우저에만 저장되며 어디로도 보내지 않습니다.<br>대회 시연에서는 실제 회사가 아닌 가상 정보를 넣어 주세요.</p>
     </form>
   </section>
 
@@ -1072,7 +1074,7 @@
       <button type="button" class="btn ghost" id="sReset">필터 초기화</button>
     </div>
     <div class="list" id="scrapList"></div>
-    <p class="small muted">판정과 마감 정보는 참고용입니다. 신청 전에 반드시 원문에서 확인하세요. 스크랩은 이 브라우저에만 저장됩니다.</p>
+    <p class="small muted" data-sy="scrap">판정과 마감 정보는 참고용입니다. 신청 전에 반드시 원문에서 확인하세요. 스크랩은 이 브라우저에만 저장됩니다.</p>
   </div>
 
   <!-- 지원서 작성하기: 공고 고르기(wPick) 또는 작성 화면(wEdit) -->
@@ -1111,7 +1113,7 @@
     </div>
     <div class="list" id="docList"></div>
     <p class="small muted">지원서를 쓰던 공고의 내용이 바뀌면 여기와 알림에서 알려 드립니다. <button type="button" class="lnk" id="chgDemo">변경 안내 예시 보기(가상)</button></p>
-    <p class="small muted">지원서는 이 브라우저에만 저장됩니다. 작성 상태는 직접 표시한 것이며, 실제로 제출됐는지는 확인하지 않습니다.</p>
+    <p class="small muted" data-sy="app">지원서는 이 브라우저에만 저장됩니다. 작성 상태는 직접 표시한 것이며, 실제로 제출됐는지는 확인하지 않습니다.</p>
   </div>
 
   <!-- AI 모의 심사위원: review-view.js가 그린다 -->
@@ -1120,7 +1122,8 @@
   <!-- ⑧ 설정·데이터 관리 -->
   <section class="box settings" id="settings" data-pane="settings" aria-label="설정 및 데이터 관리" hidden>
     <div class="set-inner">
-      <p class="privacy" style="margin:0">프로필·관심 공고·점검표 체크·지원서는 로그인해도 이 브라우저에만 저장되며 어디로도 보내지 않습니다. 바뀔 때마다 자동으로 저장합니다.<br><span id="dataStatus"></span><br><span id="dataSize"></span></p>
+      <p class="privacy" style="margin:0"><span data-sy="set">프로필·관심 공고·점검표 체크·지원서는 이 브라우저에만 저장되며 어디로도 보내지 않습니다. 바뀔 때마다 자동으로 저장합니다.</span><br><span id="dataStatus"></span><br><span id="dataSize"></span></p>
+      <div class="set-item" id="sySet" hidden></div>
       <div class="set-item">
         <b>샘플 데이터 넣기</b>
         <span class="hint" id="sampleHint">가상 기업 프로필 1개, 관심 공고 2개, 점검표 일부 체크를 한 번에 더하고 결과 화면으로 갑니다. 이미 등록한 프로필과 기록은 지우지 않습니다. (가상 데이터)</span>
@@ -1144,7 +1147,7 @@
       </div>
       <div class="set-item">
         <b>전체 삭제(초기화)</b>
-        <span class="hint">이 브라우저에 저장된 공고드림 데이터(지원서 포함)를 모두 지우고 첫 화면으로 돌아갑니다.</span>
+        <span class="hint" data-sy="reset">이 브라우저에 저장된 공고드림 데이터(지원서 포함)를 모두 지우고 첫 화면으로 돌아갑니다.</span>
         <button type="button" class="btn ghost danger-line" id="btnReset">전체 삭제</button>
       </div>
     </div>
@@ -1224,7 +1227,7 @@
   window.gonggoUp = function () { up = true; $('boot').hidden = true; try { sessionStorage.removeItem(KEY); } catch (e) { /* 없어도 된다 */ } };
 })();
 </script>
-<script type="importmap" id="versions">{"imports":{"./account-config.js":"./account-config.js?v=8ac29a2c78","./account-docs.js":"./account-docs.js?v=6320d8a4d6","./account.js":"./account.js?v=239c596826","./ai-client.js":"./ai-client.js?v=a7db7c497c","./ai-config.js":"./ai-config.js?v=5e68773e21","./ai-rules.js":"./ai-rules.js?v=082cc29af7","./alerts.js":"./alerts.js?v=92f3ad6571","./app-docx.js":"./app-docx.js?v=4b25b68f71","./apps.js":"./apps.js?v=460f381e0c","./assist-demo.js":"./assist-demo.js?v=67b92ed264","./assist-final.js":"./assist-final.js?v=d3d79f571b","./assist-live-view.js":"./assist-live-view.js?v=1f4b764392","./assist-live.js":"./assist-live.js?v=4f716fa32d","./assist-view.js":"./assist-view.js?v=15201b272d","./assist.js":"./assist.js?v=9fb3634a64","./changes-view.js":"./changes-view.js?v=94b722fcfa","./changes.js":"./changes.js?v=e4e048c4ac","./form-items.js":"./form-items.js?v=a2bfba1f9a","./form-read.js":"./form-read.js?v=35d671697e","./form-view.js":"./form-view.js?v=bd0c89a1fb","./judge.js":"./judge.js?v=7066f103a7","./notice-check.js":"./notice-check.js?v=5dedbc0f87","./people.js":"./people.js?v=44488029b2","./review-ai.js":"./review-ai.js?v=0aa3673de6","./review-demo.js":"./review-demo.js?v=bc083a8498","./review-read.js":"./review-read.js?v=c4ea257e87","./review-view.js":"./review-view.js?v=8d314c677a","./review.js":"./review.js?v=669518a52e"}}</script>
+<script type="importmap" id="versions">{"imports":{"./account-config.js":"./account-config.js?v=97780aff13","./account-docs.js":"./account-docs.js?v=95ec7d8475","./account.js":"./account.js?v=b0276df010","./ai-client.js":"./ai-client.js?v=a7db7c497c","./ai-config.js":"./ai-config.js?v=5e68773e21","./ai-rules.js":"./ai-rules.js?v=082cc29af7","./alerts.js":"./alerts.js?v=92f3ad6571","./app-docx.js":"./app-docx.js?v=4b25b68f71","./apps.js":"./apps.js?v=460f381e0c","./assist-demo.js":"./assist-demo.js?v=67b92ed264","./assist-final.js":"./assist-final.js?v=d3d79f571b","./assist-live-view.js":"./assist-live-view.js?v=1f4b764392","./assist-live.js":"./assist-live.js?v=4f716fa32d","./assist-view.js":"./assist-view.js?v=15201b272d","./assist.js":"./assist.js?v=9fb3634a64","./changes-view.js":"./changes-view.js?v=94b722fcfa","./changes.js":"./changes.js?v=e4e048c4ac","./form-items.js":"./form-items.js?v=a2bfba1f9a","./form-read.js":"./form-read.js?v=35d671697e","./form-view.js":"./form-view.js?v=bd0c89a1fb","./judge.js":"./judge.js?v=7066f103a7","./notice-check.js":"./notice-check.js?v=5dedbc0f87","./people.js":"./people.js?v=44488029b2","./review-ai.js":"./review-ai.js?v=0aa3673de6","./review-demo.js":"./review-demo.js?v=bc083a8498","./review-read.js":"./review-read.js?v=c4ea257e87","./review-view.js":"./review-view.js?v=8d314c677a","./review.js":"./review.js?v=669518a52e","./sync-rules.js":"./sync-rules.js?v=bdd2b64e52","./sync-view.js":"./sync-view.js?v=baebcda163","./sync.js":"./sync.js?v=865ec1f042"}}</script>
 <script type="module">
 import { judgeAll } from './judge.js';
 import { judgePeople, STATUSES, SCHOOLS, WORKS, INCOMES, MEDIANS, UNKNOWN, condName, isWide, WIDE_SIDO } from './people.js'; // 청년 판정(기업 판정과 따로)
@@ -1245,6 +1248,7 @@ import { diffNotice, histSince, sigOf, adviceOf, chgOf, baseOf, logOf, doneOf, m
 import { makeChangeView } from './changes-view.js';
 import { makeReviewView } from './review-view.js'; // AI 모의 심사위원(내 지원서는 규칙 점검, 가상 지원서만 실제 AI)
 import { startAccount } from './account.js'; // 회원: 구글 로그인·동의·탈퇴(사용자 자료는 다루지 않는다)
+import { makeSync } from './sync.js'; // 회원 자료를 계정과 맞추기. 로그인하지 않으면 아무것도 하지 않는다
 
 // ───────── 기본 값
 // data: 사용자 데이터 저장함(백업·복원 대상). user는 v0.6.7까지, company·my는 v0.6까지 쓰던 이름(처음 열 때 data로 옮기고 원본은 그대로 둠)
@@ -1309,7 +1313,7 @@ function showSaved() {
   if (S.lock || S.unsaved.length) return; // 저장하지 못한 것이 있으면 '저장됨'으로 보이지 않게
   storageWarned = false;
   $('saved').classList.remove('bad');
-  $('saved').textContent = `저장됨 ${hhmm(new Date())}`;
+  $('saved').textContent = SY.label() ?? `저장됨 ${hhmm(new Date())}`; // 회원은 계정에 저장된 것이 확인된 뒤에만 '저장됨'
   $('saved').hidden = false;
 }
 
@@ -1602,7 +1606,7 @@ function saveUser(change, quiet = false) {
     S.doc = next;
     if (S.lock || cur.state === 'blocked') break;
   }
-  if (ok) { S.sent = [...S.sent.filter((x) => Date.now() - x.at < 5000), { tag, at: Date.now(), change: Object.assign((d) => todo.forEach((f) => f(d)), { once: todo.some((f) => f.once), safe: (d) => todo.every((f) => !risky(f, d)) }) }]; S.unsaved = []; S.persisted = true; S.needMigrate = false; if (!quiet) showSaved(); } else { S.unsaved = todo; if (!quiet) warnStorage(); }
+  if (ok) { S.sent = [...S.sent.filter((x) => Date.now() - x.at < 5000), { tag, at: Date.now(), change: Object.assign((d) => todo.forEach((f) => f(d)), { once: todo.some((f) => f.once), safe: (d) => todo.every((f) => !risky(f, d)) }) }]; S.unsaved = []; S.persisted = true; S.needMigrate = false; SY.changed(); if (!quiet) showSaved(); } else { S.unsaved = todo; if (!quiet) warnStorage(); }
   syncUser();
   renderSettings();
   return ok;
@@ -1860,7 +1864,8 @@ function fillRegionSelect() {
     + `<optgroup label="다른 시·도">${OTHER_SIDO.map((s) => `<option value="${esc(s)}|">${esc(s)}</option>`).join('')}</optgroup>`;
 }
 function radio(name) { return document.querySelector(`input[name="${name}"]:checked`)?.value === 'yes'; }
-function setRadio(name, yes) { document.querySelector(`input[name="${name}"][value="${yes ? 'yes' : 'no'}"]`).checked = true; }
+const radioOrNone = (name) => (document.querySelector(`input[name="${name}"]:checked`) ? radio(name) : null); // 고르지 않았으면 null
+function setRadio(name, yes) { if (yes === null) { for (const el of document.querySelectorAll(`input[name="${name}"]`)) el.checked = false; return; } document.querySelector(`input[name="${name}"][value="${yes ? 'yes' : 'no'}"]`).checked = true; }
 
 // ── 추가 기업정보: 저장하고 판정에도 쓰는 항목(judgeCompany). 고르지 않은 항목은 저장하지 않는다('미입력'과 '미보유'는 다름)
 //   companySize '소기업'… · certWoman 등 { status: yes|no|pending|unknown, until?: '만료일' }
@@ -2137,7 +2142,7 @@ function drawCerts() {
     }
     if (s) bits.push(`${label} ${$(`f-${k}`).selectedOptions[0].textContent}`);
   }
-  bits.push(`장애인 기업 ${radio('disabled') ? '예' : '아니오'}`, `재창업 ${radio('restart') ? '예' : '아니오'}`);
+  bits.push(`장애인 기업 ${{ true: '예', false: '아니오' }[radioOrNone('disabled')] ?? '이 기기에 정보 없음'}`, `재창업 ${radio('restart') ? '예' : '아니오'}`);
   $('certSum').textContent = bits.join(' · ');
 }
 $('fsCert').addEventListener('change', drawCerts);
@@ -2196,7 +2201,7 @@ function fillForm(pid = null) { // pid: 고칠 프로필의 고유번호. null�
   $('f-revenue').value = c?.revenue ?? '';
   $('f-employees').value = c?.employees ?? '';
   $('f-age').value = c?.ceoAge ?? '';
-  setRadio('disabled', !!c?.disabledOwned);
+  setRadio('disabled', c?.disabledOwned === null ? null : !!c?.disabledOwned); $('h-disabled').hidden = c?.disabledOwned !== null || !c;
   setRadio('restart', !!c?.restart);
   drawCerts();
   clearErrors();
@@ -2255,7 +2260,7 @@ function validate(raw) {
   const data = {
     id: 'my', name: `(가상) ${name || '내 회사'}`, sido: sido || null, sigungu: sido === '경기' ? sgg : null,
     foundedYear, stage, industry, keywords, revenue, employees, ceoAge,
-    disabledOwned: !!raw.disabled, restart: !!raw.restart, virtual: true,
+    disabledOwned: raw.disabled === null ? null : !!raw.disabled, restart: !!raw.restart, virtual: true,
   };
   return { data, errors };
 }
@@ -2264,7 +2269,7 @@ function readForm() {
   const { data, errors } = validate({
     name: $('f-name').value, region: $('f-region').value, founded: $('f-founded').value, prestart: $('f-prestart').checked,
     stage: $('f-stage').value, industry: main ? indText(main) : mainPick.legacy(), keywords: $('f-keywords').value, revenue: $('f-revenue').value,
-    employees: $('f-employees').value, age: $('f-age').value, disabled: radio('disabled'), restart: radio('restart'),
+    employees: $('f-employees').value, age: $('f-age').value, disabled: radioOrNone('disabled'), restart: radio('restart'),
   });
   const p = !main && !mainPick.legacy() ? mainPick.problem() : null;
   if (p) errors.industry = p.msg;
@@ -2286,7 +2291,7 @@ function fromStored(c) {
     name: String(c.name ?? '').replace(/^\(가상\)\s*/, '').replace(/^내 회사$/, ''), region: `${c.sido ?? ''}|${c.sido === '경기' ? c.sigungu ?? '' : ''}`,
     founded: c.foundedYear ?? '', prestart: !c.foundedYear, stage: c.stage, industry: c.industry,
     keywords: Array.isArray(c.keywords) ? c.keywords.join(',') : '', revenue: c.revenue ?? '', employees: c.employees ?? '',
-    age: c.ceoAge ?? '', disabled: c.disabledOwned === true, restart: c.restart === true,
+    age: c.ceoAge ?? '', disabled: c.disabledOwned === null ? null : c.disabledOwned === true, restart: c.restart === true, // null: 다른 기기에서 받아 와 이 기기에는 여부가 없음(판정은 '확인 필요')
   });
   return Object.keys(errors).length ? null : data;
 }
@@ -3113,6 +3118,26 @@ async function refresh() {
   }
 }
 
+// ───────── 회원 저장(sync.js)과 잇는 곳
+const memberNow = () => { const k = restore('gonggo.member.session'); let ok = false; try { ok = localStorage.getItem('gonggo.member.ok') === '1'; } catch { /* 저장이 막힌 브라우저 */ } return ok && typeof k?.user?.id === 'string' ? k.user.id : null; };
+// 저장 칸을 비회원 ↔ 회원으로 바꾼다. 앞사람의 내용이 화면에 남지 않게 모두 새로 연다
+function useBox(names) {
+  if (ED) { saveEd(); ED.dirty = false; closeEd(); }
+  FV.forget(); closeSheet(); Object.assign(LS, names);
+  Object.assign(S, { persisted: false, needMigrate: false, unsaved: [], sent: [], lock: null, formOpen: false, selectedId: null, tab: 'fit', narrow: 'all' });
+  Object.assign(DF, DF0); Object.assign(PK, { who: null, scope: 'look', q: '', max: 20 });
+  loadUser(); applyUser(S.doc);
+  $('saved').hidden = true; showView('find', true); render(); renderSettings(); syncPools(true);
+}
+function syncRefresh(first) { // 계정에서 받은 내용을 화면에
+  if (first) pickLast();
+  syncUser(); checkEd();
+  if (!formDirty()) { if (S.formOpen && !first && S.editId && profileOf(S.doc, S.editId)) fillForm(S.editId); else if (!S.formOpen || first || S.editId) { S.formOpen = S.companyId === 'my' && !S.my; fillForm(S.profileId); } } // 열어 둔 입력칸은 닫지 않고, 쓰던 내용은 덮지 않는다
+  if (S.sheet) { S.redraw = true; renderSettings(); } else { render(); renderSettings(); }
+}
+const SY = makeSync({ LS, doc: () => S.doc, readDoc, saveUser, saveEd, emptyDoc, useBox, refresh: syncRefresh, toast, leave: () => leaveForm('계속'), newId, esc, clip, stamp: (t) => stamp(t),
+  paintSaved: () => { if (SY.member() && S.persisted) showSaved(); edState(); if (S.view === 'docs') renderDocs(); } });
+
 async function init() {
   fillRegionSelect();
   loadIndustries();
@@ -3120,6 +3145,7 @@ async function init() {
   const [rules, comps] = await Promise.allSettled([fetchJson('./data/rules.json'), fetchJson('./data/companies.json')]);
   S.rules = rules.status === 'fulfilled' ? rules.value.data : FB.rules;
   S.companies = (comps.status === 'fulfilled' ? comps.value.data?.companies : FB.companies?.companies) ?? [];
+  SY.boot(memberNow()); // 이미 로그인해 쓰던 브라우저면 회원 칸을 연다
   loadUser();
   if (isPeople(modeOf(S.doc))) await regions; // 지역 목록이 있어야 입력 화면을 채운다
   applyUser(S.doc);
@@ -3127,7 +3153,7 @@ async function init() {
   S.selectedId = typeof restore(LS.notice) === 'string' ? restore(LS.notice) : null;
   await refresh();
   window.gonggoUp(); // 첫 화면이 나왔다. 이 뒤의 오류는 시작 지킴이가 다루지 않는다
-  try { startAccount({ button: $('btnUser'), toast, leave: () => leaveForm('계속') }).catch((e) => console.warn('회원 기능 오류', e)); } catch (e) { console.warn('회원 기능을 켜지 못했습니다', e); } // 실패해도 나머지는 그대로 작동한다
+  try { startAccount({ button: $('btnUser'), toast, leave: () => leaveForm('계속'), sync: SY }).catch((e) => console.warn('회원 기능 오류', e)); } catch (e) { console.warn('회원 기능을 켜지 못했습니다', e); } // 실패해도 나머지는 그대로 작동한다
   setInterval(() => { if (S.sheet) { S.pendingRefresh = true; return; } tick(); }, REFRESH_MS);
   const reopened = reopenEd();
   await window.gonggoGate?.opened; // 저장된 자료에 대해 묻는 창은 로그인 페이지를 지난 뒤에 띄운다
@@ -3319,12 +3345,12 @@ function fieldHtml(f) {
   return `<div class="field"><label for="${id}">${esc(f.label)}${mark}</label><input type="text" id="${id}"${f.t === 'num' ? ' inputmode="numeric" maxlength="3"' : ` maxlength="${f.max}"`}>${tail}</div>`;
 }
 function drawPersonForm() {
-  $('personForm').dataset.mode = S.mode;
+  $('personForm').dataset.mode = S.mode; setTimeout(SY.texts, 0);
   $('personForm').innerHTML = `<p class="hint form-key"><span class="req">*</span> 표시는 꼭 입력해야 합니다. 나머지는 비워 두어도 저장됩니다.</p>
     ${PERSON_FORMS[S.mode].map((g) => (g.fold ? `<details class="fs"><summary><h3>${esc(g.h)}<span class="opt">선택</span></h3><span class="arrow">▸</span></summary><div class="fs-in"><p class="hint">${esc(g.note)}</p><div class="cert-grid">${g.f.map(fieldHtml).join('')}</div></div></details>`
       : `<section class="fs"><h3>${esc(g.h)}</h3>${g.f.map(fieldHtml).join('')}</section>`)).join('')}
     <div class="btn-row"><button type="submit" class="btn primary" id="personSave"></button><button type="button" class="btn ghost" id="personCancel">닫기</button></div>
-    <p class="privacy">🔒 이 정보는 이 브라우저에만 저장되며 어디로도 보내지 않습니다.<br>주민등록번호·실명·상세 주소·전화번호는 적지 마세요.</p>`;
+    <p class="privacy" data-sy="youth">🔒 이 정보는 이 브라우저에만 저장되며 어디로도 보내지 않습니다.<br>주민등록번호·실명·상세 주소·전화번호는 적지 마세요.</p>`;
 }
 // 시·도 → 시·군·구 → (있으면) 구. 고른 값에 맞춰 다음 상자를 채운다
 function fillRegion(r) {
@@ -4472,7 +4498,7 @@ function drawEd() {
     <div class="ed-way" role="group" aria-label="작성 방식"><button type="button" class="btn ghost" data-ed="self">직접 작성</button><button type="button" class="btn ghost" data-ed="ai"></button></div>
     <div id="fmRoot" class="as-root fm-root" hidden></div>
     <div id="asRoot" class="as-root" hidden></div>
-    <div id="edSelf"><p class="privacy">${formSay(a)}<br>작성 내용은 이 브라우저에만 저장되며 어디로도 보내지 않습니다. 중요한 지원서는 [설정 및 데이터 관리]에서 백업해 두세요.</p>
+    <div id="edSelf"><p class="privacy">${formSay(a)}<br><span data-sy="edit">작성 내용은 이 브라우저에만 저장되며 어디로도 보내지 않습니다.</span> 중요한 지원서는 [설정 및 데이터 관리]에서 백업해 두세요.</p>
     <div class="ed-grid" id="edGrid">
       <details class="ed-side ed-toc" id="edToc"${wide ? ' open' : ''}><summary><span>작성 항목 <span class="none" id="edDone"></span></span><span class="arrow">▸</span></summary><nav aria-label="작성 항목 목차" id="edNav"></nav></details>
       <details class="ed-side ed-ref" id="edRef"${wide ? ' open' : ''}><summary><span>공고 참고사항</span><span class="arrow">▸</span></summary><div id="edRefBody"></div></details>
@@ -4493,7 +4519,7 @@ function drawEd() {
       </div></div></div>`;
   $('edTitle').value = a.title;
   $('edRef').addEventListener('toggle', () => $('edGrid')?.classList.toggle('ref-off', !$('edRef').open));
-  asView = null; drawEdHead(); drawItems(); edState(); drawWay(); if (ED.fm) openFm();
+  asView = null; drawEdHead(); drawItems(); edState(); drawWay(); if (ED.fm) openFm(); SY.texts();
 }
 // ── AI와 함께 작성하기: 같은 지원서를 단계별 화면으로 본다. 저장·충돌 확인은 직접 작성과 같은 길을 쓴다
 let asView = null, demoView = null;
@@ -4740,13 +4766,13 @@ function edState(now = null) {
   if (!s || !ED) return;
   const bad = { fail: '저장 실패', memory: '저장 안 됨', clash: '저장 멈춤', gone: '저장 멈춤' }[ED.err];
   s.classList.toggle('bad', !!bad && now !== 'saving');
-  s.textContent = now === 'saving' ? '저장 중…' : bad ?? (now === 'wait' || ED.dirty ? '저장 전 · 곧 자동 저장' : `저장됨 ${stamp(ED.at).split(' ').pop()}`);
+  s.textContent = now === 'saving' ? '저장 중…' : bad ?? (now === 'wait' || ED.dirty ? '저장 전 · 곧 자동 저장' : SY.label(SY.appState(ED.id)?.k ?? null) ?? `저장됨 ${stamp(ED.at).split(' ').pop()}`);
   $('edSave').textContent = ED.err === 'fail' || ED.err === 'memory' ? '다시 저장' : '저장';
   const box = $('edClash'), msg = {
     fail: ['저장하지 못했습니다. 저장 공간이 가득 찼을 수 있습니다. 쓴 내용은 이 화면에 그대로 있으니 창을 닫지 말고 다시 저장하거나 내용을 복사해 두세요.', [['retry', '다시 저장'], ['copyall', '전체 내용 복사']]],
     memory: ['이 브라우저에 저장할 수 없어 쓴 내용이 이 화면에만 있습니다. 새로고침하면 사라지니 내용을 복사해 두세요.', [['retry', '다시 저장'], ['copyall', '전체 내용 복사']]],
     clash: ['다른 창에서 이 지원서를 고쳐 저장했습니다. 덮어쓰지 않으려고 이 창의 저장을 멈췄습니다.', [['fork', '이 창의 내용을 새 지원서로 저장'], ['reload', '다른 창에서 저장한 내용 불러오기'], ['copyall', '전체 내용 복사']]],
-    gone: ['이 지원서가 다른 창에서 삭제되었습니다. 이 화면의 내용은 저장되어 있지 않습니다.', [['fork', '새 지원서로 저장'], ['copyall', '전체 내용 복사'], ['drop', '닫기']]] }[ED.err];
+    gone: [(SY.member() ? '이 지원서가 다른 창이나 기기에서 삭제되었습니다.' : '이 지원서가 다른 창에서 삭제되었습니다.') + ' 이 화면의 내용은 저장되어 있지 않습니다.', [['fork', '새 지원서로 저장'], ['copyall', '전체 내용 복사'], ['drop', '닫기']]] }[ED.err];
   box.hidden = !msg;
   setHtml(box, msg ? `<p>${esc(msg[0])}</p><div class="btn-row">${msg[1].map(([k, t]) => `<button type="button" class="btn ghost" data-ed="${k}">${esc(t)}</button>`).join('')}</div>` : '');
 }
@@ -4779,7 +4805,7 @@ function checkEd() {
   if (mineAgain(a.rev)) { ED.dirty = true; if (ED.err !== 'clash') saveEd(); return; }
   if (ED.dirty) { ED.err = 'clash'; clearTimeout(ED.timer); edState(); return; }
   const y = window.scrollY; loadEd(a); window.scrollTo({ top: y });
-  if (S.view === 'write') toast('다른 창에서 고친 내용을 불러왔습니다.');
+  if (S.view === 'write') toast(SY.member() ? '다른 창이나 기기에서 고친 내용을 불러왔습니다.' : '다른 창에서 고친 내용을 불러왔습니다.');
 }
 window.addEventListener('storage', (e) => { if (e.key === LS.data || e.key === null) setTimeout(() => { checkEd(); if (S.view === 'docs') renderDocs(); }, 150); });
 window.addEventListener('beforeunload', (e) => { if (!saveEd()) { e.preventDefault(); e.returnValue = ''; } });
@@ -4930,14 +4956,14 @@ const DF0 = { mode: 'all', pid: 'all', status: 'all', due: 'all', sort: 'mod', q
 const DUES = { all: '모든 마감 상태', open: '마감 전', closed: '마감됨', none: '마감일 미정' }, DOC_SORTS = { mod: '최신 수정순', made: '최초 작성순', due: '마감 임박순' };
 const dueKind = (v) => (v.state === '마감' ? 'closed' : v.due.end ? 'open' : 'none');
 function docCard(v) {
-  const a = v.a, id = esc(a.id);
+  const a = v.a, id = esc(a.id), sy = SY.card(a.id);
   return `<article class="row doc" data-doc="${id}"><div class="main">
-      <div class="top"><span class="md">${esc(a.mode)}</span><span class="md s${APP_STATUS.indexOf(statusOf(a))}">${esc(statusOf(a))}</span>${a.assist && canAssist(a) ? `<span class="md">AI와 함께 · ${esc(a.assist.step)}/${STEPS.length}단계</span>` : ''}${v.virtual ? '<span class="md v">가상 공고</span>' : ''}${dueLabel(v)}</div>
+      <div class="top"><span class="md">${esc(a.mode)}</span><span class="md s${APP_STATUS.indexOf(statusOf(a))}">${esc(statusOf(a))}</span>${a.assist && canAssist(a) ? `<span class="md">AI와 함께 · ${esc(a.assist.step)}/${STEPS.length}단계</span>` : ''}${v.virtual ? '<span class="md v">가상 공고</span>' : ''}${dueLabel(v)}${sy.badge}</div>
       <h3><button type="button" data-doc-do="open">${esc(a.title || '제목 없는 지원서')}</button></h3>
       <p class="why who">작성 대상: ${esc(v.who)}</p>
       <p class="why">공고: ${esc(v.title)} · ${esc(v.agency || '기관 정보 없음')}</p>
       <p class="why">마감일 ${esc(v.due.end ? longDay(v.due.end) : v.due.text ? clip(v.due.text, 40) : '정해지지 않음')} · 최초 작성 ${esc(stamp(a.createdAt))} · 최근 수정 ${esc(stamp(a.updatedAt))}</p>${v.notes.map((t) => `
-      <p class="why warn">${esc(t)}</p>`).join('')}${changeBar(a)}
+      <p class="why warn">${esc(t)}</p>`).join('')}${changeBar(a)}${sy.why}
       <div class="btn-row doc-dl"><button type="button" class="btn ghost" data-doc-do="docx">⬇ 문서로 내려받기</button></div>
       <div class="links"><button type="button" class="lnk" data-doc-do="open">이어쓰기</button><button type="button" class="lnk" data-doc-do="view">열람</button><button type="button" class="lnk" data-doc-do="judge">모의 심사</button><button type="button" class="lnk" data-doc-do="name">제목 변경</button><button type="button" class="lnk" data-doc-do="copy">복사</button>${v.url ? `<a class="lnk" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">공고 원문 ↗</a>` : ''}<button type="button" class="lnk red" data-doc-do="del">삭제</button>
         <label class="lnk">상태 <select data-doc-st aria-label="${esc(clip(a.title, 40))} 작성 상태">${APP_STATUS.map((s) => `<option${statusOf(a) === s ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select></label></div>
@@ -5285,16 +5311,22 @@ $('restoreFile').addEventListener('change', async (e) => {
   const t = Date.parse(data.savedAt);
   const summary = `백업 시각: ${new Date(t).toLocaleString('ko-KR')}\n내용: 기업 프로필 ${profilesOf(data, '기업').length}개${Object.keys(MODES).filter((m) => isPeople(m) && profilesOf(data, m).length).map((m) => ` · ${m} 프로필 ${profilesOf(data, m).length}개`).join('')} · 관심 공고 ${data.scraps.filter(isScrap).length}개 · 점검표 체크 ${data.checks.filter(isDone).length}개${appsOf(data).length ? ` · 지원서 ${appsOf(data).length}개` : ''}`;
   if (!await leaveEd()) return;
-  if (await ask('백업 파일로 복원할까요?', `지금 데이터가 덮어써집니다.\n\n파일: ${file.name}\n${summary}`, [{ id: 'ok', label: '덮어쓰고 복원', cls: 'primary' }, CANCEL]) !== 'ok') return;
+  const how = await ask('백업 파일로 복원할까요?', `지금 데이터가 덮어써집니다.\n\n파일: ${file.name}\n${summary}${SY.inBox() ? '\n\n이 기기만 복원하면 계정과 다른 기기의 자료는 그대로이고, [계정과 다시 맞추기]를 누를 때까지 이 기기만 따로 씁니다.' : ''}`,
+    SY.inBox() ? [{ id: 'ok', label: '이 기기만 복원', cls: 'primary' }, ...(SY.on() ? [{ id: 'all', label: '계정에도 반영' }] : []), CANCEL] : [{ id: 'ok', label: '덮어쓰고 복원', cls: 'primary' }, CANCEL]);
+  if (how !== 'ok' && how !== 'all') return;
+  if (how === 'all' && await ask('계정의 자료도 바꿀까요?', '다른 기기에서도 백업 파일의 내용으로 바뀝니다. 백업 파일에 없는 자료는 계정에 그대로 둡니다.', [{ id: 'go', label: '계정에도 반영', cls: 'danger' }, CANCEL]) !== 'go') return;
   if (!await leaveEd()) return; // 확인하는 사이 더 쓴 내용
+  const paused = SY.on(); SY.pause('restore'); // 복원하는 동안 계정에 보내지 않는다
   let saved = replaceUser(data);
   if (saved === 'room') { // 지금 데이터의 안전 사본까지 둘 공간이 없음: 파일로 받아 두고 복원한다
-    if (await ask('저장 공간이 부족합니다', '지금 데이터의 안전 사본을 이 브라우저에 남기고 복원할 공간이 없습니다.\n지금 데이터를 파일로 먼저 내려받은 뒤 복원할까요?', [{ id: 'ok', label: '내려받고 계속', cls: 'primary' }, CANCEL]) !== 'ok') return;
+    if (await ask('저장 공간이 부족합니다', '지금 데이터의 안전 사본을 이 브라우저에 남기고 복원할 공간이 없습니다.\n지금 데이터를 파일로 먼저 내려받은 뒤 복원할까요?', [{ id: 'ok', label: '내려받고 계속', cls: 'primary' }, CANCEL]) !== 'ok') { if (paused) SY.resume(false); return; }
     downloadBackup();
-    if (await ask('백업 파일을 확인해 주세요', `지금 데이터를 담은 '${backupName()}' 파일이 내려받아졌는지 확인한 뒤 [복원]을 누르세요. 내려받지 못했다면 [취소]를 누르세요.`, [{ id: 'go', label: '복원', cls: 'danger' }, CANCEL]) !== 'go') return;
+    if (await ask('백업 파일을 확인해 주세요', `지금 데이터를 담은 '${backupName()}' 파일이 내려받아졌는지 확인한 뒤 [복원]을 누르세요. 내려받지 못했다면 [취소]를 누르세요.`, [{ id: 'go', label: '복원', cls: 'danger' }, CANCEL]) !== 'go') { if (paused) SY.resume(false); return; }
     saved = replaceUser(data, true);
   }
   if (saved === true) closeEd();
+  if (saved !== true && paused) SY.resume(false);
+  if (saved === true && how === 'all') SY.force();
   if (saved !== true) return fail('이 브라우저에 저장하지 못했습니다. 저장이 막혀 있거나 저장 공간이 가득 찼습니다.');
   S.tab = 'fit'; S.narrow = 'all';
   showView('find', true);
@@ -5306,7 +5338,10 @@ $('restoreFile').addEventListener('change', async (e) => {
 
 // ───────── 전체 삭제(초기화)
 $('btnReset').addEventListener('click', async () => {
-  const how = await ask('전체 삭제(초기화)', '등록한 프로필 전체와 관심 공고·점검표 체크·지원서를 모두 지웁니다.\n되돌릴 수 없습니다. 먼저 백업하시겠어요?',
+  const box = SY.inBox(), where = !box ? 'here' : await ask('어디의 자료를 지울까요?', '이 기기만 지우면 계정과 다른 기기의 자료는 그대로입니다. [계정과 다시 맞추기]를 누르면 다시 받아 올 수 있습니다.\n로그인 전에 이 브라우저에 저장된 원본은 어느 쪽을 골라도 지우지 않습니다.',
+    [{ id: 'here', label: '이 기기만 지우기', cls: 'primary' }, { id: 'all', label: '계정에서도 지우기', cls: 'danger' }, CANCEL]);
+  if (where !== 'here' && where !== 'all') return;
+  const how = await ask(where === 'all' ? '계정에서도 모두 지울까요?' : '전체 삭제(초기화)', where === 'all' ? '내 계정에 저장된 기업 프로필·스크랩·지원서와 이 기기의 자료를 모두 지웁니다. 다른 기기에서도 사라집니다.\n되돌릴 수 없습니다. 먼저 백업하시겠어요?' : '등록한 프로필 전체와 관심 공고·점검표 체크·지원서를 모두 지웁니다.\n되돌릴 수 없습니다. 먼저 백업하시겠어요?',
     [{ id: 'backup', label: '백업 후 삭제', cls: 'primary' }, { id: 'delete', label: '그냥 삭제', cls: 'danger' }, CANCEL]);
   if (how !== 'backup' && how !== 'delete') return;
   if (how === 'backup') {
@@ -5315,6 +5350,7 @@ $('btnReset').addEventListener('click', async () => {
     if (await ask('백업 파일을 확인해 주세요', `'${backupName()}' 파일이 내려받아졌는지 확인한 뒤 [삭제]를 누르세요.\n내려받기가 막혔다면 [취소]를 누르고 [백업]부터 다시 해 주세요.`,
       [{ id: 'go', label: '삭제', cls: 'danger' }, CANCEL]) !== 'go') { toast('지우지 않았습니다.'); return; }
   }
+  if (where === 'all') { toast('계정의 자료를 지우고 있습니다…'); if (!await SY.wipe()) { toast('계정의 자료를 모두 지웠는지 확인하지 못해 이 기기의 자료는 지우지 않았습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.', true); return; } } else SY.pause('reset');
   // 예전 원본·안전 사본까지 지운다(남기면 다음에 열 때 지운 데이터가 되살아난다). 다른 웹서비스의 저장값은 건드리지 않는다
   let left = true;
   try {
@@ -5332,7 +5368,7 @@ $('btnReset').addEventListener('click', async () => {
   const wasSampleView = S.sampleView;
   applyUser(emptyDoc());
   S.selectedId = null; S.tab = 'fit'; S.narrow = 'all'; S.sampleView = false;
-  $('saved').hidden = true;
+  $('saved').hidden = true; SY.texts();
   showView('find', true);
   if (wasSampleView) { S.notices = null; S.lastRaw = null; await refresh(); }
   render();
