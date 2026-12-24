@@ -103,8 +103,10 @@ t('민감한 줄이 없는 글', hitOf('평범한 글') === null);
 
 if (process.argv.includes('--release')) {
   const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
-  t(`동의 판의 날짜(${MEMBER.docVersion})가 오늘(${today})임`, MEMBER.docVersion === today);
-  t('제1판(2026-12-24)과 다른 날짜임(같으면 기존 회원에게 다시 동의받지 못함)', MEMBER.docVersion > '2026-12-24');
+  const v = String(MEMBER.docVersion);
+  t(`동의 판(${v})이 '날짜' 또는 '날짜-번호' 형식임(동의 기록 표가 받는 형식)`, /^\d{4}-\d{2}-\d{2}(-[1-9]\d*)?$/.test(v));
+  t(`동의 판의 앞 10자리(${v.slice(0, 10)})가 오늘(${today})임`, v.slice(0, 10) === today);
+  t(`제1판(2026-12-24)과 다른 값임(같으면 기존 회원에게 다시 동의받지 못함)`, v !== '2026-12-24');
 }
 console.log(`계정 저장 규칙 시험: ${ok}/${ok + bad} 통과`);
 process.exitCode = bad ? 1 : 0;

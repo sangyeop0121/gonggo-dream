@@ -13,13 +13,17 @@ begin;
 create table if not exists public.member_consents (
   id          bigint generated always as identity primary key,
   user_id     uuid not null default auth.uid() references auth.users(id) on delete cascade, -- 계정이 지워지면 함께 지워짐
-  doc_version text not null check (doc_version ~ '^\d{4}-\d{2}-\d{2}$'),                     -- 동의한 안내의 판(날짜)
+  doc_version text not null,                      -- 동의한 안내의 판: '날짜' 또는 '날짜-판 번호'(예: 2026-12-24, 2026-12-24-2). 형식 제한은 아래 1-1)
   terms       boolean not null check (terms),     -- 필수 동의라서 '예'만 저장됨
   privacy     boolean not null check (privacy),
   age14       boolean not null check (age14),
   agreed_at   timestamptz not null default now(), -- 시각은 서버가 적음
   unique (user_id, doc_version)                   -- 두 번 눌러도 한 줄만
 );
+
+-- 1-1) 판의 형식 제한: '날짜'(제1판) 또는 '날짜-번호'(같은 날 바뀐 판). 이미 표가 있어도 이 제한으로 맞춥니다(지금 있는 줄은 모두 이 형식이라 지워지지 않음)
+alter table public.member_consents drop constraint if exists member_consents_doc_version_check;
+alter table public.member_consents add constraint member_consents_doc_version_check check (doc_version ~ '^\d{4}-\d{2}-\d{2}(-[1-9][0-9]*)?$');
 
 -- 2) 본인 줄만
 alter table public.member_consents enable row level security;
@@ -70,4 +74,9 @@ select '5. 탈퇴 기능은 로그인한 사람만 부를 수 있음',
 union all
 select '6. 탈퇴 기능이 계정을 지울 권한을 가지고 있음',
        case when has_table_privilege((select proowner from pg_proc where oid = 'public.delete_my_account(uuid)'::regprocedure), 'auth.users', 'delete') then '좋음' else '문제 있음' end
+union all
+select '7. 판의 형식 제한이 하나이고 날짜와 날짜-번호만 받음',
+       case when (select count(*) = 1 and bool_and(position($p$doc_version ~ '^\d{4}-\d{2}-\d{2}(-[1-9][0-9]*)?$'$p$ in pg_get_constraintdef(oid)) > 0)
+                  from pg_constraint where conrelid = 'public.member_consents'::regclass and contype = 'c' and pg_get_constraintdef(oid) like '%doc_version%')
+            then '좋음' else '문제 있음' end
 order by 1;
