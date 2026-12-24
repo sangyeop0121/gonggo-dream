@@ -13,16 +13,16 @@ const WAIT = 12000;
 const CSS = `
   dialog.acct { width: 92vw; max-width: min(460px, 94vw); max-height: 88vh; overflow-y: auto; }
   .acct .ac-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-  .acct h2 { outline: none; } .acct h3 { margin: 16px 0 4px; font-size: var(--fs-m); color: var(--navy); }
+  .acct h2 { outline: none; } .acct h3 { margin: 16px 0 4px; font-size: var(--fs-m); color: var(--color-text); }
   .acct ul { margin: 0 0 8px; padding-left: 20px; } .acct li { margin: 4px 0; }
   .acct .ac-btns { display: grid; gap: 8px; margin: 12px 0 0; } .acct .ac-btns .btn { width: 100%; min-height: 48px; }
-  .acct .btn:disabled { opacity: .45; cursor: not-allowed; }
-  .acct .ac-agree { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--line); }
-  .acct .ac-agree label { flex: 1; display: flex; align-items: center; gap: 10px; min-height: 48px; cursor: pointer; } .acct .ac-agree input { flex: none; width: 20px; height: 20px; accent-color: var(--orange); }
-  .acct .ac-link { flex: none; min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--info); text-decoration: underline; font-size: var(--fs-s); }
-  .acct .ac-who { padding: 12px 14px; border-radius: 10px; background: var(--bg); } .acct .ac-who b { display: block; color: var(--navy); }
-  .acct .ac-out { margin-top: 24px; padding-top: 8px; border-top: 1px solid var(--line); text-align: right; } .acct .ac-out .ac-link { color: var(--red); }
-  #btnUser.acct-on { width: auto; padding: 0 10px; gap: 6px; color: var(--orange); } #btnUser .ac-name { max-width: 7em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--navy); font-weight: 700; font-size: var(--fs-s); }
+  .acct .btn:disabled { background: var(--color-disabled-bg); color: var(--color-disabled-text); border-color: var(--color-disabled-bg); cursor: not-allowed; }
+  .acct .ac-agree { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--color-border); }
+  .acct .ac-agree label { flex: 1; display: flex; align-items: center; gap: 10px; min-height: 48px; cursor: pointer; } .acct .ac-agree input { flex: none; width: 20px; height: 20px; accent-color: var(--color-button); }
+  .acct .ac-link { flex: none; min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--color-sub-text); text-decoration: underline; font-size: var(--fs-s); }
+  .acct .ac-who { padding: 12px 14px; border-radius: 10px; background: var(--color-page); } .acct .ac-who b { display: block; color: var(--color-text); }
+  .acct .ac-out { margin-top: 24px; padding-top: 8px; border-top: 1px solid var(--color-border); text-align: right; } .acct .ac-out .ac-link { color: var(--color-error); }
+  #btnUser.acct-on { width: auto; padding: 0 10px; gap: 6px; color: var(--color-button); } #btnUser .ac-name { max-width: 7em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text); font-weight: 700; font-size: var(--fs-s); }
   @media (max-width: 720px) { #btnUser.acct-on { width: 44px; padding: 0; } #btnUser .ac-name { display: none; } }`;
 
 // 시간이 지나도 답이 없으면 실패로 본다

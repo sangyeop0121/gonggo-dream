@@ -2,13 +2,13 @@
 import { kindOf, sayCount } from './sync-rules.js';
 
 const CSS = `
-  .sy-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 16px; padding: 10px 14px; border-radius: 10px; background: var(--info-bg); color: var(--navy); } .sy-bar[hidden] { display: none; }
-  .sy-bar span { flex: 1 1 240px; } .sy-bar.warn { background: var(--check-bg); } .sy-bar .btn { min-height: 44px; }
-  .sy-why { margin: 6px 0 0; padding: 8px 12px; border-left: 3px solid var(--check); background: var(--check-bg); border-radius: 0 8px 8px 0; font-size: var(--fs-s); overflow-wrap: anywhere; } .sy-why b { display: block; }
-  dialog.sy { width: 92vw; max-width: min(520px, 94vw); max-height: 88vh; overflow-y: auto; } .sy h2 { outline: none; } .sy h3 { margin: 14px 0 4px; font-size: var(--fs-m); color: var(--navy); } .sy ul { margin: 0 0 8px; padding-left: 20px; } .sy li { margin: 4px 0; }
+  .sy-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 16px; padding: 10px 14px; border-radius: 10px; background: var(--color-sub-bg); color: var(--color-text); } .sy-bar[hidden] { display: none; }
+  .sy-bar span { flex: 1 1 240px; } .sy-bar.warn { background: var(--color-check-bg); } .sy-bar .btn { min-height: 44px; }
+  .sy-why { margin: 6px 0 0; padding: 8px 12px; border-left: 3px solid var(--color-check-border); background: var(--color-check-bg); border-radius: 0 8px 8px 0; font-size: var(--fs-s); overflow-wrap: anywhere; } .sy-why b { display: block; }
+  dialog.sy { width: 92vw; max-width: min(520px, 94vw); max-height: 88vh; overflow-y: auto; } .sy h2 { outline: none; } .sy h3 { margin: 14px 0 4px; font-size: var(--fs-m); color: var(--color-text); } .sy ul { margin: 0 0 8px; padding-left: 20px; } .sy li { margin: 4px 0; }
   .sy .sy-btns { display: grid; gap: 8px; margin: 14px 0 0; } .sy .sy-btns .btn { width: 100%; min-height: 48px; }
-  .sy .sy-two { display: grid; gap: 10px; } .sy .sy-two > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; overflow-wrap: anywhere; } .sy .sy-two b { display: block; color: var(--navy); } .sy .sy-txt { max-height: 8em; overflow-y: auto; white-space: pre-line; font-size: var(--fs-s); }
-  .sy-pick { display: flex; align-items: flex-start; gap: 10px; min-height: 48px; padding: 10px 0; cursor: pointer; } .sy-pick input { flex: none; width: 20px; height: 20px; margin-top: 2px; accent-color: var(--orange); }
+  .sy .sy-two { display: grid; gap: 10px; } .sy .sy-two > div { padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 10px; overflow-wrap: anywhere; } .sy .sy-two b { display: block; color: var(--color-text); } .sy .sy-txt { max-height: 8em; overflow-y: auto; white-space: pre-line; font-size: var(--fs-s); }
+  .sy-pick { display: flex; align-items: flex-start; gap: 10px; min-height: 48px; padding: 10px 0; cursor: pointer; } .sy-pick input { flex: none; width: 20px; height: 20px; margin-top: 2px; accent-color: var(--color-button); }
   @media (min-width: 720px) { .sy .sy-two { grid-template-columns: 1fr 1fr; } dialog.sy:has(.sy-two) { max-width: min(760px, 94vw); } }`;
 
 export function makeSyncView(H) {
