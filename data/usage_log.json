@@ -721,6 +721,30 @@
         }
       ],
       "skipped": null
+    },
+    {
+      "at": "2026-12-25T20:28:07+09:00",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "targets": 182,
+      "analyzed": 10,
+      "failed": 0,
+      "busy": 0,
+      "leftForNextRun": 172,
+      "inputTokens": 17226,
+      "outputTokens": 10215,
+      "quotePass": 19,
+      "quoteTotal": 20,
+      "lowered": [
+        {
+          "id": "PBLN_000000000117964",
+          "company": "C",
+          "title": "[경기] 수원시 2026년 소상공인 특례보증 및 수수료 지원 계획 공고",
+          "reason": "규칙판정은 적합 후보이나, 사업자등록일로부터 2개월이 실제로 경과했는지 정확한 날짜 확인이 필요하다."
+        }
+      ],
+      "errors": [],
+      "skipped": null
     }
   ]
 }
