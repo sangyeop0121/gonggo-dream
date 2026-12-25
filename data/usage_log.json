@@ -657,6 +657,41 @@
       ],
       "errors": [],
       "skipped": null
+    },
+    {
+      "at": "2026-12-25T16:55:47+09:00",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "targets": 199,
+      "analyzed": 8,
+      "failed": 0,
+      "busy": 0,
+      "leftForNextRun": 191,
+      "inputTokens": 14100,
+      "outputTokens": 8193,
+      "quotePass": 15,
+      "quoteTotal": 17,
+      "lowered": [
+        {
+          "id": "PBLN_000000000120252",
+          "company": "A",
+          "title": "[경기] 2026년 1차 중소기업육성자금 융자지원계획 변경 공고",
+          "reason": "회사는 경기 안산에 있어 지역 요건을 충족하지만 구체적인 중소기업 확인서 보유 여부와 상세 업종이 공고문 상의 추가 기준에 맞는지 확인이 필요합니다."
+        },
+        {
+          "id": "PBLN_000000000120252",
+          "company": "C",
+          "title": "[경기] 2026년 1차 중소기업육성자금 융자지원계획 변경 공고",
+          "reason": "회사는 경기 수원에 위치하고 있으나 구체적인 중소기업 자격 요건과 세부 지원 항목에 적합한지 추가로 확인할 필요가 있습니다."
+        }
+      ],
+      "errors": [
+        {
+          "id": null,
+          "error": "하루(또는 분당) 사용 한도 초과 (HTTP 429)"
+        }
+      ],
+      "skipped": null
     }
   ]
 }
