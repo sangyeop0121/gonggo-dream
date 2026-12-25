@@ -692,6 +692,35 @@
         }
       ],
       "skipped": null
+    },
+    {
+      "at": "2026-12-25T18:35:51+09:00",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "targets": 191,
+      "analyzed": 9,
+      "failed": 0,
+      "busy": 1,
+      "leftForNextRun": 182,
+      "inputTokens": 14118,
+      "outputTokens": 7803,
+      "quotePass": 14,
+      "quoteTotal": 14,
+      "lowered": [
+        {
+          "id": "PBLN_000000000117965",
+          "company": "C",
+          "title": "[경기] 수원시 2026년 중소기업 동행지원 사업계획 공고",
+          "reason": "규칙 판정은 적합 후보이나, 본사와 사업장이 수원시에 실제로 있는지 추가 확인이 필요합니다."
+        }
+      ],
+      "errors": [
+        {
+          "id": "PBLN_000000000119802",
+          "error": "AI 서버가 바쁨 (HTTP 503) — 다음 실행으로"
+        }
+      ],
+      "skipped": null
     }
   ]
 }
