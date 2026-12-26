@@ -803,6 +803,30 @@
       ],
       "errors": [],
       "skipped": null
+    },
+    {
+      "at": "2026-12-26T14:29:14+09:00",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "targets": 142,
+      "analyzed": 10,
+      "failed": 0,
+      "busy": 0,
+      "leftForNextRun": 132,
+      "inputTokens": 17218,
+      "outputTokens": 10481,
+      "quotePass": 12,
+      "quoteTotal": 20,
+      "lowered": [
+        {
+          "id": "PBLN_000000000122609",
+          "company": "A",
+          "title": "2026년 경북AI데이터센터 테스트베드 실증지원 공고(데이터센터 테스트베드 조성 지원)",
+          "reason": "규칙 판정은 적합 후보이나, {회사명}이 전국 ITㆍSW 및 데이터센터 관련 기업인지 원문 기준의 자격 요건을 추가로 확인해야 합니다."
+        }
+      ],
+      "errors": [],
+      "skipped": null
     }
   ]
 }
