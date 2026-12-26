@@ -779,6 +779,30 @@
       "lowered": [],
       "errors": [],
       "skipped": null
+    },
+    {
+      "at": "2026-12-26T12:30:19+09:00",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "targets": 152,
+      "analyzed": 10,
+      "failed": 0,
+      "busy": 0,
+      "leftForNextRun": 142,
+      "inputTokens": 19262,
+      "outputTokens": 12167,
+      "quotePass": 17,
+      "quoteTotal": 21,
+      "lowered": [
+        {
+          "id": "PBLN_000000000124841",
+          "company": "C",
+          "title": "2026년 DXㆍAX 컨설팅 지원사업 모집 공고",
+          "reason": "적합 후보로 판정되었으나 농식품 가공업이 공고문에서 정한 제조기업 및 DX 솔루션 도입 대상에 실제로 부합하는지 추가 확인이 필요합니다."
+        }
+      ],
+      "errors": [],
+      "skipped": null
     }
   ]
 }
