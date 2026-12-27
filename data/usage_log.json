@@ -1009,6 +1009,35 @@
       ],
       "errors": [],
       "skipped": null
+    },
+    {
+      "at": "2026-12-28T08:19:07+09:00",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "targets": 62,
+      "analyzed": 9,
+      "failed": 1,
+      "busy": 0,
+      "leftForNextRun": 52,
+      "inputTokens": 18913,
+      "outputTokens": 11322,
+      "quotePass": 14,
+      "quoteTotal": 15,
+      "lowered": [
+        {
+          "id": "PBLN_000000000119739",
+          "company": "C",
+          "title": "2026년 소상공인 온라인판로 지원사업 참여기업 모집공고",
+          "reason": "{회사명}은 {지역}에 위치한 {업종} 업체로 적합 후보이나, 실제 소상공인 규모 기준에 부합하는지 증빙서류 확인이 필요합니다."
+        }
+      ],
+      "errors": [
+        {
+          "id": "PBLN_000000000124279",
+          "error": "JSON 해석 실패: Expected ',' or ']' after array element in JSON at position 352 (2회 모두 실패 · 저장 안 함)"
+        }
+      ],
+      "skipped": null
     }
   ]
 }
