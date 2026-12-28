@@ -944,7 +944,7 @@
               <option value="yes">예</option>
               <option value="no">아니오</option>
             </select>
-            <div class="hint" id="h-ceoWoman">여성기업 확인서와는 달라요</div>
+            <div class="hint" id="h-ceoWoman">여성기업 확인서와는 달라요. 이 기기에만 저장돼요</div>
           </div>
           <div class="field">
             <label for="f-certWoman">여성기업 확인서</label>
@@ -1315,7 +1315,7 @@
   window.gonggoUp = function () { up = true; $('boot').hidden = true; try { sessionStorage.removeItem(KEY); } catch (e) { /* 없어도 된다 */ } };
 })();
 </script>
-<script type="importmap" id="versions">{"imports":{"./account-config.js":"./account-config.js?v=2877b1db1f","./account-docs.js":"./account-docs.js?v=96a32c4cf8","./account.js":"./account.js?v=7cc1a2f430","./ai-client.js":"./ai-client.js?v=a7db7c497c","./ai-config.js":"./ai-config.js?v=5e68773e21","./ai-rules.js":"./ai-rules.js?v=082cc29af7","./alerts.js":"./alerts.js?v=92f3ad6571","./app-docx.js":"./app-docx.js?v=4b25b68f71","./apps.js":"./apps.js?v=460f381e0c","./assist-demo.js":"./assist-demo.js?v=67b92ed264","./assist-final.js":"./assist-final.js?v=d3d79f571b","./assist-live-view.js":"./assist-live-view.js?v=1f4b764392","./assist-live.js":"./assist-live.js?v=4f716fa32d","./assist-view.js":"./assist-view.js?v=15201b272d","./assist.js":"./assist.js?v=9fb3634a64","./changes-view.js":"./changes-view.js?v=94b722fcfa","./changes.js":"./changes.js?v=e4e048c4ac","./form-items.js":"./form-items.js?v=a2bfba1f9a","./form-read.js":"./form-read.js?v=35d671697e","./form-view.js":"./form-view.js?v=bd0c89a1fb","./judge.js":"./judge.js?v=38e644b27b","./notice-check.js":"./notice-check.js?v=5dedbc0f87","./people.js":"./people.js?v=44488029b2","./review-ai.js":"./review-ai.js?v=0aa3673de6","./review-demo.js":"./review-demo.js?v=bc083a8498","./review-read.js":"./review-read.js?v=c4ea257e87","./review-view.js":"./review-view.js?v=f36c184c17","./review.js":"./review.js?v=669518a52e","./sync-rules.js":"./sync-rules.js?v=625581480f","./sync-view.js":"./sync-view.js?v=8ca41a69e6","./sync.js":"./sync.js?v=865ec1f042"}}</script>
+<script type="importmap" id="versions">{"imports":{"./account-config.js":"./account-config.js?v=2877b1db1f","./account-docs.js":"./account-docs.js?v=96a32c4cf8","./account.js":"./account.js?v=7cc1a2f430","./ai-client.js":"./ai-client.js?v=a7db7c497c","./ai-config.js":"./ai-config.js?v=5e68773e21","./ai-rules.js":"./ai-rules.js?v=082cc29af7","./alerts.js":"./alerts.js?v=92f3ad6571","./app-docx.js":"./app-docx.js?v=4b25b68f71","./apps.js":"./apps.js?v=460f381e0c","./assist-demo.js":"./assist-demo.js?v=67b92ed264","./assist-final.js":"./assist-final.js?v=d3d79f571b","./assist-live-view.js":"./assist-live-view.js?v=1f4b764392","./assist-live.js":"./assist-live.js?v=4f716fa32d","./assist-view.js":"./assist-view.js?v=15201b272d","./assist.js":"./assist.js?v=9fb3634a64","./changes-view.js":"./changes-view.js?v=94b722fcfa","./changes.js":"./changes.js?v=e4e048c4ac","./form-items.js":"./form-items.js?v=a2bfba1f9a","./form-read.js":"./form-read.js?v=35d671697e","./form-view.js":"./form-view.js?v=bd0c89a1fb","./judge.js":"./judge.js?v=14e43147a8","./notice-check.js":"./notice-check.js?v=5dedbc0f87","./people.js":"./people.js?v=44488029b2","./review-ai.js":"./review-ai.js?v=0aa3673de6","./review-demo.js":"./review-demo.js?v=bc083a8498","./review-read.js":"./review-read.js?v=c4ea257e87","./review-view.js":"./review-view.js?v=f36c184c17","./review.js":"./review.js?v=669518a52e","./sync-rules.js":"./sync-rules.js?v=b6a91039c3","./sync-view.js":"./sync-view.js?v=8ca41a69e6","./sync.js":"./sync.js?v=9e9489e354"}}</script>
 <script type="module">
 // 공통 푸터: 화면 스크립트와 따로 돌아서, 로그인 서버가 멈추거나 화면 스크립트에 문제가 있어도 푸터는 채워진다
 import { MEMBER as M } from './account-config.js';
@@ -1334,7 +1334,8 @@ import { MEMBER as M } from './account-config.js';
 })();
 </script>
 <script type="module">
-import { judgeAll, withoutCeo } from './judge.js';
+import { judgeAll, noticeOnly } from './judge.js';
+import { cleanApp, condId } from './sync-rules.js';
 import { judgePeople, STATUSES, SCHOOLS, WORKS, INCOMES, MEDIANS, UNKNOWN, condName, isWide, WIDE_SIDO } from './people.js'; // 청년 판정(기업 판정과 따로)
 import { isDate, endTime, endMs, curDue, alertItems, alertOn, applyAlerts, applyAppAlerts, readAlerts, dropAlert, setAlert } from './alerts.js'; // 스크랩한 공고의 마감 계산·알림
 import { APP_STATUS, TITLE_MAX, ITEM_TITLE_MAX, LIMIT_MAX, basicOf, isBasicInfo, newItem, missingBasics, countText, readLimit, readQuestions, wholeText, FORMS, FORM_KEYS, basicItems, isApp, appsOf, findApp, statusOf, ownerOfApp, checkApps, newApp, addApp, putApp, copyItems, leaveProfile } from './apps.js'; // 지원서 양식·저장 규칙
@@ -4594,7 +4595,7 @@ async function openApp(id) {
 }
 function loadEd(a, ai = ED?.id === a.id ? ED.ai : a.assist?.way === 'ai') { // ai: 'AI와 함께 작성하기' 화면으로 볼지
   AV.stop(a.id); const fm = ED?.id === a.id && !!ED.fm; fmView?.stop(); fmView = null;
-  ED = { ai, fm, id: a.id, rev: a.rev, mine: [], app: copyOf(a), dirty: false, err: null, at: a.updatedAt, timer: null, since: 0 };
+  ED = { ai, fm, id: a.id, rev: a.rev, mine: [], app: cleanApp(copyOf(a)), dirty: false, err: null, at: a.updatedAt, timer: null, since: 0 };
   keepOpen();
   drawEd();
 }
@@ -4749,8 +4750,8 @@ function assistCtx(a) {
   const v = appView(a), live = whoLive(a), people = isPeople(a.mode), profile = live && !live.startsWith('demo:') ? profileOf(S.doc, live) : null, conds = [];
   const j = v.n && live ? peek(a.mode, live, [v.n], ([r]) => { // 공고에서 확인되는 조건 가운데 회사·개인 정보로 확인하지 못한 것 → 질문
     if (!r) return null;
-    const cq = (kind, t, q, from) => { const id = `cond:${finger(kind + t)}`; if (!conds.some((c) => c.id === id)) conds.push({ id, q, from }); };
-    if (r.status === '확인 필요' || r.status === '적합 후보') for (const x of r.reasons) if (x.effect === '확인 필요' && !SCHEDULE_RE.test(x.text)) { const w = withoutCeo(x.text); cq('why', w, `앱이 확인하지 못한 조건이 있습니다. "${clip(w, 220)}" 여기에 해당하나요?`, '앱의 자격 판정'); } // 질문은 지원서에 저장되고 AI에도 갈 수 있어 여성 대표 값을 뺀다
+    const cq = (kind, t, q, from, id = `cond:${finger(kind + t)}`) => { if (!conds.some((c) => c.id === id)) conds.push({ id, q, from }); };
+    if (r.status === '확인 필요' || r.status === '적합 후보') for (const x of r.reasons) if (x.effect === '확인 필요' && !SCHEDULE_RE.test(x.text)) { const w = noticeOnly(x.text); cq('why', w, `앱이 확인하지 못한 조건이 있습니다. "${clip(w, 220)}" 여기에 해당하나요?`, '앱의 자격 판정', w === x.text ? undefined : condId(w)); } // 질문은 지원서에 저장되고 계정·AI로도 갈 수 있어 장애인 기업·여성 대표 입력값을 뺀다
     if (!people) { const c = judgeCompany(); for (const x of aiConditions(v.n)) if (x.quoteOk === true && String(x.quote ?? '').trim() && ['직접 확인', '일부만 맞음', '확인 필요'].includes(condJudge(x, r, c).verdict)) cq('ai', x.quote, `공고에 이런 조건이 있습니다. "${clip(x.quote.trim(), 220)}" 여기에 해당하나요?`, '공고 원문에 있는 문장'); }
     return { status: r.status, why: whyLine(r), reasons: r.reasons.map((x) => `${x.effect}: ${x.text}`) };
   }) : null;

@@ -1,7 +1,7 @@
 // 판정 규칙 시험: 지어낸 문장으로 경계값·예외를 확인한다. 실제 공고 결과가 아니다.
 // 실행: node scripts/check-rules.mjs   (npm 설치 없음, 인터넷 사용 없음)
 import { readFileSync } from 'node:fs';
-import { judge, withoutCeo } from '../judge.js';
+import { judge, noticeOnly } from '../judge.js';
 
 const read = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'));
 const rules = read('../data/rules.json');
@@ -319,11 +319,16 @@ for (const [k, v] of [['예', true], ['아니오', false], ['미입력', undefin
 t('확인서를 보유해도 여성 대표는 미입력', Q, '대표자가 여성인 중소기업', ceo(undefined, { certWoman: { status: 'yes' } }));
 t('알아볼 수 없는 값은 미입력으로 봄', Q, '대표자가 여성인 중소기업', { c: { ceoWoman: 'yes' } });
 {
-  const said = (s) => [true, false, undefined].map((v) => withoutCeo(run(s, ceo(v)).reasons.find((x) => x.text.includes("'여성 대표자")).text));
+  const said = (s) => [true, false, undefined].map((v) => noticeOnly(run(s, ceo(v)).reasons.find((x) => x.text.includes("'여성 대표자")).text));
   for (const s of ['여성 대표 또는 청년 대표 기업', '여성 대표 기업, 벤처기업', '다음을 모두 충족하는 기업- 여성 대표 기업- 청년 대표 기업']) {
-    const l = said(s); w(`지원서·AI로 이어지는 글은 예·아니오·미입력이 같음: ${s}`, true, new Set(l).size === 1 && /^공고의 신청 조건에 '여성 대표자.*있습니다(?:\([^)]*\))?\.$/.test(l[0]));
+    const l = said(s); w(`지원서·AI로 이어지는 글은 예·아니오·미입력이 같음: ${s}`, true, new Set(l).size === 1 && /^공고의 신청 조건에 '여성 대표자.*있습니다(?:\([^)]*\))?\. 원문에서 확인하세요\.$/.test(l[0]));
   }
-  w('다른 이유는 그대로 둠', '지역 조건을 확인하세요. 원문 확인이 필요합니다.', withoutCeo('지역 조건을 확인하세요. 원문 확인이 필요합니다.'));
+  w('다른 이유는 그대로 둠', '지역 조건을 확인하세요. 원문 확인이 필요합니다.', noticeOnly('지역 조건을 확인하세요. 원문 확인이 필요합니다.'));
+  // 장애인 기업 여부도 같은 방식. 판정 결과는 그대로이고, 지원서로 이어지는 글만 같아진다
+  for (const [s, want] of [['장애인 기업 대표자', [Q, X, Q]], ['여성기업 또는 장애인기업', [Q, X, Q]], ['장애인기업, 벤처기업', [Q, X, Q]]]) {
+    const l = [true, false, null].map((v) => run(s, { c: { disabledOwned: v } })), says = l.map((r) => r.reasons.filter((x) => /장애인/.test(x.text)).map((x) => noticeOnly(x.text)).join('/'));
+    w(`장애인 기업 예·아니오·미입력: 지원서로 이어지는 글이 같음: ${s}`, true, new Set(says).size === 1 && /조건이? ?(?:에|있).*원문에서 확인하세요\.$/.test(says[0]));
+  }
 }
 
 const total = pass + fails.length;

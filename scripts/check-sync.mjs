@@ -2,8 +2,8 @@
 // 실행: node scripts/check-sync.mjs            (npm 설치 없음, 인터넷 사용 없음)
 //       node scripts/check-sync.mjs --release  (main에 합치는 날: 동의 판의 날짜가 오늘인지도 본다)
 import { readFileSync } from 'node:fs';
-import { collect, plan, waiting, putBody, dropKey, hashBody, bringLocal, countLocal, okBody, hitOf } from '../sync-rules.js';
-import { judge } from '../judge.js';
+import { collect, plan, waiting, putBody, dropKey, hashBody, rawHash, cleanApp, bringLocal, countLocal, okBody, hitOf } from '../sync-rules.js';
+import { judge, noticeOnly } from '../judge.js';
 import { MEMBER } from '../account-config.js';
 
 let ok = 0, bad = 0;
@@ -73,7 +73,7 @@ for (const [name, v] of [['예', true], ['아니오', false], ['미입력', unde
   t(`여성 대표 ${name}: 서버에서 온 값은 쓰지 않음`, pc.profiles[0].info.ceoWoman === v);
   const member = { ...doc(), profiles: [] }; putBody(member, K1, sent.body); bringLocal(member, mk()); bringLocal(member, mk());
   t(`여성 대표 ${name}: 로그인 전 자료를 옮겨도 이 기기에서는 이어짐`, member.profiles[0].info.ceoWoman === v);
-  t(`여성 대표 ${name}: 이 기기에만 남는 것의 건수`, countLocal(mk()).ceoWoman === (v === undefined ? 0 : 1));
+  t(`여성 대표 ${name}: 이 기기에만 남는 것의 건수`, (countLocal(mk()).ceoWoman ?? 0) === (v === undefined ? 0 : 1));
 }
 // 판정: 여부를 모르면 '확인 필요'
 {
@@ -117,6 +117,56 @@ t('서버가 항목 순서를 바꿔 돌려줘도 같은 내용으로 봄', (() 
   t('건수', (() => { const n = countLocal(g); return n.youthProfile === 1 && n.checks === 1 && n.disabled === 1; })());
 }
 t('민감한 줄이 없는 글', hitOf('평범한 글') === null);
+
+// ⑥ 장애인 기업·여성 대표 입력값: 실제 판정 이유로 예전 방식의 지원서를 만들어, 올라가는 자료 어디에도 값이 없는지 본다
+{
+  const rules = JSON.parse(readFileSync(new URL('../data/rules.json', import.meta.url), 'utf8')), VALS = [['장애인 기업', 'disabledOwned'], ['여성 대표', 'ceoWoman']];
+  const SAID = /으로 입력되어|것으로 입력|여부가 입력|여부가 없음|회사 해당|회사는 장애인|disabledOwned|ceoWoman/, CUT = (s) => (s.length > 220 ? `${s.slice(0, 219)}…` : s);
+  const LINES = ['장애인 기업 대표자', '여성기업 또는 장애인기업', '장애인기업, 벤처기업', '여성 대표 또는 청년 대표 기업', '여성 대표 기업, 벤처기업'];
+  // 예전 버전이 저장한 모양: 이유 문장이 질문·이름표·근거·지운 문장·이전 초안·양식 바꾸기 전 내용에 들어 있다
+  const old = (field, v) => {
+    const me = info({ disabledOwned: null, employees: 5, certWoman: { status: 'no' }, certVenture: { status: 'no' }, [field]: v });
+    const says = LINES.flatMap((s) => judge({ id: 't', title: '2027년 지원사업 모집', target: '중소기업', summary: `모집합니다. ☞ ${s} ☞ 비용 지원`, region: { scope: '전국', basis: '시험' }, applyEnd: '2027-01-31', scheduleState: '마감일' }, me, rules, { today: '2026-12-24' }).reasons.map((x) => x.text).filter((x) => /장애인|여성 대표/.test(x)));
+    const qs = says.map((x) => `앱이 확인하지 못한 조건이 있습니다. "${CUT(x)}" 여기에 해당하나요?`), ids = says.map((x, i) => `cond:${x.length}-${i}`);
+    const basis = (i) => [{ ref: `qa:${ids[i]}`, type: 'answer', label: qs[i], quote: `내 답 ${i}` }], part = (i) => ({ id: `d${i}`, kind: 'ai', text: '초안 글', note: qs[i], basis: basis(i) });
+    const item = { id: 'i1', title: '항목', text: '내가 쓴 글', draft: { id: 'x', parts: [part(0), { id: 'm', kind: 'missing', text: qs[0], basis: [] }], cut: [part(1)], warn: [qs[0]], tips: [qs[1]] }, olds: [{ parts: [part(1)] }], links: [{ id: 'l', text: '반영한 글', kind: 'ai', basis: basis(0) }] };
+    const a = app('a', { items: [item], before: { at, form: { kind: 'basic' }, items: [copy(item)] }, assist: { v: 1, qa: Object.fromEntries(ids.map((id, i) => [id, { st: 'answered', q: qs[i], at, text: `내 답 ${i}` }])), use: { [`qa:${ids[0]}`]: false }, more: [{ id: 'm1', q: qs[0], eg: qs[1], from: qs[0] }], dir: { note: '내가 적은 요청' } } });
+    return { n: says.length, qs, ids, d: doc({ profiles: [{ id: 'p:1', mode: '기업', order: 1, info: me }], apps: [a] }) };
+  };
+  for (const [name, field] of VALS) for (const [say, v] of [['예', true], ['아니오', false]]) {
+    const o = old(field, v), before = JSON.stringify(o.d), c = collect(o.d), sent = JSON.stringify([...c.up]), b = c.up.get('app:a')?.body;
+    t(`${name} ${say}: 시험 자료에 값이 들어 있음`, o.n >= 5 && SAID.test(JSON.stringify(o.d.apps)));
+    t(`${name} ${say}: 지원서가 올라가고 값은 어디에도 없음`, !!b && !SAID.test(sent));
+    t(`${name} ${say}: 값으로 만든 옛 질문 번호도 없음`, !!b && !o.ids.some((id) => sent.includes(`"${id}"`) || sent.includes(`"qa:${id}"`)));
+    t(`${name} ${say}: 내 답·글은 모두 그대로 올라감`, !!b && o.ids.every((_, i) => Object.values(b.assist.qa).some((x) => x.text === `내 답 ${i}`)) && Object.keys(b.assist.qa).length === o.ids.length && b.items[0].text === '내가 쓴 글' && b.assist.dir.note === '내가 적은 요청');
+    t(`${name} ${say}: 근거와 고른 자료가 새 질문 번호를 가리킴`, !!b && b.assist.qa[b.items[0].draft.parts[0].basis[0].ref.slice(3)]?.text === '내 답 0' && Object.keys(b.assist.use).every((k) => b.assist.qa[k.slice(3)]));
+    t(`${name} ${say}: 이 기기의 지원서와 프로필은 그대로`, JSON.stringify(o.d) === before && o.d.profiles[0].info[field] === v);
+    // 예전 버전이 값이 든 채로 이미 올려 둔 지원서: 묻지 않고 값을 뺀 내용으로 바꿔 저장한다
+    const K2 = 'app:a', up = c.up.get(K2), dirty = copy(o.d.apps[0]), prof = { 'profile:p:1': { ver: 1, hash: c.up.get('profile:p:1').hash } }, heads = { 'profile:p:1': { ver: 1, at } };
+    const p1 = plan({ ...c, base: { ...prof, [K2]: { ver: 3, hash: rawHash(K2, dirty) } }, rows: { ...heads, [K2]: { ver: 3, at } } });
+    t(`${name} ${say}: 계정에 있던 옛 내용을 값을 뺀 내용으로 바꿈`, !!up && p1.push.length === 1 && p1.push[0].ver === 3 && !SAID.test(JSON.stringify(p1.push[0].body)) && !Object.keys(p1.clash).length);
+    // 다른 기기가 옛 내용을 받음 → 화면에 값이 없고, 다음 차례에 고쳐 저장하며, 가짜 충돌이 없다
+    const d2 = { ...doc({ profiles: o.d.profiles }), apps: [] }, p2 = plan({ ...collect(d2), base: prof, rows: { ...heads, [K2]: { ver: 3, at, body: dirty } } });
+    for (const x of p2.pull) putBody(d2, x.key, x.body);
+    const p3 = plan({ ...collect(d2), base: { ...prof, [K2]: { ver: 3, hash: rawHash(K2, dirty) } }, rows: { ...heads, [K2]: { ver: 3, at } } });
+    t(`${name} ${say}: 다른 기기가 옛 내용을 받아도 값이 남지 않고 고쳐 저장함`, p2.pull.length === 1 && !SAID.test(JSON.stringify(d2.apps)) && p3.push.length === 1 && p3.push[0].hash === up?.hash && !Object.keys(p3.clash).length);
+    t(`${name} ${say}: 여러 번 정리해도 같음`, !!up && JSON.stringify(cleanApp(up.body)) === JSON.stringify(up.body));
+  }
+  for (const [name, field] of VALS) t(`${name}: 예와 아니오로 만든 질문의 글이 같음`, (() => { const [a, b] = [true, false].map((v) => new Set(Object.values(collect(old(field, v).d).up.get('app:a').body.assist.qa).map((x) => x.q))); return a.size > 0 && eq([...a].sort(), [...b].sort()); })());
+  const long = (x) => CUT(`공고의 신청 조건에 '장애인기업·${'가'.repeat(150)}'이 있습니다. ${x}`);
+  t('길어서 잘린 질문도 값을 짐작할 수 없음', new Set(['등록한 기업은 벤처기업 확인서를 보유하지 않은 것으로 입력되어 있습니다. 등록한 기업은 장애인 기업으로 입력되어', '등록한 기업은 장애인 기업이 아닌 것으로 입력되어 있습니다. 등록한 기업은 벤처기업 확인서를 보유하지 않은', '장애인 기업 여부가 입력되지 않았습니다. 등록한 기업은 벤처기업 확인서를 보유하지 않은 것으로'].map((x) => noticeOnly(long(x)))).size === 1);
+}
+// 공고에 원래 적힌 '장애인 기업' 때문에 지원서가 통째로 남지 않는다. 내가 쓴 줄은 그대로 이 기기에만 둔다
+{
+  const T = '[경북] 2026년 장애인기업 경영개선지원사업 공고', n = { notice: { title: T, target: '장애인기업', summary: '장애인 기업 지원' } }, L = `2026년 ${'소상공인 '.repeat(9)}장애인기업 경영개선 지원사업 참여기업 모집 공고 안내문입니다`, SAY = '장애인 기업 조건이 있어요. 원문에서 확인하세요.';
+  t('공고 제목이 들어간 지원서 제목', why(app('a', { ...n, title: `${T} 지원서 (2)` })) === 'up');
+  t('줄여 쓴 긴 공고 제목', L.length > 60 && why(app('a', { notice: { title: L }, title: `${L.slice(0, 59)}… 지원서` })) === 'up');
+  t('공고의 조건을 묻는 질문과 그 답', why(app('a', { ...n, assist: { qa: { 'cond:1': { st: 'answered', q: `공고 조건: '장애인기업 확인서 보유' 해당하나요?`, text: '원문을 확인하겠습니다' } } } })) === 'up');
+  t('초안 근거의 공고 문장과 조건 문장', why(app('a', { ...n, items: [{ id: 'i1', title: '장애인 기업 여부', text: '', draft: { parts: [{ id: 'd', kind: 'missing', text: SAY, basis: [{ ref: 'notice:target', type: 'notice', label: '지원 대상', quote: '장애인기업' }] }] } }] })) === 'up');
+  t('복사한 원본의 제목 때문에 남지 않고, 그 제목은 비움', (() => { const c = collect(doc({ apps: [app('a', { copiedFrom: { id: 'z', title: `${T} 지원서`, at } })] })); return c.up.get('app:a')?.body.copiedFrom.title === ''; })());
+  t('내가 제목에 덧붙인 말은 이 기기에만', why(app('a', { ...n, title: `${T} 지원서 (우리는 장애인 기업)` })) === 'sens');
+  t('내가 쓴 본문은 이 기기에만', why(app('a', { ...n, items: text('저희는 장애인 기업입니다') })) === 'sens');
+}
 
 if (process.argv.includes('--release')) {
   const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
