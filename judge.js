@@ -187,6 +187,7 @@ function groupsIn(seg) {
     const listed = /(?:기업|업체|[가-힣]산업|[가-힣]업)\s*,\s*(?:[가-힣]{2,6}\s[가-힣]{1,4}\s)?$/.test(head); // '제조업, 문화산업, 사회적기업'처럼 늘어놓은 것 중 하나
     if (listed) { g.open = true; g.other = '함께 적힌 다른 업종·대상'; }
     if (before || after) { g.open = true; g.other = after?.[1] ?? before?.[1] ?? before?.[2]; }
+    if (!g.open && g.items.every((x) => x.keys[0] === 'ceo')) { const other = ceoElse(t, g); if (other) { g.open = true; g.other = other; } }
     const flat = tail.replace(/\([^()]*\)/g, ' ').replace(/\([^()]*$/, ' ');
     const first = flat.split(/[,.;]/)[0];
     const keys = [...new Set(g.items.flatMap((x) => x.keys))];
@@ -297,6 +298,35 @@ function readTraits(notice, title, target, parts, rest) {
   return { list: out, all };
 }
 
+// 여성 대표 여부(ceoWoman: true | false | 없음=미입력). 여성기업 확인서와는 따로 본다
+const CEO_SAY = {
+  yes: '등록한 기업은 여성 대표 기업으로 입력되어 있습니다(여성기업 확인서와는 다른 조건입니다).',
+  no: '등록한 기업은 여성 대표 기업이 아닌 것으로 입력되어 있습니다(여성기업 확인서와는 다른 조건입니다).',
+  none: '여성 대표 여부가 입력되지 않았습니다(여성기업 확인서와는 다른 조건입니다).',
+};
+// 이 기기에만 두는 값(장애인 기업 여부·여성 대표 여부)이 드러나는 판정 이유. 글자 수에 맞춰 뒤가 잘린 것과 예전 문구도 알아본다
+const MY_VALUE = /등록한 기업은 (?:장애|여성 대)|(?:장애인 기업|여성 대표) 여부가 입력되지|대표자 성별은 입력받지|장애인 기업 대상\([^)]*\) — 회사|^공고의 신청 조건에 [^.]*(?:장애인|여성 대표)[^.]*있습니다[^…]*…$/;
+/** 내가 입력한 값이 드러나는 판정 이유를 공고의 조건만 말하는 글로 바꾼다. 다른 글은 그대로 돌려준다.
+ *  화면의 판정에는 쓰지 않는다. 지원서의 질문처럼 계정·AI로 이어지는 글에만 쓴다(이유를 담은 질문 문장도 받는다)
+ *  값에 따라 뒤 문장의 모양도 달라지므로, 공고 이야기를 하는 첫 문장만 남긴다 */
+export function noticeOnly(text) {
+  const t = String(text ?? ''), m = t.match(/^(앱이 확인하지 못한 조건이 있습니다\. ")([\s\S]*)(" 여기에 해당하나요\?)$/);
+  if (m) return `${m[1]}${noticeOnly(m[2])}${m[3]}`;
+  if (!MY_VALUE.test(t)) return t;
+  const head = t.match(/^(?:공고|기업마당)[^.]*?다(?:\([^)]*\))?\./)?.[0];
+  return `${head ?? (/장애/.test(t) ? '장애인 기업 조건이 있어요.' : '여성 대표 조건이 있어요.')} 원문에서 확인하세요.`;
+}
+// '대표자가 여성이거나 만 39세 이하', '청년, 여성 창업자'처럼 여성 대표 말고 다른 길도 적혀 있는지 → 그 말 | null
+const CEO_ELSE = '(?:만\\s?\\d|청년|청장년|중장년|시니어|장애인|다문화|북한|탈북|경력\\s?단절|보훈|한부모|저소득|취약|다자녀|외국인|재창업)';
+function ceoElse(t, g) {
+  const after = t.slice(g.end), before = t.slice(0, g.start);
+  const m = after.match(/^\s*(?:소상공인|기업|인\s?기업)?\s*(?:이거나|거나|또는|혹은)\s*([^,.;)]{1,14})/)
+    ?? after.match(new RegExp(`^\\s*(?:소상공인|기업)?\\s*(?:[,·ㆍ・/]|및|와|과)\\s*(${CEO_ELSE}[^,.;)]{0,12})`))
+    ?? before.match(/([^,.;(]{1,14}?)\s*(?:이거나|거나|또는|혹은)\s*$/)
+    ?? before.match(new RegExp(`(${CEO_ELSE}[^,.;(]{0,12}?)\\s*(?:[,·ㆍ・/]|및|와|과)\\s*$`));
+  return m ? m[1].trim() : null;
+}
+
 // 회사 값 하나가 조건에 맞는지: ok 'yes' | 'no' | 'unsure' + 쉬운 설명(say) + 할 일(todo)
 function traitValue(key, c, { today, notice, day, sb }) {
   const status = (f) => (c[f] && typeof c[f] === 'object' ? c[f].status : undefined);
@@ -321,7 +351,7 @@ function traitValue(key, c, { today, notice, day, sb }) {
     if (notice?.applyEnd && until <= notice.applyEnd) return { ok: 'unsure', say: `등록한 ${name}${josaOf(name, '이')} 신청 마감일${until === notice.applyEnd ? '에' : ' 전에'} 만료됩니다(${dayText(until)}). 자격 유지 기준일을 확인해 주세요.`, todo: `${name} 자격 유지 기준일을 확인하세요` };
     return { ok: 'yes', say: `${has} 공고에서 언제를 기준으로 보는지는 원문을 확인해 주세요.` };
   }
-  if (key === 'ceo') return { ok: 'unsure', say: '대표자 성별은 입력받지 않아 앱이 판단하지 못합니다(여성기업 확인서와는 다른 조건입니다).', todo: '여성 대표자 조건에 맞는지 확인하세요' };
+  if (key === 'ceo') return c.ceoWoman === true ? { ok: 'yes', say: CEO_SAY.yes } : c.ceoWoman === false ? { ok: 'no', say: CEO_SAY.no } : { ok: 'unsure', say: CEO_SAY.none, todo: '여성 대표자 조건에 맞는지 확인하세요' };
   if (key === 'socialEco') return { ok: 'unsure', say: '사회적경제기업에 어떤 기업이 들어가는지는 공고마다 달라 앱이 판단하지 못합니다.', todo: '사회적경제기업 범위를 원문에서 확인하세요' };
   if (key === 'disabled') return c.disabledOwned === true ? { ok: 'yes', say: '등록한 기업은 장애인 기업으로 입력되어 있습니다.' } : c.disabledOwned === false ? { ok: 'no', say: '등록한 기업은 장애인 기업이 아닌 것으로 입력되어 있습니다.' } : { ok: 'unsure', say: '장애인 기업 여부가 입력되지 않았습니다.', todo: '장애인 기업인지 확인하세요' };
   if (key === 'preStart') return !c.stage ? { ok: 'unsure', say: '창업 상태가 입력되지 않았습니다.', todo: '창업 상태를 확인하세요' } : c.stage === '예비창업' ? { ok: 'yes', say: '등록한 기업은 예비창업자입니다.' } : { ok: 'no', say: '등록한 기업은 예비창업자가 아닙니다.' };

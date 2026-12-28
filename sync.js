@@ -6,7 +6,7 @@
 //   gonggo.member.sync.회원번호  { base{ 이름표: { ver, hash, gone? } }, clash{}, bad{}, off?, at? }  마지막으로 서버와 같았던 때. 글 내용은 clash에만 있다
 //   gonggo.member.sent.회원번호  { items{ 이름표: 지문 }, seen, later? }  비회원 자료 가운데 이미 옮긴 것(내용 없음). 두 벌로 올라가지 않게 한다
 import { MEMBER as M } from './account-config.js';
-import { collect, plan, waiting, putBody, dropKey, okBody, hashBody, finger, kindOf, idOf, countKeys, sayCount, countLocal, bringLocal } from './sync-rules.js';
+import { collect, plan, waiting, putBody, dropKey, okBody, hashBody, rawHash, finger, kindOf, idOf, countKeys, sayCount, countLocal, bringLocal } from './sync-rules.js';
 import { makeSyncView } from './sync-view.js';
 
 const HEAD = 'gonggo.member.', TABLE = 'member_items', PAGE = 500, WAITS = [4000, 15000, 30000, 60000, 120000], EVERY = 60000;
@@ -114,7 +114,7 @@ export function makeSync(H) {
         if (first && d.active?.type !== 'profile') { const q = d.profiles.find((y) => y?.mode === '기업' && y.sample !== true); if (q) d.active = { type: 'profile', id: q.id }; } };
       if (!H.saveUser(change, true)) throw new Error('이 브라우저에 저장하지 못함');
       const now = collect(H.doc());
-      for (const x of p.pull) if ((now.up.get(x.key)?.hash ?? null) === hashBody(x.key, x.body)) p.base[x.key] = x.body ? { ver: x.ver, hash: hashBody(x.key, x.body) } : { ver: x.ver, gone: true };
+      for (const x of p.pull) if ((now.up.get(x.key)?.hash ?? null) === hashBody(x.key, x.body)) p.base[x.key] = x.body ? { ver: x.ver, hash: rawHash(x.key, x.body) } : { ver: x.ver, gone: true };
       H.refresh(first);
     }
     const keep = (f) => { const n = meta(); f(n); if (!write(metaKey(), n)) throw new Error('이 브라우저에 저장하지 못함'); };
@@ -171,8 +171,8 @@ export function makeSync(H) {
   function offer() { // 물어볼 것이 있으면 { doc, keys, seen }
     const d = guestDoc(); if (!d) return null;
     const c = collect(d), s = { items: {}, ...(read(sentKey()) ?? {}) }, base = inBox() ? meta().base : {};
-    const keys = [...c.up].filter(([k, x]) => s.items[k] !== x.hash && !(base[k] && !base[k].gone && base[k].hash === x.hash)).map(([k]) => k), n = countLocal(d);
-    const seen = finger([[...c.up].map(([k, x]) => [k, x.hash]).sort(), [...c.held.keys()].sort(), n]);
+    const keys = [...c.up].filter(([k, x]) => ![x.hash, x.raw].includes(s.items[k]) && !(base[k] && !base[k].gone && [x.hash, x.raw].includes(base[k].hash))).map(([k]) => k), n = countLocal(d);
+    const seen = finger([[...c.up].map(([k, x]) => [k, x.raw]).sort(), [...c.held.keys()].sort(), n]);
     return keys.length || (s.seen !== seen && Object.values(n).some(Boolean)) ? { doc: d, c, keys, seen, n, asked: s.seen === seen || !!s.later } : null;
   }
   function accept(o) { // 동의함: 회원 칸에 옮긴다. v2는 읽기만 했다
@@ -267,7 +267,7 @@ export function makeSync(H) {
     async choose(key, how) {
       const x = meta().clash[key]; if (!x || Y.st !== 'on') return false;
       if (!H.saveEd()) return false;
-      const m = meta(), mine = pack(H.doc()).up.get(key)?.body ?? null, base = x.body ? { ver: x.ver, hash: hashBody(key, x.body) } : { ver: x.ver, gone: true };
+      const m = meta(), mine = pack(H.doc()).up.get(key)?.body ?? null, base = x.body ? { ver: x.ver, hash: rawHash(key, x.body) } : { ver: x.ver, gone: true };
       const copy = () => { const now = new Date().toISOString(); return kindOf(key) === 'app' ? { ...mine, id: H.newId('a:'), rev: H.newId('r:'), title: `${mine.title.slice(0, 180)} (이 기기)`, createdAt: now, updatedAt: now, copiedFrom: { id: idOf(key), title: mine.title, at: now } } : { ...mine, id: H.newId('p:'), order: (Number(mine.order) || 0) + 0.5, info: { ...mine.info, name: `${String(mine.info.name ?? '').slice(0, 24)} (이 기기)` } }; };
       let ok = true;
       if (how === 'mine') m.base[key] = mine ? { ...base, hash: '' } : base; // 서버의 지금 번호를 알고 있으므로 다음 차례에 내 것이 저장된다
