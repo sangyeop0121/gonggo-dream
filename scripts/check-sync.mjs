@@ -58,6 +58,23 @@ t('너무 큰 지원서', why(app('a', { items: text('가'.repeat(700000)) })) =
   t('원래 기기의 파일 이름을 지킴', keep.apps[0].form.files[0].name === '내파일.pdf');
   t('모양이 틀린 자료를 받지 않음', !okBody('app:a', { id: 'b' }) && !okBody('profile:p', { id: 'p', mode: '청년', info: {} }) && okBody('app:a', up.get('app:a').body));
 }
+// 여성 대표 여부(예·아니오·미입력): 이 기기에만 두고, 다시 맞춰도 원래 기기의 값이 남는다
+for (const [name, v] of [['예', true], ['아니오', false], ['미입력', undefined]]) {
+  const mk = (x = {}) => doc({ profiles: [{ id: 'p:1', mode: '기업', order: 1, info: info({ ...(v === undefined ? {} : { ceoWoman: v }), ...x }) }] }), K1 = 'profile:p:1', pc = mk(), sent = collect(pc).up.get(K1);
+  t(`여성 대표 ${name}: 올리는 자료에 없음`, !JSON.stringify([...collect(pc).up.values()]).includes('ceoWoman'));
+  t(`여성 대표 ${name}: 값을 바꿔도 올릴 것이 생기지 않음`, sent.hash === collect(doc()).up.get(K1).hash);
+  const phone = { ...doc(), profiles: [] }; putBody(phone, K1, sent.body);
+  t(`여성 대표 ${name}: 다른 기기에서는 미입력`, !('ceoWoman' in phone.profiles[0].info));
+  phone.profiles[0].info.employees = 9; const back = collect(phone).up.get(K1);
+  const p = plan({ ...collect(pc), base: { [K1]: { ver: 1, hash: sent.hash } }, rows: { [K1]: { ver: 2, at, body: back.body } } });
+  for (let i = 0; i < 2; i++) for (const x of p.pull) putBody(pc, x.key, x.body);
+  t(`여성 대표 ${name}: 다른 기기가 고친 것을 받아도 원래 값이 남음`, p.pull.length === 1 && pc.profiles[0].info.employees === 9 && pc.profiles[0].info.ceoWoman === v);
+  putBody(pc, K1, { ...copy(back.body), info: { ...back.body.info, ceoWoman: v !== true } });
+  t(`여성 대표 ${name}: 서버에서 온 값은 쓰지 않음`, pc.profiles[0].info.ceoWoman === v);
+  const member = { ...doc(), profiles: [] }; putBody(member, K1, sent.body); bringLocal(member, mk()); bringLocal(member, mk());
+  t(`여성 대표 ${name}: 로그인 전 자료를 옮겨도 이 기기에서는 이어짐`, member.profiles[0].info.ceoWoman === v);
+  t(`여성 대표 ${name}: 이 기기에만 남는 것의 건수`, countLocal(mk()).ceoWoman === (v === undefined ? 0 : 1));
+}
 // 판정: 여부를 모르면 '확인 필요'
 {
   const rules = JSON.parse(readFileSync(new URL('../data/rules.json', import.meta.url), 'utf8'));

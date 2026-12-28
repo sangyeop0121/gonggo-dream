@@ -1,7 +1,7 @@
 // 판정 규칙 시험: 지어낸 문장으로 경계값·예외를 확인한다. 실제 공고 결과가 아니다.
 // 실행: node scripts/check-rules.mjs   (npm 설치 없음, 인터넷 사용 없음)
 import { readFileSync } from 'node:fs';
-import { judge } from '../judge.js';
+import { judge, withoutCeo } from '../judge.js';
 
 const read = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'));
 const rules = read('../data/rules.json');
@@ -287,7 +287,46 @@ const short = (target, want) => run(target).reasons.find((x) => x.effect === Q)?
 w('해외점포 목록 이유', '해외점포가 있거나 점포조사가 필요한지 확인하세요', short('해외점포를 운영하거나 경쟁브랜드 점포조사가 필요한 국내기업'));
 w('가업승계 목록 이유', '가업승계를 준비 중인지 확인하세요', short('승계 진행(희망) 중소기업'));
 
+// ── 여성 대표 여부(예·아니오·미입력) ──
+const B3 = pass + fails.length;
+const ceo = (v, x = {}) => ({ c: { ...(v === undefined ? {} : { ceoWoman: v }), ...x } });
+const three = (name, target, [y, n, none], x = {}) => { t(`${name}, 예`, y, target, ceo(true, x)); t(`${name}, 아니오`, n, target, ceo(false, x)); t(`${name}, 미입력`, none, target, ceo(undefined, x)); };
+group = '여성 대표';
+three('대표자가 여성인 기업', '대표자가 여성인 중소기업', [O, X, Q]);
+three('여성 창업기업 전용', '여성 창업기업 전용', [O, X, Q]);
+three('여성 대표 제외', '중소기업- 여성 대표 제외', [X, O, Q]);
+three('우대는 필수가 아님', '중소기업- 우대: 여성 대표 기업', [O, O, O]);
+three('여성 대표와 벤처기업 모두', '다음을 모두 충족하는 기업- 여성 대표 기업- 벤처기업', [O, X, Q], { certVenture: { status: 'yes' } });
+three('다른 필수 조건이 어긋남', '여성 대표 기업으로 직원 100명 이상인 기업', [X, X, X]);
+t('예 이유', O, '여성 창업기업 전용', ceo(true), '여성 대표 기업으로 입력되어');
+t('아니오 이유', X, '여성 창업기업 전용', ceo(false), '여성 대표 기업이 아닌 것으로 입력되어');
+t('미입력 이유', Q, '여성 창업기업 전용', ceo(undefined), '여성 대표 여부가 입력되지 않았습니다');
+group = '여성 대표 · 하나만 맞아도 됨';
+three('또는 청년(앱이 모르는 조건)', '여성 대표 또는 청년 대표 기업', [O, Q, Q]);
+three('청년 또는', '청년 또는 여성 창업자', [O, Q, Q]);
+three('이거나 만 39세 이하', '대표자가 여성이거나 만 39세 이하인 기업', [O, Q, Q]);
+three('쉼표로 늘어놓음', '청년, 여성 창업기업', [O, Q, Q]);
+three('여성 소상공인 또는 청년', '여성 소상공인 또는 청년 소상공인', [O, Q, Q], { microBusiness: { status: 'yes' }, employees: 3 });
+three('또는 벤처기업(미보유)', '여성 대표 또는 벤처기업', [O, X, Q]);
+three('또는 벤처기업(보유)', '여성 대표 또는 벤처기업', [O, O, O], { certVenture: { status: 'yes' } });
+three('하나 이상 해당', '다음 중 하나 이상 해당하는 기업- 여성 대표 기업- 벤처기업', [O, X, Q]);
+group = '여성 대표와 확인서는 따로';
+for (const [k, v] of [['예', true], ['아니오', false], ['미입력', undefined]]) {
+  t(`여성기업 확인서 미보유, 여성 대표 ${k}`, X, '여성기업 확인서 보유 기업', ceo(v));
+  t(`여성기업 확인서 보유, 여성 대표 ${k}`, O, '여성기업 확인서 보유 기업', ceo(v, { certWoman: { status: 'yes' } }));
+  t(`사회적기업 미인증, 여성 대표 ${k}`, X, '사회적기업 인증을 받은 기업', ceo(v));
+}
+t('확인서를 보유해도 여성 대표는 미입력', Q, '대표자가 여성인 중소기업', ceo(undefined, { certWoman: { status: 'yes' } }));
+t('알아볼 수 없는 값은 미입력으로 봄', Q, '대표자가 여성인 중소기업', { c: { ceoWoman: 'yes' } });
+{
+  const said = (s) => [true, false, undefined].map((v) => withoutCeo(run(s, ceo(v)).reasons.find((x) => x.text.includes("'여성 대표자")).text));
+  for (const s of ['여성 대표 또는 청년 대표 기업', '여성 대표 기업, 벤처기업', '다음을 모두 충족하는 기업- 여성 대표 기업- 청년 대표 기업']) {
+    const l = said(s); w(`지원서·AI로 이어지는 글은 예·아니오·미입력이 같음: ${s}`, true, new Set(l).size === 1 && /^공고의 신청 조건에 '여성 대표자.*있습니다(?:\([^)]*\))?\.$/.test(l[0]));
+  }
+  w('다른 이유는 그대로 둠', '지역 조건을 확인하세요. 원문 확인이 필요합니다.', withoutCeo('지역 조건을 확인하세요. 원문 확인이 필요합니다.'));
+}
+
 const total = pass + fails.length;
-console.log(`지어낸 문장 시험(실제 공고 아님): ${total}개 중 ${pass}개 통과 (기존 ${B1}개 + 보완 ${B2 - B1}개 + 추가 사업장 ${total - B2}개)`);
+console.log(`지어낸 문장 시험(실제 공고 아님): ${total}개 중 ${pass}개 통과 (기존 ${B1}개 + 보완 ${B2 - B1}개 + 추가 사업장 ${B3 - B2}개 + 여성 대표 ${total - B3}개)`);
 for (const f of fails) console.log(`\n✗ ${f}`);
 process.exit(fails.length ? 1 : 0);

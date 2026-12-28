@@ -175,6 +175,8 @@
   details.fs > summary::-webkit-details-marker { display: none; }
   .cert-sum { flex: 1 0 100%; font-size: var(--fs-s); color: var(--color-text-sub); }
   .cert-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; align-items: start; }
+  .cert-grid.two { grid-template-columns: 1fr 1fr; }
+  @media (max-width: 600px) { .cert-grid.two { grid-template-columns: 1fr; } }
   .field input[type=date] { width: 100%; min-height: 44px; padding: 8px 10px; border: 1.5px solid var(--color-border); border-radius: 10px; background: var(--color-surface); }
   .field input[type=date][aria-invalid=true] { border-color: var(--color-error); background: var(--color-error-bg); }
   .until { margin-top: 8px; }
@@ -932,6 +934,68 @@
           </div>
         </div>
       </section>
+      <section class="fs" id="fsCeo" aria-labelledby="h-fsCeo">
+        <h3 id="h-fsCeo">대표·기업 유형<span class="opt">선택</span></h3>
+        <div class="cert-grid two">
+          <div class="field">
+            <label for="f-ceoWoman">여성 대표인가요?</label>
+            <select id="f-ceoWoman" aria-describedby="h-ceoWoman">
+              <option value="">미입력</option>
+              <option value="yes">예</option>
+              <option value="no">아니오</option>
+            </select>
+            <div class="hint" id="h-ceoWoman">여성기업 확인서와는 달라요</div>
+          </div>
+          <div class="field">
+            <label for="f-certWoman">여성기업 확인서</label>
+            <select id="f-certWoman" data-cert="certWoman">
+              <option value="">미입력</option>
+              <option value="yes">보유</option>
+              <option value="no">미보유</option>
+              <option value="pending">확인 중</option>
+              <option value="unknown">잘 모르겠음</option>
+            </select>
+            <div class="until" id="u-certWoman" hidden>
+              <label for="f-certWomanUntil">유효기간 만료일<span class="opt">알 때만</span></label>
+              <input type="date" id="f-certWomanUntil" min="1990-01-01" max="2099-12-31" data-until="certWoman">
+              <div class="hint expired" id="x-certWoman" hidden></div>
+              <div class="err" id="e-certWomanUntil" hidden></div>
+            </div>
+          </div>
+          <div class="field">
+            <label for="f-certSocial">사회적기업 인증</label>
+            <select id="f-certSocial" data-cert="certSocial">
+              <option value="">미입력</option>
+              <option value="yes">보유</option>
+              <option value="no">미보유</option>
+              <option value="pending">확인 중</option>
+              <option value="unknown">잘 모르겠음</option>
+            </select>
+            <div class="until" id="u-certSocial" hidden>
+              <label for="f-certSocialUntil">유효기간 만료일<span class="opt">알 때만</span></label>
+              <input type="date" id="f-certSocialUntil" min="1990-01-01" max="2099-12-31" data-until="certSocial">
+              <div class="hint expired" id="x-certSocial" hidden></div>
+              <div class="err" id="e-certSocialUntil" hidden></div>
+            </div>
+          </div>
+          <div class="field">
+            <label for="f-certPreSocial">예비사회적기업 지정</label>
+            <select id="f-certPreSocial" data-cert="certPreSocial">
+              <option value="">미입력</option>
+              <option value="yes">보유</option>
+              <option value="no">미보유</option>
+              <option value="pending">확인 중</option>
+              <option value="unknown">잘 모르겠음</option>
+            </select>
+            <div class="until" id="u-certPreSocial" hidden>
+              <label for="f-certPreSocialUntil">유효기간 만료일<span class="opt">알 때만</span></label>
+              <input type="date" id="f-certPreSocialUntil" min="1990-01-01" max="2099-12-31" data-until="certPreSocial">
+              <div class="hint expired" id="x-certPreSocial" hidden></div>
+              <div class="err" id="e-certPreSocialUntil" hidden></div>
+            </div>
+          </div>
+        </div>
+      </section>
       <section class="fs" aria-labelledby="h-fs2">
         <h3 id="h-fs2">사업 및 업종정보</h3>
         <div class="field" id="indMain" role="group" aria-labelledby="l-industry">
@@ -979,54 +1043,6 @@
         <summary><h3>기업 특성 및 인증정보<span class="opt">선택</span></h3><span class="arrow">▸</span><span class="cert-sum" id="certSum"></span></summary>
         <div class="fs-in">
           <div class="cert-grid">
-            <div class="field">
-              <label for="f-certWoman">여성기업 확인 여부</label>
-              <select id="f-certWoman" data-cert="certWoman">
-                <option value="">미입력</option>
-                <option value="yes">보유</option>
-                <option value="no">미보유</option>
-                <option value="pending">확인 중</option>
-                <option value="unknown">잘 모르겠음</option>
-              </select>
-              <div class="until" id="u-certWoman" hidden>
-                <label for="f-certWomanUntil">유효기간 만료일<span class="opt">알 때만</span></label>
-                <input type="date" id="f-certWomanUntil" min="1990-01-01" max="2099-12-31" data-until="certWoman">
-                <div class="hint expired" id="x-certWoman" hidden></div>
-                <div class="err" id="e-certWomanUntil" hidden></div>
-              </div>
-            </div>
-            <div class="field">
-              <label for="f-certSocial">사회적기업 인증 여부</label>
-              <select id="f-certSocial" data-cert="certSocial">
-                <option value="">미입력</option>
-                <option value="yes">보유</option>
-                <option value="no">미보유</option>
-                <option value="pending">확인 중</option>
-                <option value="unknown">잘 모르겠음</option>
-              </select>
-              <div class="until" id="u-certSocial" hidden>
-                <label for="f-certSocialUntil">유효기간 만료일<span class="opt">알 때만</span></label>
-                <input type="date" id="f-certSocialUntil" min="1990-01-01" max="2099-12-31" data-until="certSocial">
-                <div class="hint expired" id="x-certSocial" hidden></div>
-                <div class="err" id="e-certSocialUntil" hidden></div>
-              </div>
-            </div>
-            <div class="field">
-              <label for="f-certPreSocial">예비사회적기업 지정 여부</label>
-              <select id="f-certPreSocial" data-cert="certPreSocial">
-                <option value="">미입력</option>
-                <option value="yes">보유</option>
-                <option value="no">미보유</option>
-                <option value="pending">확인 중</option>
-                <option value="unknown">잘 모르겠음</option>
-              </select>
-              <div class="until" id="u-certPreSocial" hidden>
-                <label for="f-certPreSocialUntil">유효기간 만료일<span class="opt">알 때만</span></label>
-                <input type="date" id="f-certPreSocialUntil" min="1990-01-01" max="2099-12-31" data-until="certPreSocial">
-                <div class="hint expired" id="x-certPreSocial" hidden></div>
-                <div class="err" id="e-certPreSocialUntil" hidden></div>
-              </div>
-            </div>
             <div class="field">
               <label for="f-certVenture">벤처기업 확인 여부</label>
               <select id="f-certVenture" data-cert="certVenture">
@@ -1299,7 +1315,7 @@
   window.gonggoUp = function () { up = true; $('boot').hidden = true; try { sessionStorage.removeItem(KEY); } catch (e) { /* 없어도 된다 */ } };
 })();
 </script>
-<script type="importmap" id="versions">{"imports":{"./account-config.js":"./account-config.js?v=2877b1db1f","./account-docs.js":"./account-docs.js?v=96a32c4cf8","./account.js":"./account.js?v=7cc1a2f430","./ai-client.js":"./ai-client.js?v=a7db7c497c","./ai-config.js":"./ai-config.js?v=5e68773e21","./ai-rules.js":"./ai-rules.js?v=082cc29af7","./alerts.js":"./alerts.js?v=92f3ad6571","./app-docx.js":"./app-docx.js?v=4b25b68f71","./apps.js":"./apps.js?v=460f381e0c","./assist-demo.js":"./assist-demo.js?v=67b92ed264","./assist-final.js":"./assist-final.js?v=d3d79f571b","./assist-live-view.js":"./assist-live-view.js?v=1f4b764392","./assist-live.js":"./assist-live.js?v=4f716fa32d","./assist-view.js":"./assist-view.js?v=15201b272d","./assist.js":"./assist.js?v=9fb3634a64","./changes-view.js":"./changes-view.js?v=94b722fcfa","./changes.js":"./changes.js?v=e4e048c4ac","./form-items.js":"./form-items.js?v=a2bfba1f9a","./form-read.js":"./form-read.js?v=35d671697e","./form-view.js":"./form-view.js?v=bd0c89a1fb","./judge.js":"./judge.js?v=368ae5916c","./notice-check.js":"./notice-check.js?v=5dedbc0f87","./people.js":"./people.js?v=44488029b2","./review-ai.js":"./review-ai.js?v=0aa3673de6","./review-demo.js":"./review-demo.js?v=bc083a8498","./review-read.js":"./review-read.js?v=c4ea257e87","./review-view.js":"./review-view.js?v=f36c184c17","./review.js":"./review.js?v=669518a52e","./sync-rules.js":"./sync-rules.js?v=bdd2b64e52","./sync-view.js":"./sync-view.js?v=fe63bc0577","./sync.js":"./sync.js?v=865ec1f042"}}</script>
+<script type="importmap" id="versions">{"imports":{"./account-config.js":"./account-config.js?v=2877b1db1f","./account-docs.js":"./account-docs.js?v=96a32c4cf8","./account.js":"./account.js?v=7cc1a2f430","./ai-client.js":"./ai-client.js?v=a7db7c497c","./ai-config.js":"./ai-config.js?v=5e68773e21","./ai-rules.js":"./ai-rules.js?v=082cc29af7","./alerts.js":"./alerts.js?v=92f3ad6571","./app-docx.js":"./app-docx.js?v=4b25b68f71","./apps.js":"./apps.js?v=460f381e0c","./assist-demo.js":"./assist-demo.js?v=67b92ed264","./assist-final.js":"./assist-final.js?v=d3d79f571b","./assist-live-view.js":"./assist-live-view.js?v=1f4b764392","./assist-live.js":"./assist-live.js?v=4f716fa32d","./assist-view.js":"./assist-view.js?v=15201b272d","./assist.js":"./assist.js?v=9fb3634a64","./changes-view.js":"./changes-view.js?v=94b722fcfa","./changes.js":"./changes.js?v=e4e048c4ac","./form-items.js":"./form-items.js?v=a2bfba1f9a","./form-read.js":"./form-read.js?v=35d671697e","./form-view.js":"./form-view.js?v=bd0c89a1fb","./judge.js":"./judge.js?v=38e644b27b","./notice-check.js":"./notice-check.js?v=5dedbc0f87","./people.js":"./people.js?v=44488029b2","./review-ai.js":"./review-ai.js?v=0aa3673de6","./review-demo.js":"./review-demo.js?v=bc083a8498","./review-read.js":"./review-read.js?v=c4ea257e87","./review-view.js":"./review-view.js?v=f36c184c17","./review.js":"./review.js?v=669518a52e","./sync-rules.js":"./sync-rules.js?v=625581480f","./sync-view.js":"./sync-view.js?v=8ca41a69e6","./sync.js":"./sync.js?v=865ec1f042"}}</script>
 <script type="module">
 // 공통 푸터: 화면 스크립트와 따로 돌아서, 로그인 서버가 멈추거나 화면 스크립트에 문제가 있어도 푸터는 채워진다
 import { MEMBER as M } from './account-config.js';
@@ -1318,7 +1334,7 @@ import { MEMBER as M } from './account-config.js';
 })();
 </script>
 <script type="module">
-import { judgeAll } from './judge.js';
+import { judgeAll, withoutCeo } from './judge.js';
 import { judgePeople, STATUSES, SCHOOLS, WORKS, INCOMES, MEDIANS, UNKNOWN, condName, isWide, WIDE_SIDO } from './people.js'; // 청년 판정(기업 판정과 따로)
 import { isDate, endTime, endMs, curDue, alertItems, alertOn, applyAlerts, applyAppAlerts, readAlerts, dropAlert, setAlert } from './alerts.js'; // 스크랩한 공고의 마감 계산·알림
 import { APP_STATUS, TITLE_MAX, ITEM_TITLE_MAX, LIMIT_MAX, basicOf, isBasicInfo, newItem, missingBasics, countText, readLimit, readQuestions, wholeText, FORMS, FORM_KEYS, basicItems, isApp, appsOf, findApp, statusOf, ownerOfApp, checkApps, newApp, addApp, putApp, copyItems, leaveProfile } from './apps.js'; // 지원서 양식·저장 규칙
@@ -1958,6 +1974,7 @@ function setRadio(name, yes) { if (yes === null) { for (const el of document.que
 
 // ── 추가 기업정보: 저장하고 판정에도 쓰는 항목(judgeCompany). 고르지 않은 항목은 저장하지 않는다('미입력'과 '미보유'는 다름)
 //   companySize '소기업'… · certWoman 등 { status: yes|no|pending|unknown, until?: '만료일' }
+//   ceoWoman true|false : 여성 대표 여부. 고르지 않으면 저장하지 않는다('미입력'). 이 브라우저에만 두고 계정·AI·지원서 글에는 넣지 않는다
 //   industryMain { groupId, group, itemId, item, custom, before? } : 주업종을 어떻게 골랐는지. 주업종 판정에는 예전처럼 industry 글자를 쓴다
 //   industrySubs [ 같은 모양 ] : 부업종
 const SIZES = ['소기업', '중기업', '중견기업', '대기업', '기타', '잘 모르겠음'];
@@ -2001,6 +2018,7 @@ function extraOf(info) {
     const v = info[k];
     if (isObj(v) && Object.hasOwn(CERT_STATUS, v.status)) x[k] = { status: v.status, ...(v.status === 'yes' && isDay(v.until) ? { until: v.until } : {}) };
   }
+  if (typeof info.ceoWoman === 'boolean') x.ceoWoman = info.ceoWoman;
   const sites = sitesOf(info.extraSites);
   if (sites) x.extraSites = sites;
   const main = indOf(info.industryMain);
@@ -2008,7 +2026,7 @@ function extraOf(info) {
   if (Array.isArray(info.industrySubs)) { const subs = info.industrySubs.map(indOf); if (subs.length && subs.every(Boolean)) x.industrySubs = subs; }
   return x;
 }
-const EXTRA_KEYS = ['companySize', ...Object.keys(CERTS), 'extraSites', 'industryMain', 'industrySubs'];
+const EXTRA_KEYS = ['companySize', 'ceoWoman', ...Object.keys(CERTS), 'extraSites', 'industryMain', 'industrySubs'];
 
 // ── 업종 고르기 칸(주업종·부업종이 같이 씀): 검색 · 상위 · 하위 · 기타 직접 입력
 function indPicker(root, id, onChange = () => {}) {
@@ -2221,23 +2239,22 @@ $('siteList').addEventListener('click', (e) => {
 function drawCerts() {
   const bits = [];
   for (const [k, label] of Object.entries(CERTS)) {
-    const s = $(`f-${k}`).value, box = $(`u-${k}`);
+    const s = $(`f-${k}`).value, box = $(`u-${k}`), folded = $('fsCert').contains($(`f-${k}`)); // 요약에는 접힌 칸 안의 항목만 적는다
     if (box) {
       box.hidden = s !== 'yes';
       const day = $(`f-${k}Until`).value, past = isDay(day) && day < kstToday();
       $(`x-${k}`).hidden = !past;
       $(`x-${k}`).textContent = past ? '만료일이 지났습니다. 적은 날짜는 그대로 저장합니다.' : '';
-      if (s === 'yes' && past) { bits.push(`${label} 보유(만료일 지남)`); continue; }
+      if (folded && s === 'yes' && past) { bits.push(`${label} 보유(만료일 지남)`); continue; }
     }
-    if (s) bits.push(`${label} ${$(`f-${k}`).selectedOptions[0].textContent}`);
+    if (folded && s) bits.push(`${label} ${$(`f-${k}`).selectedOptions[0].textContent}`);
   }
   bits.push(`장애인 기업 ${{ true: '예', false: '아니오' }[radioOrNone('disabled')] ?? '이 기기에 정보 없음'}`, `재창업 ${radio('restart') ? '예' : '아니오'}`);
   $('certSum').textContent = bits.join(' · ');
 }
-$('fsCert').addEventListener('change', drawCerts);
-$('fsCert').addEventListener('input', drawCerts);
+for (const id of ['fsCeo', 'fsCert']) for (const ev of ['change', 'input']) $(id).addEventListener(ev, drawCerts);
 function readExtra() { // 입력 칸 → 추가 항목. 비어 있으면 undefined
-  const x = { companySize: $('f-size').value || undefined };
+  const x = { companySize: $('f-size').value || undefined, ceoWoman: { yes: true, no: false }[$('f-ceoWoman').value] };
   for (const k of Object.keys(CERTS)) {
     const status = $(`f-${k}`).value, until = status === 'yes' ? $(`f-${k}Until`)?.value : '';
     x[k] = status ? { status, ...(until ? { until } : {}) } : undefined;
@@ -2285,6 +2302,7 @@ function fillForm(pid = null) { // pid: 고칠 프로필의 고유번호. null�
   $('f-sites').value = x.extraSites?.status ?? '';
   sites = copyOf(x.extraSites?.list ?? []); $('f-sitesAll').checked = x.extraSites?.complete === true; closeSite();
   $('f-size').value = x.companySize ?? '';
+  $('f-ceoWoman').value = { true: 'yes', false: 'no' }[x.ceoWoman] ?? '';
   for (const k of Object.keys(CERTS)) { $(`f-${k}`).value = x[k]?.status ?? ''; if ($(`f-${k}Until`)) $(`f-${k}Until`).value = x[k]?.until ?? ''; }
   $('f-keywords').value = (c?.keywords ?? []).join(', ');
   $('f-revenue').value = c?.revenue ?? '';
@@ -2397,7 +2415,7 @@ function showErrors(errors) {
     const e = $(`e-${k}`), f = $(ERR_FIELDS[k]);
     e.textContent = msg; e.hidden = false;
     f.setAttribute('aria-invalid', 'true'); f.setAttribute('aria-describedby', `e-${k}`);
-    if (k.endsWith('Until')) $('fsCert').open = true;
+    if ($('fsCert').contains(f)) $('fsCert').open = true;
     first ??= f;
   }
   first?.focus();
@@ -2848,6 +2866,7 @@ const COND_KINDS = [
   { re: /지역|소재|주소|거주|관내|전국/, val: (c) => [c.sido, c.sigungu].filter(Boolean).join(' ') || '지역 없음', rs: /지역|소재지|시·군|전용 사업|전국/ },
   { re: /업종|분야|산업|제조|식품|외식|소프트웨어|ICT|기술/, val: (c) => c.industry || '업종 없음', rs: /업종/ },
   // extra: 추가 기업정보로 판단하는 조건. 앱 이유가 있을 때만 근거 문장에서 찾는다
+  { re: /여성\s?대표|대표자?(?:가|이)\s?여성/, val: (c) => `여성 대표 ${{ true: '예', false: '아니오' }[c.ceoWoman] ?? '미입력'}`, rs: /여성 대표/, extra: true },
   { re: /여성/, val: (c) => certText(c, 'certWoman'), rs: /여성/, extra: true },
   { re: /사회적/, val: (c) => certText(c, 'certSocial'), rs: /사회적/, extra: true },
   { re: /벤처기업|벤처\s?(확인|인증)/, val: (c) => certText(c, 'certVenture'), rs: /벤처기업/, extra: true },
@@ -4731,7 +4750,7 @@ function assistCtx(a) {
   const j = v.n && live ? peek(a.mode, live, [v.n], ([r]) => { // 공고에서 확인되는 조건 가운데 회사·개인 정보로 확인하지 못한 것 → 질문
     if (!r) return null;
     const cq = (kind, t, q, from) => { const id = `cond:${finger(kind + t)}`; if (!conds.some((c) => c.id === id)) conds.push({ id, q, from }); };
-    if (r.status === '확인 필요' || r.status === '적합 후보') for (const x of r.reasons) if (x.effect === '확인 필요' && !SCHEDULE_RE.test(x.text)) cq('why', x.text, `앱이 확인하지 못한 조건이 있습니다. "${clip(x.text, 220)}" 여기에 해당하나요?`, '앱의 자격 판정');
+    if (r.status === '확인 필요' || r.status === '적합 후보') for (const x of r.reasons) if (x.effect === '확인 필요' && !SCHEDULE_RE.test(x.text)) { const w = withoutCeo(x.text); cq('why', w, `앱이 확인하지 못한 조건이 있습니다. "${clip(w, 220)}" 여기에 해당하나요?`, '앱의 자격 판정'); } // 질문은 지원서에 저장되고 AI에도 갈 수 있어 여성 대표 값을 뺀다
     if (!people) { const c = judgeCompany(); for (const x of aiConditions(v.n)) if (x.quoteOk === true && String(x.quote ?? '').trim() && ['직접 확인', '일부만 맞음', '확인 필요'].includes(condJudge(x, r, c).verdict)) cq('ai', x.quote, `공고에 이런 조건이 있습니다. "${clip(x.quote.trim(), 220)}" 여기에 해당하나요?`, '공고 원문에 있는 문장'); }
     return { status: r.status, why: whyLine(r), reasons: r.reasons.map((x) => `${x.effect}: ${x.text}`) };
   }) : null;

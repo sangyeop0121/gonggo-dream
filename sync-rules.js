@@ -4,7 +4,7 @@
 // 자료 하나(item)마다 이름표(key)가 있다: 'profile:번호' | 'app:번호' | 'scrap:공고번호|프로필번호'
 //   올리는 것: 기업 프로필, 실제 공고 스크랩, 기업 지원서(작성 상태 포함)
 //   이 기기에만 두는 것(held): 청년 자료, 샘플·가상 회사·예시 공고, 장애·소득 줄이나 주민등록번호가 있는 지원서
-//   빼고 올리는 것: 장애인 기업 여부, 불러온 파일의 이름, 장애·소득 줄이 든 '이전 내용'
+//   빼고 올리는 것: 장애인 기업 여부, 여성 대표 여부, 불러온 파일의 이름, 장애·소득 줄이 든 '이전 내용'
 //   점검표·알림·모의 심사 결과는 이 파일이 다루지 않는다(올라가지 않는다)
 // 청년 자료를 나중에 올리려면 UP_MODES에 '청년'을 더하고, 소득·주거 칸을 빼는 규칙(PRIVATE)을 시험으로 확인한 뒤, 개인정보 안내도 고친다
 import { isApp } from './apps.js';
@@ -13,7 +13,7 @@ const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const arr = (v) => (Array.isArray(v) ? v : []);
 const copyOf = (v) => JSON.parse(JSON.stringify(v));
 export const UP_MODES = ['기업'];
-export const PRIVATE = ['disabledOwned', 'income', 'median', 'members', 'home', 'homeEtc', 'house', 'indep']; // 프로필에서 늘 빼는 칸
+export const PRIVATE = ['disabledOwned', 'ceoWoman', 'income', 'median', 'members', 'home', 'homeEtc', 'house', 'indep']; // 프로필에서 늘 빼는 칸
 export const MAX_BODY = 1900000; // 서버의 한도(2,000,000바이트)보다 조금 작게
 export const FILE_NAME = '파일 이름은 처음 불러온 기기에만 있음';
 
@@ -134,6 +134,8 @@ export function putBody(d, key, body) {
   if (box === 'profiles') {
     // 여부를 모르는 기기에서는 '아니오'가 아니라 null(모름)로 둔다. 판정은 '확인 필요'가 된다
     b.info.disabledOwned = typeof was?.info?.disabledOwned === 'boolean' ? was.info.disabledOwned : null;
+    // 여성 대표 여부는 칸이 없으면 '미입력'이다. 이 기기에 적어 둔 값만 지키고, 서버에서 온 값은 쓰지 않는다
+    delete b.info.ceoWoman; if (typeof was?.info?.ceoWoman === 'boolean') b.info.ceoWoman = was.info.ceoWoman;
     const words = arr(was?.info?.keywords).filter((w) => hitOf(w)); if (words.length) b.info.keywords = [...arr(b.info.keywords), ...words];
     const mine = Object.entries(isObj(was?.detail) ? was.detail : {}).filter(([, v]) => look(v, '')); if (mine.length) b.detail = { ...b.detail, ...Object.fromEntries(mine) };
   } else if (was) {
@@ -195,7 +197,8 @@ export const sayCount = (n) => Object.entries(NAMES).filter(([k]) => n[k]).map((
 export function countLocal(d) { // 이 기기에만 남는 것
   const { held } = collect(d), of = (why, kind) => [...held].filter(([k, h]) => why.includes(h.why) && (!kind || kindOf(k) === kind)).length;
   return { sens: of(['sens', 'rrn', 'big']), youthProfile: of(['youth'], 'profile'), youthApp: of(['youth'], 'app'), youthScrap: of(['youth'], 'scrap'), sample: of(['sample']), checks: arr(d.checks).filter((x) => x?.done === true).length, reviews: arr(d.reviews).length,
-    disabled: arr(d.profiles).filter((p) => p?.mode === '기업' && p.sample !== true && d.sample !== true && typeof p.info?.disabledOwned === 'boolean').length };
+    disabled: arr(d.profiles).filter((p) => p?.mode === '기업' && p.sample !== true && d.sample !== true && typeof p.info?.disabledOwned === 'boolean').length,
+    ceoWoman: arr(d.profiles).filter((p) => p?.mode === '기업' && p.sample !== true && d.sample !== true && typeof p.info?.ceoWoman === 'boolean').length };
 }
 /** 비회원 자료(g)에서 이 기기에만 두는 것을 회원 칸(d)에 옮겨 적는다. 이미 있는 것은 건드리지 않는다 */
 export function bringLocal(d, g) {
@@ -208,5 +211,9 @@ export function bringLocal(d, g) {
     let y = d.scraps.find((v) => v?.noticeKey === x.noticeKey); if (!y) { y = { ...copyOf(x), saves: [] }; d.scraps.push(y); }
     if (!y.saves.some((v) => finger(v) === finger(s))) y.saves.push(copyOf(s));
   }
-  for (const p of arr(g.profiles)) { const q = arr(d.profiles).find((y) => y?.id === p?.id); if (q && q.info?.disabledOwned === null && typeof p.info?.disabledOwned === 'boolean') q.info.disabledOwned = p.info.disabledOwned; }
+  for (const p of arr(g.profiles)) {
+    const q = arr(d.profiles).find((y) => y?.id === p?.id); if (!isObj(q?.info)) continue;
+    if (q.info.disabledOwned === null && typeof p.info?.disabledOwned === 'boolean') q.info.disabledOwned = p.info.disabledOwned;
+    if (q.info.ceoWoman === undefined && typeof p.info?.ceoWoman === 'boolean') q.info.ceoWoman = p.info.ceoWoman;
+  }
 }
