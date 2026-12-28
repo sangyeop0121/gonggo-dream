@@ -1055,6 +1055,36 @@
       "lowered": [],
       "errors": [],
       "skipped": null
+    },
+    {
+      "at": "2026-12-28T12:44:16+09:00",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "targets": 43,
+      "analyzed": 10,
+      "failed": 0,
+      "busy": 0,
+      "leftForNextRun": 33,
+      "inputTokens": 16225,
+      "outputTokens": 9495,
+      "quotePass": 19,
+      "quoteTotal": 22,
+      "lowered": [
+        {
+          "id": "PBLN_000000000123596",
+          "company": "A",
+          "title": "[서울ㆍ경기ㆍ인천ㆍ강원] 2026년 중소기업 AI활용 도입을 위한 AI훈련 참여기업 모집 공고",
+          "reason": "규칙 판정은 적합 후보이나, 직원수가 5명으로 20인 미만입니다. AI 기반 스타트업 등에 해당하는지 원문의 자격요건을 추가로 확인해야 합니다."
+        },
+        {
+          "id": "PBLN_000000000123596",
+          "company": "C",
+          "title": "[서울ㆍ경기ㆍ인천ㆍ강원] 2026년 중소기업 AI활용 도입을 위한 AI훈련 참여기업 모집 공고",
+          "reason": "규칙 판정은 적합 후보이나, 상시근로자 수가 2명으로 20인 미만입니다. AI 기반 스타트업 등에 해당하여 예외적으로 지원받을 수 있는지 확인이 필요합니다."
+        }
+      ],
+      "errors": [],
+      "skipped": null
     }
   ]
 }
