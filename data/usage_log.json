@@ -1132,6 +1132,36 @@
       ],
       "errors": [],
       "skipped": null
+    },
+    {
+      "at": "2026-12-29T08:29:00+09:00",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "targets": 24,
+      "analyzed": 10,
+      "failed": 0,
+      "busy": 0,
+      "leftForNextRun": 14,
+      "inputTokens": 15913,
+      "outputTokens": 9810,
+      "quotePass": 18,
+      "quoteTotal": 19,
+      "lowered": [
+        {
+          "id": "PBLN_000000000119693",
+          "company": "A",
+          "title": "[경기] 2026년 중소기업 R&D 기획ㆍ컨설팅 사업 모집 공고",
+          "reason": "규칙판정은 적합 후보이나 {지역} 내 중소기업인지와 실제 R&D 과제 수주 계획을 추가로 확인해야 합니다."
+        },
+        {
+          "id": "PBLN_000000000119693",
+          "company": "C",
+          "title": "[경기] 2026년 중소기업 R&D 기획ㆍ컨설팅 사업 모집 공고",
+          "reason": "규칙판정은 적합 후보이나 {지역}에 본사가 있는지와 R&D 역량을 증명할 서류가 필요합니다."
+        }
+      ],
+      "errors": [],
+      "skipped": null
     }
   ]
 }
