@@ -1102,6 +1102,36 @@
       "lowered": [],
       "errors": [],
       "skipped": null
+    },
+    {
+      "at": "2026-12-28T17:18:29+09:00",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "targets": 34,
+      "analyzed": 10,
+      "failed": 0,
+      "busy": 0,
+      "leftForNextRun": 24,
+      "inputTokens": 18235,
+      "outputTokens": 11008,
+      "quotePass": 13,
+      "quoteTotal": 19,
+      "lowered": [
+        {
+          "id": "PBLN_000000000128562",
+          "company": "A",
+          "title": "[서울ㆍ경기ㆍ인천] 2027년 맞춤형 매력 일자리사업 협약기업 모집 공고",
+          "reason": "규칙 판정은 적합 후보이나 {지역}의 {업종}인 {회사명}이 공고에서 요구하는 채용 희망 지역과 일치하는지 추가 확인이 필요합니다."
+        },
+        {
+          "id": "PBLN_000000000128562",
+          "company": "C",
+          "title": "[서울ㆍ경기ㆍ인천] 2027년 맞춤형 매력 일자리사업 협약기업 모집 공고",
+          "reason": "규칙 판정은 적합 후보이나 {지역} 소재 {업종} 기업인 {회사명}이 서울시와 경기도 지역의 채용 계획을 가지고 있는지 직접 확인해야 합니다."
+        }
+      ],
+      "errors": [],
+      "skipped": null
     }
   ]
 }
